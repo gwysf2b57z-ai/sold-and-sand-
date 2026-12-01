@@ -745,7 +745,7 @@ function load(){try{const t=localStorage.getItem(SAVE_KEY);if(t){const s=JSON.pa
 
 function makeMerc(bgKey,opt={}){
   const b=BGS[bgKey];
-  const m={id:S.nextId++,name:pick(FIRST)+' '+pick(LAST),bg:bgKey,lvl:opt.lvl||1,xp:0,
+  const m={id:S.nextId++,name:b.names?pick(b.names[0])+' '+pick(b.names[1]):pick(FIRST)+' '+pick(LAST),bg:bgKey,lvl:opt.lvl||1,xp:0,
     hpMax:R(...b.hp),ms:R(...b.ms),rs:R(...b.rs),md:R(...b.md),rd:R(...b.rd),init:R(...b.init),
     wage:b.wage,weapon:opt.weapon||b.weapon,armor:opt.armor||b.armor,job:opt.job||'rekrut',deployed:true,kills:0,
     price:R(...b.cost),traits:rollTraits(bgKey),story:pick(b.story).replace('{ort}',pick(PLACES))};
@@ -1116,7 +1116,7 @@ function newGame(){
   S.roster.push(makeMerc('jaeger',{lvl:2,job:'schuetze'}));
   S.roster.forEach(m=>{m.hp=m.hpMax;m.bio=[{d:1,t:'Gehört zu den Gründern der Kompanie.'}]});
   const home=S.towns[0];S.party={c:home.c,r:home.r};landRecalc();
-  ensureFactions();S.towns.forEach(refreshTown);for(let i=0;i<4;i++)spawnBand();
+  ensureFactions();ensureVoelker();S.towns.forEach(refreshTown);for(let i=0;i<4;i++)spawnBand();
   chron('Die Kompanie hisst in '+home.name+' ihr Banner. Drei Leute, ein Karren, 550 Gold.');
   save();
 }
@@ -1712,7 +1712,7 @@ function campSection(T){ensureCamp();return `<section class="sec"><h2>Tross ausb
 const MSTATE=[[80,'Standhaft','#8fc46a'],[45,'Gefasst','#d9d0a0'],[25,'Wankend','#e0a040'],[0,'Flüchtend','#e05a3a']];
 const mstate=u=>MSTATE.find(s=>u.morale>=s[0]);
 function baseMorale(m){let v=60+traitSum(m,'morale')+tfx(m,'morale')+talBonus(m).mor;if(BGS[m.bg].steady)v+=10;return clamp(v,20,100)}
-function changeMorale(u,d,why){
+function changeMorale(u,d,why){if(u.foe&&FOES[u.foe]&&FOES[u.foe].fearless)return;
   if(u.dead||u.morale==null)return;const before=mstate(u)[1];
   if(d<0&&u.ref&&BGS[u.ref.bg].steady)d=Math.round(d*.6);
   if(d<0&&(has(u,'unerschuetterlich')||(has(u,'berserker')&&u.hp<u.hpMax*.25)))return;
@@ -1798,7 +1798,7 @@ function healInjuries(days){
   const doc=(S.roster.some(m=>isJob(m,'feldscher'))?1.5:1)*[1,1.25,1.5,2][lvlU('lazarett')];
   S.roster.forEach(m=>{(m.injuries||[]).forEach(i=>{if(!i.perm)i.days-=days*doc});const gone=(m.injuries||[]).filter(i=>!i.perm&&i.days<=0);if(gone.length){m.injuries=m.injuries.filter(i=>i.perm||i.days>0);gone.forEach(i=>chron(m.name+': '+i.name+' ist verheilt.'))}m.hp=Math.min(m.hp,eff(m).hpMax)});
 }
-function figOf(m,side='p'){const inj=m.injuries||[];return{side,job:m.job,weapon:m.weapon,armor:m.armor,bandage:inj.some(i=>i.look==='bandage'),patch:inj.some(i=>i.look==='patch'),sling:inj.some(i=>i.look==='sling')}}
+function figOf(m,side='p'){const inj=m.injuries||[];return{side,race:raceOfBg(m.bg),job:m.job,weapon:m.weapon,armor:m.armor,bandage:inj.some(i=>i.look==='bandage'),patch:inj.some(i=>i.look==='patch'),sling:inj.some(i=>i.look==='sling')}}
 function injChips(m){return (m.injuries||[]).length?`<div class="injs">${m.injuries.map(i=>`<span class="chip ${i.perm?'perm':''}" title="${esc(fmtMal(i.mal))}">${esc(i.name)} <span class="num">${esc(fmtMal(i.mal))}</span> · ${i.perm?'dauerhaft':Math.max(1,Math.ceil(i.days))+' T.'}</span>`).join('')}</div>`:''}
 
 /* ================= Figuren: Ausrüstung und Laufbahn sichtbar ================= */
@@ -1904,24 +1904,24 @@ function badgeSVG(job){
 let FIGN=0;
 function figureSVG(o,bare){
   const jc=o.side==='e'?'#6e2a1f':JOBCOL[o.job||'rekrut'];
-  const id='f'+[o.side,o.job||'x',o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0].join('_').replace(/[^a-z0-9_]/gi,'')+'_'+(FIGN=(FIGN+1)%1e6);
+  const id='f'+[o.side,o.race||'m',o.job||'x',o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0].join('_').replace(/[^a-z0-9_]/gi,'')+'_'+(FIGN=(FIGN+1)%1e6);
   const bgDef=`<radialGradient id="${id}bg" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="${shade(jc,.18)}"/><stop offset="1" stop-color="${shade(jc,-.62)}"/></radialGradient>`;
   const bg=bare?`<ellipse cx="32" cy="61" rx="16" ry="3.4" fill="#000" opacity=".5"/>`:`<rect width="64" height="64" fill="url(#${id}bg)"/><ellipse cx="32" cy="62" rx="22" ry="5" fill="#000" opacity=".3"/>`;
   if(lookW(o.weapon)==='biss')return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs>${bgDef}<linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7abad"/><stop offset="1" stop-color="#55595c"/></linearGradient></defs>${bg}
     <path d="M44 46 L45 59 L41 59 L40 47 M21 46 L20 59 L16 59 L17 45" fill="#55595c" stroke="${INK}" stroke-width="1.1"/>
     <path d="M9 42 Q13 31 27 31 L40 29 Q45 22 50 22 L53 16 L55 23 Q60 25 61 29.5 L57 32.5 Q52 33.5 50 37 Q48 44 44 46.5 Q32 49 22 46.5 Q14 46 5 52 Q6 46 9 42 Z" fill="url(#${id}w)" stroke="${INK}" stroke-width="1.2"/>
     <path d="M47 22.5 L48.5 15 L51.5 21.5Z" fill="#6c7175" stroke="${INK}" stroke-width=".8"/><circle cx="52.5" cy="27" r="1.4" fill="#f3d36b"/><path d="M61 29.5 L56 31 L58.5 33" stroke="#eee" stroke-width=".9" fill="none"/><path d="M24 33 Q30 36 38 32" stroke="#c4c8ca" stroke-width="1" fill="none" opacity=".6"/></svg>`;
-  const ac=ARMCOL[o.armor]||ARMCOL[lookA(o.armor)]||ARMCOL.kleidung;const LEGW=WEAPONS[o.weapon]&&WEAPONS[o.weapon].legendary;
+  const RC=raceOf(o);const ac=ARMCOL[o.armor]||ARMCOL[lookA(o.armor)]||ARMCOL.kleidung;const LEGW=WEAPONS[o.weapon]&&WEAPONS[o.weapon].legendary;
   const defs=`<defs>${bgDef}
     <linearGradient id="${id}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(ac[0],.25)}"/><stop offset=".55" stop-color="${ac[0]}"/><stop offset="1" stop-color="${ac[1]}"/></linearGradient>
     <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(jc,.12)}"/><stop offset="1" stop-color="${shade(jc,-.5)}"/></linearGradient>
     <linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f7f9"/><stop offset="1" stop-color="#7f8a91"/></linearGradient>
-    <radialGradient id="${id}s" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ebc8a2"/><stop offset="1" stop-color="#b3825b"/></radialGradient></defs>`;
+    <radialGradient id="${id}s" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${RC.skin[0]}"/><stop offset="1" stop-color="${RC.skin[1]}"/></radialGradient></defs>`;
   const cape=o.side==='e'
     ?`<path d="M21 33 Q15 47 15.5 60 L19 57 L22 61 L26 58 L30 61 L34 58 L38 61 L42 57 L45.5 60 Q48 47 43 33 Z" fill="url(#${id}c)" stroke="${INK}" stroke-width="1.1"/>`
     :`<path d="M21 33 Q14.5 47 15.5 60.5 Q24 62.5 32 60.5 Q40 62.5 48.5 60.5 Q49.5 47 43 33 Z" fill="url(#${id}c)" stroke="${INK}" stroke-width="1.1"/><path d="M24 40 Q22 52 23 60 M40 40 Q42 52 41 60" stroke="${shade(jc,-.6)}" stroke-width=".8" fill="none" opacity=".7"/>`;
   const arm=(d,c)=>`<path d="${d}" stroke="${INK}" stroke-width="6.6" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${c}" stroke-width="4.6" stroke-linecap="round" fill="none"/>`;
-  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${defs}${bg}${decoSVG(o.job,'back')}${cape}
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${defs}${bg}<g${raceTransform(o.race)}>${decoSVG(o.job,'back')}${cape}
     <path d="M24.5 50 L23.5 59 L29.5 59 L30 50Z M34 50 L34.5 59 L40.5 59 L39.5 50Z" fill="#3a3128" stroke="${INK}" stroke-width="1.1"/>
     <path d="M22.5 58 H30.5 V61.5 H21.5Z M33.5 58 H41.5 L42.5 61.5 H33.5Z" fill="#241b13" stroke="${INK}" stroke-width=".9"/>
     ${arm('M21.5 36.5 Q15.5 42 17.5 49',ac[1])}<circle cx="17.5" cy="49.5" r="2.3" fill="url(#${id}s)" stroke="${INK}" stroke-width=".9"/>
@@ -1930,16 +1930,16 @@ function figureSVG(o,bare){
     <path d="M19.8 47 Q32 50 44.3 47 L44.6 50 Q32 53.3 19.5 50Z" fill="#3b2614" stroke="${INK}" stroke-width=".8"/><rect x="30.3" y="48.3" width="3.4" height="3" fill="#c9a24f" stroke="${INK}" stroke-width=".5"/>
     ${decoSVG(o.job,'chest')}
     ${arm('M42.5 36.5 Q47.5 41 45.5 47',ac[0])}
-    <path d="M29 30.5 Q32 33 35 30.5 L35 33 Q32 34.5 29 33Z" fill="#a8775a"/>
-    ${headSVG(lookA(o.armor),id)}${decoSVG(o.job,'top')}
+    <path d="M29 30.5 Q32 33 35 30.5 L35 33 Q32 34.5 29 33Z" fill="${shade(RC.skin[1],-.05)}"/>
+    ${headSVG(lookA(o.armor),id)}${raceSVG(o.race,lookA(o.armor),id)}${decoSVG(o.job,'top')}
     ${o.patch&&lookA(o.armor)!=='platte'?`<circle cx="29.4" cy="24.2" r="2.1" fill="#111" stroke="${INK}" stroke-width=".5"/><path d="M24.6 21.5 L39.4 26.5" stroke="#111" stroke-width=".9"/>`:''}
     ${o.bandage?`<path d="M24.6 19.2 Q32 16.6 39.4 19.2 L39.4 21.8 Q32 19.2 24.6 21.8Z" fill="#ece6d6" stroke="${INK}" stroke-width=".6"/><circle cx="36" cy="20" r="1.2" fill="#b3301e"/><path d="M22 41 L42 45" stroke="#ece6d6" stroke-width="2.4"/><path d="M22 41 L42 45" stroke="${INK}" stroke-width=".4" stroke-dasharray="2 2"/>`:''}
     ${o.sling?`<path d="M23 36 L41 47 L27 47 Z" fill="#ddd6c4" stroke="${INK}" stroke-width=".7"/>`:''}
     ${weaponSVG(lookW(o.weapon))}${LEGW?`<circle cx="52" cy="14" r="6" fill="#ffd36a" opacity=".28"/><path d="M52 9 L53 13 L57 14 L53 15 L52 19 L51 15 L47 14 L51 13Z" fill="#fff3c4"/>`:''}<circle cx="45.5" cy="47.5" r="2.4" fill="url(#${id}s)" stroke="${INK}" stroke-width=".9"/>
-    ${o.side==='p'&&!bare?badgeSVG(o.job||'rekrut'):''}</svg>`;
+    </g>${o.side==='p'&&!bare?badgeSVG(o.job||'rekrut'):''}</svg>`;
 }
 const FIGCACHE={};
-function figImg(o,bare){const k=[o.side,o.job,o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0].join('|');if(!FIGCACHE[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(figureSVG(o,bare));FIGCACHE[k]=im}return FIGCACHE[k]}
+function figImg(o,bare){const k=[o.side,o.race,o.job,o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0].join('|');if(!FIGCACHE[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(figureSVG(o,bare));FIGCACHE[k]=im}return FIGCACHE[k]}
 const CFILT=(()=>{try{const c=document.createElement('canvas').getContext('2d');c.filter='blur(1px)';return c.filter==='blur(1px)'}catch(e){return false}})();
 const GRADE='saturate(.8) sepia(.14) contrast(1.04)';
 const FIGBMP=new WeakMap();
@@ -2172,7 +2172,7 @@ const inZOC=(u,c,r)=>foesOf(u).some(f=>hdist(f.c,f.r,c,r)===1);
 
 function unitFromMerc(m){const e=eff(m);return{morale:baseMorale(m),ref:m,tal:new Set(m.talents),side:'p',name:m.name,short:crest(m.name),hp:m.hp,hpMax:e.hpMax,armor:e.armor,armorMax:e.armor,ms:e.ms,rs:e.rs,md:e.md,rd:e.rd,init:e.init,weapon:m.weapon,armorKey:m.armor,apMax:e.ap,ap:e.ap,job:m.job,lvl:m.lvl,guard:0,healed:false}}
 let FOE_TIER=0;const FOE_UP={dieb:'deserteur',wilderer:'armbruster',deserteur:'schwarzer',soldat:'schwarzer',schwarzer:'raubritter'};
-function unitFromFoe(k){const f=FOES[k],ak=pick(f.armors),a=ARMORS[ak];const vet=!f.boss&&Math.random()<Math.min(.75,.04+FOE_TIER*.11+Math.max(0,S.day-4)*.005);const s=FOE_TIER*4+Math.floor((S.day-1)/10)+(vet?8:0);const hp=R(...f.hp)+s+(vet?10:0);return{morale:(k==='hauptmann'?80:k==='wolf'?50:55)+(vet?10:0),side:'e',tal:new Set(),foe:k,armorKey:ak,vet,name:(vet?(k==='wolf'?'Alter ':'Erfahrener '):'')+f.name,short:f.name[0],hp,hpMax:hp,armor:a.val,armorMax:a.val,ms:R(...f.ms)+s,rs:R(...f.rs)+s,md:R(...f.md)+s/2,rd:R(...f.rd)+s/2,init:R(...f.init)+a.init,weapon:pick(f.weapons),apMax:f.ap||9,ap:f.ap||9,xp:Math.round(f.xp*(vet?1.5:1)),guard:0}}
+function unitFromFoe(k){const f=FOES[k],ak=pick(f.armors),a=ARMORS[ak];const vet=!f.boss&&Math.random()<Math.min(.75,.04+FOE_TIER*.11+Math.max(0,S.day-4)*.005);const s=FOE_TIER*4+Math.floor((S.day-1)/10)+(vet?8:0);const hp=R(...f.hp)+s+(vet?10:0);return{morale:f.fearless?100:(k==='hauptmann'?80:k==='wolf'?50:55)+(vet?10:0),side:'e',tal:new Set(),foe:k,armorKey:ak,vet,name:(vet?(k==='wolf'?'Alter ':'Erfahrener '):'')+f.name,short:f.name[0],hp,hpMax:hp,armor:a.val,armorMax:a.val,ms:R(...f.ms)+s,rs:R(...f.rs)+s,md:R(...f.md)+s/2,rd:R(...f.rd)+s/2,init:R(...f.init)+a.init,weapon:pick(f.weapons),apMax:f.ap||9,ap:f.ap||9,xp:Math.round(f.xp*(vet?1.5:1)),guard:0}}
 
 function startBattle(contract){
   let foes;
@@ -2183,7 +2183,7 @@ function startBattle(contract){
   foes=foes.map(k=>FOE_UP[k]&&Math.random()<FOE_TIER*.1?FOE_UP[k]:k);
   foes=foes.slice(0,contract.crisisBoss?7:6);
   S.roster.forEach(ensureMerc);
-  B={biome:BIOMES[contract.biome]?contract.biome:'ebene',avail:Object.fromEntries(S.roster.map(m=>[m.id,availableCount(m)])),contract,tiles:genMap(contract.biome),units:[],order:[],idx:0,round:1,log:[],busy:false,preview:null,mode:'attack',reach:new Map(),floats:[],over:false,tapKey:null};
+  B={region:volkAt(S.party.c,S.party.r),biome:BIOMES[contract.biome]?contract.biome:'ebene',avail:Object.fromEntries(S.roster.map(m=>[m.id,availableCount(m)])),contract,tiles:genMap(contract.biome),units:[],order:[],idx:0,round:1,log:[],busy:false,preview:null,mode:'attack',reach:new Map(),floats:[],over:false,tapKey:null};
   const players=S.roster.filter(m=>m.deployed).slice(0,MAX_DEP).map(unitFromMerc);
   const place=(list,cols)=>{const slots=[];for(const c of cols)for(let r=0;r<ROWS;r++)slots.push([c,r]);slots.sort((a,b)=>Math.abs(a[1]-(ROWS>>1))-Math.abs(b[1]-(ROWS>>1))+(a[0]-b[0])*0.01);
     let i=0;for(const u of list){while(i<slots.length&&(tileAt(...slots[i]).t==='fels'||unitAt(...slots[i])))i++;[u.c,u.r]=slots[i++];B.units.push(u)}};
@@ -2537,6 +2537,7 @@ function finishBattle(outcome){
   if(outcome==='win'){
     S.gold+=c.reward;S.wins++;if(c.reward)notes.push(`${c.bandId?'Erbeutet':'Belohnung'}: +${c.reward} Gold`);
     if(c.crisisBoss)endCrisis(notes);
+    if(c.vquest&&S.vq[c.vquest]&&S.vq[c.vquest].stage===1){S.vq[c.vquest].stage=2;notes.push(`Bewährungsprobe „${S.vq[c.vquest].title}“ bestanden! Kehrt ${VOELKER[c.vquest].zur} der ${VOELKER[c.vquest].name} zurück.`);chron(`Probe „${S.vq[c.vquest].title}“ bestanden.`)}
     {const tier=FOE_TIER;if(c.poi){const p=(S.pois||[]).find(x=>x.id===c.poi);if(p){p.used=true;chron(p.name+' wurde geräumt.');if(p.type==='lager')S.bands=S.bands.filter(b=>b.crisis||hdist(b.c,b.r,p.c,p.r)>6)}const it=lootItem(tier+1);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
       else if(tier>=1&&Math.random()<.2+tier*.08){const it=lootItem(tier);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
       if(tier>=4&&Math.random()<.06)giveLegendary(notes)}
@@ -2574,7 +2575,7 @@ function apPips(u,cost){let s='';for(let i=0;i<Math.max(u.apMax,u.ap);i++){const
 function unitCard(u,cost){
   const w=WEAPONS[u.weapon],jb=u.side==='p'?JOBS[u.job]:null;
   return `<div class="unitcard ${u.side==='e'?'enemy':''}">
-    <div class="merc-head"><span class="fig small">${figureSVG(u.ref?figOf(u.ref):{side:u.side,job:u.job,weapon:u.weapon,armor:u.armorKey})}</span><div class="who"><h3>${esc(u.name)}</h3><p class="sub">${u.side==='p'?(jb.name+' · Stufe '+u.lvl):'Feind · '+ARMORS[u.armorKey].name}</p></div></div>
+    <div class="merc-head"><span class="fig small">${figureSVG(u.ref?figOf(u.ref):{side:u.side,job:u.job,weapon:u.weapon,armor:u.armorKey,race:u.foe&&FOES[u.foe].race})}</span><div class="who"><h3>${esc(u.name)}</h3><p class="sub">${u.side==='p'?(jb.name+' · Stufe '+u.lvl):'Feind · '+ARMORS[u.armorKey].name}</p></div></div>
     <div class="bars">${bar('hp','Leben',Math.round(u.hp),u.hpMax)}${bar('ar','Rüstung',Math.round(u.armor),u.armorMax)}</div>${u.ref?injChips(u.ref):''}
     <div class="card-row"><span class="label">Moral</span><span class="num" style="color:${mstate(u)[2]}">${Math.round(u.morale)} · ${mstate(u)[1]}</span></div>
     <div class="card-row"><span class="label">Aktionspunkte</span><span class="num">${u.ap}/${u.apMax}</span></div>
@@ -2696,6 +2697,7 @@ function buildBattleBG(){
   const lg=g.createLinearGradient(0,0,w,h);lg.addColorStop(0,bio.light);lg.addColorStop(.6,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(0,0,0,.18)');g.fillStyle=lg;g.fillRect(0,0,w,h);
   g.fillStyle=bio.grade;g.fillRect(0,0,w,h);
   if(B.biome==='wald'){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const x=w*(.15+i*.25+rnd()*.1);const gr=g.createLinearGradient(x,0,x+w*.12,h);gr.addColorStop(0,'rgba(255,240,180,.07)');gr.addColorStop(1,'rgba(255,240,180,0)');g.fillStyle=gr;g.beginPath();g.moveTo(x,0);g.lineTo(x+w*.05,0);g.lineTo(x+w*.2,h);g.lineTo(x+w*.12,h);g.fill()}g.restore()}
+  if(B.region&&VOELKER[B.region]){g.fillStyle=VOELKER[B.region].tint;g.fillRect(0,0,w,h)}
   const vg=g.createRadialGradient(w*.5,h*.45,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=vg;g.fillRect(0,0,w,h);
   if(CFILT){const o2=document.createElement('canvas');o2.width=off.width;o2.height=off.height;const g2=o2.getContext('2d');g2.filter=GRADE;g2.drawImage(off,0,0);B.bg=o2}else B.bg=off;
   B.amb=Array.from({length:B.biome==='fog'?0:28},()=>({x:Math.random()*w,y:Math.random()*h,s:Math.random(),p:Math.random()*6.28}));
@@ -2776,7 +2778,7 @@ function draw(now){
     ctx.fillStyle='rgba(12,15,17,.85)';ctx.fillRect(x-tw/2,y-HS*.95,tw,HS*.5);ctx.fillStyle='#f3e6c6';ctx.fillText(s,x,y-HS*.7);
   }
   // Gefallene
-  for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75;const img=figBmp(d.ref?figOf(d.ref):{side:d.side,job:d.job,weapon:d.weapon,armor:d.armorKey},true,fw,k>=1&&!d.downed?'grey':'',true);
+  for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75;const img=figBmp(d.ref?figOf(d.ref):{side:d.side,job:d.job,weapon:d.weapon,armor:d.armorKey,race:d.foe&&FOES[d.foe].race},true,fw,k>=1&&!d.downed?'grey':'',true);
     if(img){ctx.save();ctx.globalAlpha=1-k*.4;ctx.translate(x,y+HS*.35);ctx.rotate((d.side==='e'?1:-1)*k*Math.PI/2*.92);if(d.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.95,fw,fw);ctx.restore()}}
   const live=B.units.filter(x=>!x.dead).map(v=>[v,unitPos(v,now)]).sort((a,b)=>a[1][1]-b[1][1]);
   for(const[v,[x,y0]]of live){
@@ -2787,7 +2789,7 @@ function draw(now){
     ctx.fillStyle=v.side==='p'?'rgba(60,110,140,.22)':'rgba(170,50,30,.22)';ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.fill();
     const fl=v.flash&&now-v.flash<200;
     const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.22:1);
-    const img=figBmp(v.ref?figOf(v.ref):{side:v.side,job:v.job,weapon:v.weapon,armor:v.armorKey},true,fw,fl?'flash':'',true);
+    const img=figBmp(v.ref?figOf(v.ref):{side:v.side,job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race},true,fw,fl?'flash':'',true);
     if(img){ctx.save();ctx.translate(x,gy+HS*.03+bob);if(v.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);ctx.restore()}
     if(v.guard){ctx.strokeStyle='rgba(230,190,100,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,gy-fw*.45,fw*.5,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
     const bw=HS*1.05,bx=x-bw/2,by=gy+HS*.3;
@@ -2996,7 +2998,7 @@ function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;c
 function fbm(x,y,s){let t=0,a=.5,f=1,n=0;for(let i=0;i<4;i++){t+=vnoise(x*f,y*f,s+i*101)*a;n+=a;a*=.5;f*=2.03}return t/n}
 function genTile(ac,ar){
   const x=(ac+(ar&1)*.5)*SQ3/2,y=ar*.75,sd=S.seed%1000003;
-  const h=fbm(x*.16,y*.16,sd),m=fbm(x*.2+50,y*.2+50,sd+7);
+  let h=fbm(x*.16,y*.16,sd),m=fbm(x*.2+50,y*.2+50,sd+7);{const v=volkAbs(ac,ar);if(v!=='kern'){const b=VOELKER[v].bias;h+=b.h||0;m+=b.m||0}}
   let t='ebene';if(h<.35)t='wasser';else if(h>.71)t='berg';else if(h>.61)t='huegel';else if(m>.64&&h<.47)t='sumpf';else if(m>.55)t='wald';
   return{t}
 }
@@ -3016,7 +3018,7 @@ function genName(){const used=new Set([...(S.towns||[]).map(t=>t.name),...(S.poi
 
 /* Orte abseits der Städte */
 const POI={
-  dorf:{name:'Dorf',w:3},ruine:{name:'Alte Ruine',w:2},lager:{name:'Räuberlager',w:2},schrein:{name:'Wegschrein',w:2},hoehle:{name:'Bestienhöhle',w:1},
+  dorf:{name:'Dorf',w:3},siedlung:{name:'Siedlung',w:0},gruft:{name:'Gruft',w:0},ruine:{name:'Alte Ruine',w:2},lager:{name:'Räuberlager',w:2},schrein:{name:'Wegschrein',w:2},hoehle:{name:'Bestienhöhle',w:1},
 };
 const poiAt=(c,r)=>(S.pois||[]).find(p=>p.c===c&&p.r===r);
 const poiHere=()=>poiAt(S.party.c,S.party.r);
@@ -3029,7 +3031,7 @@ function populate(c0,r0,c1,r1,first){
   if(!cells.length)return[];
   const newTowns=[];const want=Math.max(1,Math.round(area/200));
   for(let i=0;i<500&&newTowns.length<want;i++){const[c,r]=pick(cells);const t=S.world[r][c];
-    if(t.t==='sumpf'||c<1||r<1||c>WC-2||r>WR-2)continue;if(S.towns.some(o=>hdist(o.c,o.r,c,r)<8))continue;
+    if(t.t==='sumpf'||c<1||r<1||c>WC-2||r>WR-2)continue;if(volkAt(c,r)!=='kern'&&Math.random()<.8)continue;if(S.towns.some(o=>hdist(o.c,o.r,c,r)<8))continue;
     const near=S.towns.slice().sort((a,b)=>hdist(a.c,a.r,c,r)-hdist(b.c,b.r,c,r))[0];
     const town={id:S.towns.length,name:genName(),c,r,faction:near&&Math.random()<.7?near.faction:pick(HOUSES).id,stamp:-99,recruits:[],contracts:[]};
     S.towns.push(town);newTowns.push(town);t.t='ebene'}
@@ -3037,7 +3039,8 @@ function populate(c0,r0,c1,r1,first){
   const wantP=Math.round(area/75);let placed=0;
   for(let i=0;i<600&&placed<wantP;i++){const[c,r]=pick(cells);if(S.towns.some(o=>hdist(o.c,o.r,c,r)<3)||S.pois.some(o=>hdist(o.c,o.r,c,r)<3))continue;
     if(first&&S.home&&hdist(c,r,S.home.c,S.home.r)<3)continue;
-    const type=pick(wpool);S.pois.push({id:S.nextId++,type,c,r,name:type==='dorf'?genName():POI[type].name,used:false});placed++}
+    let type=pick(wpool),volk;const vk=volkAt(c,r);if(vk!=='kern'){if(!S.pois.some(o=>o.volk===vk&&hdist(o.c,o.r,c,r)<14)&&Math.random()<.5){type=VOELKER[vk].hostile?'gruft':'siedlung';volk=vk}else if(type==='dorf')type=pick(['ruine','lager','schrein','hoehle'])}
+    S.pois.push({id:S.nextId++,type,c,r,name:volk?vPlaceName(vk):type==='dorf'?genName():POI[type].name,used:false,volk});placed++}
   return newTowns;
 }
 function connectTowns(list){
@@ -3133,9 +3136,9 @@ function spawnBand(force){
   const p=S.party||S.home;
   for(let i=0;i<30;i++){const spot=landNear(p.c,p.r,7,16,(c,r)=>!S.towns.some(t=>hdist(t.c,t.r,c,r)<3));if(!spot)continue;
     const tier=dangerAt(spot.c,spot.r);const opts=BANDS.filter(b=>(!b.late||S.day>=6)&&(b.tier||0)<=tier);
-    const tpl=force||pick(opts);const foes=force?force.foes.slice():tpl.foes();
+    const vk=volkAt(spot.c,spot.r),vb=!force&&vk!=='kern'&&Math.random()<.75?volkBand(vk,tier):null;const tpl=force||(vb?vb.tpl:pick(opts));const foes=force?force.foes.slice():tpl.foes();
     if(force&&S.crisis&&S.crisis.stage>1)foes.push(foes[0]);
-    S.bands.push({id:S.nextId++,name:tpl.name,c:spot.c,r:spot.r,foes,tier,loot:Math.round(R(...tpl.loot)*(1+tier*.4)),cool:0,crisis:!!force});return}
+    S.bands.push({id:S.nextId++,name:tpl.name,c:spot.c,r:spot.r,foes,tier,loot:Math.round(R(...tpl.loot)*(1+tier*.4)),cool:0,crisis:!!force,volk:vb?vb.volk:null});return}
 }
 function restDay(){const n=[];advanceHours(24,n);if(townHere())healInjuries(1);chron('Die Kompanie rastet einen Tag.');S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+8))}
 function advanceHours(h,notes){
@@ -3164,6 +3167,7 @@ function poiDialog(title,text,opts){return new Promise(res=>{
 })}
 function resultDialog(title,text,notes){return new Promise(res=>{showOverlay(`<h2>${esc(title)}</h2><p>${esc(text)}</p>${notes.length?`<ul>${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}<button class="primary" id="poi-ok">Weiter</button>`);$('poi-ok').onclick=()=>{closeOverlay();res()}})}
 async function openPoi(p){
+  if(p.type==='siedlung')return openSettlement(p);
   const tier=dangerAt(p.c,p.r),tn=tierName(tier),bio=wtile(p.c,p.r).t;const lab={label:POI[p.type].name+' · Gegend: '+tn,name:p.name};
   const fight=(title,foes,reward)=>({battle:{title,place:'',reward:Math.round(reward*(1+tier*.4)),foes,event:true,poi:p.id,tier:tier+(p.type==='lager'?1:0),biome:bio}});
   let o,notes=[];
@@ -3185,6 +3189,9 @@ async function openPoi(p){
   }else if(p.type==='lager'){
     o=await poiDialog(lab,'Rauch, Zelte, Beutekisten. Ein Räuberlager, gut bewacht. Wer es zerschlägt, macht die Gegend sicherer.',[
       {t:'Angreifen (schwerer Kampf)',...fight('Räuberlager',['deserteur','deserteur','dieb','wilderer','dieb'],260)},{t:'Weiterziehen',run:()=>{}}]);
+  }else if(p.type==='gruft'){
+    o=await poiDialog(lab,'Kalte Luft dringt aus der Gruft. Drinnen regt sich etwas, das nicht mehr leben sollte. Wer die Gruft reinigt, findet die Grabbeigaben.',[
+      {t:'Hinabsteigen (schwerer Kampf)',...fight('Gruft der Verfluchten',tier>=3?['grabfuerst','wiedergaenger','wiedergaenger','knochenschuetze']:['wiedergaenger','wiedergaenger','wiedergaenger','knochenschuetze'],tier>=3?500:300)},{t:'Weiterziehen',run:()=>{}}]);
   }else if(p.type==='hoehle'){
     o=await poiDialog(lab,'Knochen vor dem Eingang, ein strenger Geruch. Etwas Großes lebt hier, und es sammelt die Habe seiner Opfer.',[
       {t:'Ausräuchern (Kampf gegen Bestien)',...fight('Bestienhöhle',['wolf','wolf','wolf'],80)},{t:'Weiterziehen',run:()=>{}}]);
@@ -3248,13 +3255,14 @@ async function travelInner(k){
   for(const step of path){
     const[nc,nr]=unkey(step);const t=wtile(nc,nr);
     W.anim={from:wcenter(S.party.c,S.party.r),to:wcenter(nc,nr),t0:performance.now(),dur:D(140)};
-    S.party={c:nc,r:nr};W.path=W.path.slice(1);reveal(nc,nr,W_SIGHT+lvlU('kundschafter'));
+    S.party={c:nc,r:nr};W.path=W.path.slice(1);reveal(nc,nr,W_SIGHT+lvlU('kundschafter'));volkEnter(nc,nr);
     const dayBefore=S.day;advanceHours(tHours(t),notes);moveBands();renderWorld();
     await sleep(D(150));W.moveT=performance.now();
     if(S.day>dayBefore&&!townHere()&&sagaDue()){W.anim=null;const bt=await runSaga();if(bt){W.moving=false;checkExpand();save();startBattle(bt);return}renderWorld()}
     else if(S.day>dayBefore&&S.roster.length&&!townHere()&&Math.random()<.3){W.anim=null;const bt=await runEvent();if(bt){W.moving=false;checkExpand();save();startBattle(bt);return}renderWorld()}
     if(S.active&&S.active.cool){S.active.cool=0}
     else if(S.active&&S.active.target.c===nc&&S.active.target.r===nr){W.moving=false;W.anim=null;checkExpand();save();startBattle(S.active);return}
+    {const vq=vquestAt(nc,nr);if(vq&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();startBattle(vquestBattle(vq[0]));return}}
     if(S.news){W.anim=null;await showNews()}
     if(S.crisis&&S.crisis.lair.c===nc&&S.crisis.lair.r===nr&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();lairBattle();return}
     const b=bandContact();if(b&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();chron(b.name+' stellt die Kompanie.');bandBattle(b);return}
@@ -3288,20 +3296,21 @@ function renderWorld(){
     if(!t.v)hov=`<div class="card"><h3>Unerforscht</h3><p class="muted">Reise näher heran, um zu sehen, was dort liegt.</p></div>`;
     else{const town=S.towns.find(x=>x.c===c&&x.r===r),band=S.bands.find(b=>b.c===c&&b.r===r),pp=poiAt(c,r),ht=dangerAt(c,r);
     hov=`<div class="card"><div class="card-row"><h3>${town?esc(town.name):pp?esc(pp.name):WT[t.t].name}${t.road&&!town?' · Straße':''}</h3><span class="chip tier t${ht}">${tierName(ht)}</span></div>
-      ${pp?`<p class="muted">${POI[pp.type].name}${pp.used&&pp.type!=='dorf'&&pp.type!=='schrein'?' · geplündert':''}</p>`:''}
+      <p class="muted">Land: ${esc(volkName(volkAt(c,r)))}${pp&&pp.volk?' · '+esc(VOELKER[pp.volk].name):''}</p>${vquestAt(c,r)?`<p>Bewährungsprobe: ${esc(S.vq[vquestAt(c,r)[0]].title)}</p>`:''}${pp?`<p class="muted">${POI[pp.type].name}${pp.used&&pp.type!=='dorf'&&pp.type!=='schrein'?' · geplündert':''}</p>`:''}
       ${band?`<p>${esc(band.name)}: ${band.foes.length} Gegner</p>`:''}
       ${S.active&&S.active.target.c===c&&S.active.target.r===r?`<p>Ziel: ${esc(S.active.title)}</p>`:''}
       <p class="muted">${!passable(t)?'Unpassierbar.':W.path?'Reisezeit: '+fmtHours(pathHours(W.path))+' · Sold '+Math.round(wagesPerDay()*pathHours(W.path)/24)+' Gold':''}</p></div>`}}
   const mini=S.roster.map(m=>`<div class="row"><span class="fig">${figureSVG(figOf(m))}</span><span style="min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)} <span class="muted">St. ${m.lvl}</span>${m.points?' <span class="job">↑</span>':''}${(m.injuries||[]).length?' <span style="color:#e07a62" title="verletzt">✚</span>':''}</span><span class="track"><span style="width:${clamp(m.hp/eff(m).hpMax*100,0,100)}%"></span></span></span><span class="num muted">${m.hp}/${eff(m).hpMax}</span></div>`).join('');
   $('wpanel').innerHTML=`
     <div class="unitcard"><div class="card-row"><h3>${T?esc(T.name):P?esc(P.name):WT[here.t].name}</h3><span class="chip tier t${tier}" title="Gefahrenstufe ${tier}: Gegner und Beute">${tierName(tier)}</span></div>
-      <div class="actions">${T?'<button class="primary" id="w-town">Stadt betreten</button>':''}${!T&&P?`<button class="primary" id="w-poi">${POI[P.type].name} besuchen</button>`:''}<button id="w-camp">Kompanie verwalten</button><button id="w-rest" ${S.roster.length&&!W.moving?'':'disabled'}>Einen Tag rasten</button>${W.free?'<button id="w-center">⌖ Zur Kompanie</button>':''}</div>
+      <p class="muted" style="margin:.15rem 0 .4rem">${esc(volkName(volkAt(S.party.c,S.party.r)))}</p><div class="actions">${T?'<button class="primary" id="w-town">Stadt betreten</button>':''}${!T&&P?`<button class="primary" id="w-poi">${POI[P.type].name} besuchen</button>`:''}<button id="w-camp">Kompanie verwalten</button><button id="w-rest" ${S.roster.length&&!W.moving?'':'disabled'}>Einen Tag rasten</button>${W.free?'<button id="w-center">⌖ Zur Kompanie</button>':''}</div>
       <p class="hint">${matchMedia('(pointer:coarse)').matches?'Tippe ein Feld für die Route, tippe erneut zum Losreisen. Ziehen verschiebt die Karte.':'Klicke ein Feld, um dorthin zu reisen. Ziehen verschiebt die Karte. Die Welt wächst, je weiter du reist.'}</p></div>
     ${hov}
     <div class="card"><span class="label">Auftrag</span>${S.active?`<h3>${esc(S.active.title)}</h3><p class="muted">${esc(S.active.text)}</p><p class="num">${S.active.reward} Gold · Ziel ${travelLabel(S.party,S.active.target)} entfernt (rote Fahne)</p>`:'<p class="muted">Kein Auftrag. Das Anschlagbrett hängt in jeder Stadt.</p>'}</div>
     ${S.crisis?`<div class="card" style="box-shadow:0 0 0 1px #070809,0 0 0 2px #8a3626;background:#2a1714"><span class="label" style="color:#f0a08a">Krise${S.crisis.stage>1?' · verschärft':''}</span><h3>${esc(S.crisis.name)}</h3><p class="muted">${esc(S.crisis.text)}</p><p class="num">Ziel ${travelLabel(S.party,S.crisis.lair)} entfernt (schwarzer Turm)</p></div>`:''}
     <div class="card"><span class="label">Welt</span><p class="num">${S.towns.filter(t=>wtile(t.c,t.r).v).length} Städte · ${(S.pois||[]).filter(p=>wtile(p.c,p.r).v).length} Orte entdeckt</p><p class="hint">Je weiter weg vom Heimatort und je länger das Spiel läuft, desto gefährlicher die Gegend, desto besser Beute, Lohn und Waren.</p></div>
     <div class="card"><span class="label">Adelshäuser</span><div class="injs">${HOUSES.map(h=>repBadge(h.id)).join('')}</div></div>
+    <div class="card"><span class="label">Völker</span>${VKEYS.some(v=>S.vseen[v])?`<div class="injs">${VKEYS.filter(v=>S.vseen[v]).map(volkBadge).join('')}</div>`:'<p class="muted">Jenseits der Kernlande leben andere Völker. Reist hinaus, um sie zu finden.</p>'}${Object.entries(S.vq).filter(([v,q])=>q.stage<3).map(([v,q])=>`<p class="num">${esc(q.title)}: ${q.stage===1?'Ziel '+travelLabel(S.party,q.target)+' entfernt (Banner mit !)':'bestanden, zurück '+esc(VOELKER[v].zur)}</p>`).join('')}</div>
     <div class="card"><div class="card-row"><span class="label">Kompanie</span><span class="num muted">${S.roster.length} Leute · ${wagesPerDay()} Gold Sold/Tag</span></div><div class="mini">${mini}</div></div>
     <div class="log">${S.log.slice(0,8).map(l=>`<span>${esc(l)}</span>`).join('')}</div>`;
   const q=$;
@@ -3368,6 +3377,8 @@ function buildChunk(cx,cy){
     const fs=Math.max(11,Math.round(HS*.7));g.font=`700 ${fs}px 'Grenze Gotisch', Georgia, serif`;g.textAlign='center';g.textBaseline='middle';const tw=g.measureText(t.name).width+12,ty=y+s*1.9;
     g.fillStyle='rgba(18,20,22,.82)';g.fillRect(x-tw/2,ty-fs*.62,tw,fs*1.24);g.strokeStyle=(house(t.faction)||{col:'#a5813e'}).col;g.lineWidth=1.5;g.strokeRect(x-tw/2+.5,ty-fs*.62+.5,tw-1,fs*1.24-1);g.fillStyle='#f0e4c4';g.fillText(t.name,x,ty+1)}
   // Gefahr (leichte Rottönung), Raster, Nebel des Unerforschten
+  for(const[c,r,t]of tiles){const v=volkAt(c,r);if(v==='kern')continue;const[x,y]=wcenter(c,r);hexPath(g,x,y,HS+.5);g.fillStyle=VOELKER[v].tint;g.fill();
+    for(const[nc,nr]of wnb(c,r)){if(volkAt(nc,nr)===v)continue;const[nx,ny]=wcenter(nc,nr);const mx=(x+nx)/2,my=(y+ny)/2,dx=-(ny-y)*.32,dy=(nx-x)*.32;g.strokeStyle=VOELKER[v].col;g.globalAlpha=.85;g.lineWidth=2.2;g.setLineDash([4,3]);g.beginPath();g.moveTo(mx-dx,my-dy);g.lineTo(mx+dx,my+dy);g.stroke();g.setLineDash([]);g.globalAlpha=1}}
   for(const[c,r,t]of tiles){const[x,y]=wcenter(c,r);const tr=dangerAt(c,r)-Math.floor((S.day-1)/20);if(tr>0){hexPath(g,x,y,HS);g.fillStyle=`rgba(90,10,0,${Math.min(.22,tr*.04)})`;g.fill()}
     hexPath(g,x,y,HS);g.strokeStyle='rgba(0,0,0,.06)';g.lineWidth=.6;g.stroke()}
   return off;
@@ -3380,7 +3391,7 @@ function buildFog(){
 function buildMinimap(){
   const m=document.createElement('canvas');m.width=WC;m.height=WR;const g=m.getContext('2d');const img=g.createImageData(WC,WR);
   const col={ebene:[90,106,60],wald:[51,73,45],huegel:[122,109,71],sumpf:[70,87,74],wasser:[36,74,96],berg:[140,142,138]};
-  for(let r=0;r<WR;r++)for(let c=0;c<WC;c++){const t=S.world[r][c],i=(r*WC+c)*4;const k=t.v?(t.road?[179,144,98]:col[t.t]):[44,39,30];img.data[i]=k[0];img.data[i+1]=k[1];img.data[i+2]=k[2];img.data[i+3]=255}
+  for(let r=0;r<WR;r++)for(let c=0;c<WC;c++){const t=S.world[r][c],i=(r*WC+c)*4;let k=t.v?(t.road?[179,144,98]:col[t.t]):[44,39,30];if(t.v){const v=volkAt(c,r);if(v!=='kern'){const h=parseInt(VOELKER[v].col.slice(1),16);k=[k[0]*.7+(h>>16)*.3,k[1]*.7+(h>>8&255)*.3,k[2]*.7+(h&255)*.3]}}img.data[i]=k[0];img.data[i+1]=k[1];img.data[i+2]=k[2];img.data[i+3]=255}
   g.putImageData(img,0,0);W.mm=m;W.mmDirty=false;
 }
 function drawWorld(now){
@@ -3410,13 +3421,14 @@ function drawWorld(now){
     const pr=.5+.5*Math.sin(now/400);ctx.strokeStyle=`rgba(220,70,40,${.3+pr*.4})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*(.5+pr*.3),HS*(.2+pr*.12),0,0,7);ctx.stroke();
     ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-HS*.2,y+HS*.45);ctx.lineTo(x-HS*.2,y-HS*.95);ctx.stroke();
     ctx.fillStyle='#c13f28';ctx.beginPath();ctx.moveTo(x-HS*.2,y-HS*.95);ctx.quadraticCurveTo(x+HS*.3,y-HS*.95+wave,x+HS*.7,y-HS*.7+wave);ctx.lineTo(x-HS*.2,y-HS*.35);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke()}
+  drawVQuests(ctx,now,HS);
   if(S.crisis){const[x,y]=wcenter(S.crisis.lair.c,S.crisis.lair.r),s=HS*.5;const pr=.5+.5*Math.sin(now/350);
     rr(ctx,x,y,HS*1.6,HS*1.1,`rgba(160,20,10,${.25+pr*.2})`,'rgba(160,20,10,0)',0,0);
     ctx.fillStyle='#24201e';ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-s*.8,y+s*.8);ctx.lineTo(x-s*.55,y-s*1.6);ctx.lineTo(x+s*.55,y-s*1.6);ctx.lineTo(x+s*.8,y+s*.8);ctx.closePath();ctx.fill();ctx.stroke();
     for(let i=-1;i<=1;i++){ctx.fillRect(x+i*s*.38-s*.13,y-s*1.95,s*.26,s*.4)}
     ctx.strokeStyle=INK;ctx.beginPath();ctx.moveTo(x,y-s*1.9);ctx.lineTo(x,y-s*3.1);ctx.stroke();ctx.fillStyle='#b3301e';ctx.beginPath();ctx.moveTo(x,y-s*3.1);ctx.lineTo(x+s*1.2,y-s*2.8+Math.sin(now/250)*2);ctx.lineTo(x,y-s*2.4);ctx.fill();
     ctx.fillStyle='#e8b85a';ctx.beginPath();ctx.arc(x,y-s*.5,s*.18,0,7);ctx.fill()}
-  for(const bd of S.bands){if(!seen(bd.c,bd.r)&&!bd.crisis)continue;const[x,y]=wcenter(bd.c,bd.r);const f=FOES[bd.foes[0]];const fw0=HS*1.7,img=figBmp({side:'e',weapon:f.weapons[0],armor:f.armors[0]},true,fw0);if(bd.crisis){ctx.fillStyle='rgba(180,30,15,.35)';ctx.beginPath();ctx.arc(x,y,HS*.95,0,7);ctx.fill()}const fw=HS*1.7;
+  for(const bd of S.bands){if(!seen(bd.c,bd.r)&&!bd.crisis)continue;const[x,y]=wcenter(bd.c,bd.r);const f=FOES[bd.foes[0]];const fw0=HS*1.7,img=figBmp({side:'e',race:f.race,weapon:f.weapons[0],armor:f.armors[0]},true,fw0);if(bd.crisis){ctx.fillStyle='rgba(180,30,15,.35)';ctx.beginPath();ctx.arc(x,y,HS*.95,0,7);ctx.fill()}const fw=HS*1.7;
     ctx.globalAlpha=bd.cool?.5:1;ctx.fillStyle='rgba(150,30,20,.35)';ctx.strokeStyle='#c44b31';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*.55,HS*.22,0,0,7);ctx.fill();ctx.stroke();
     if(img){ctx.save();ctx.translate(x,y+HS*.47);ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);ctx.restore()}
     ctx.fillStyle=bd.tier>=3?'#3a0d08':'#5c1f15';ctx.beginPath();ctx.arc(x+HS*.6,y-HS*.7,HS*.36,0,7);ctx.fill();ctx.strokeStyle=bd.tier>=2?'#f3d68a':'#f0c3b5';ctx.lineWidth=1;ctx.stroke();
@@ -3445,6 +3457,7 @@ function drawWorld(now){
 function drawPoi(ctx,p,x,y,HS,now){
   const s=HS*.5,used=p.used&&p.type!=='dorf'&&p.type!=='schrein';ctx.save();if(used)ctx.globalAlpha=.55;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+s*.3,y+s*.7,s*1.6,s*.5,0,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.8;
+  if(p.volk&&VOELKER[p.volk]){drawSettlement(ctx,p,x,y,HS,now);ctx.restore();return}
   if(p.type==='dorf'){for(const[hx,hy,hw]of[[-s*.7,s*.4,s*.9],[s*.6,s*.55,s*.8]]){ctx.fillStyle='#cdbb92';ctx.fillRect(x+hx-hw/2,y+hy-hw*.7,hw,hw*.7);ctx.strokeRect(x+hx-hw/2,y+hy-hw*.7,hw,hw*.7);ctx.beginPath();ctx.moveTo(x+hx-hw*.6,y+hy-hw*.7);ctx.lineTo(x+hx,y+hy-hw*1.25);ctx.lineTo(x+hx+hw*.6,y+hy-hw*.7);ctx.closePath();ctx.fillStyle='#8a6a3a';ctx.fill();ctx.stroke()}
     if(!used){ctx.fillStyle='rgba(220,220,210,.35)';const k=(now/900)%1;ctx.beginPath();ctx.arc(x-s*.6,y-s*.9-k*s,s*.25*(1+k),0,7);ctx.fill()}}
   if(p.type==='ruine'){ctx.fillStyle='#8f8a7e';ctx.beginPath();ctx.moveTo(x-s,y+s*.6);ctx.lineTo(x-s,y-s*.9);ctx.lineTo(x-s*.6,y-s*.6);ctx.lineTo(x-s*.55,y-s*1.2);ctx.lineTo(x-s*.2,y-s*.4);ctx.lineTo(x-s*.2,y+s*.6);ctx.closePath();ctx.fill();ctx.stroke();
@@ -3461,13 +3474,226 @@ function drawPoi(ctx,p,x,y,HS,now){
   ctx.restore();
 }
 
+/* ================= Völker, Landstriche und Bündnis-Proben ================= */
+/* Aussehen je Volk: Hautton, Merkmale am Kopf, Körperbau */
+const RACE={
+  mensch:{skin:['#ebc8a2','#b3825b']},
+  nord:{skin:['#f3d9c2','#bf9373'],beard:'#d9b25a'},
+  elf:{skin:['#f4e2c8','#c9a481'],sx:.93,sy:1.02},
+  zwerg:{skin:['#e8b994','#a8754f'],beard:'#8a4a22',sx:1.08,sy:.86},
+  ork:{skin:['#9cba63','#4d6a2a'],sx:1.08,sy:1.05},
+  goblin:{skin:['#b6c06a','#6b7a33'],sx:.9,sy:.8,eye:'#f0e040'},
+  echse:{skin:['#86b39a','#3b6450'],eye:'#f2d34a'},
+  pardel:{skin:['#e8b872','#a46a30'],eye:'#9ad24a'},
+  drache:{skin:['#e0a98c','#8f4934'],eye:'#ffb030'},
+  untot:{skin:['#c3c6b2','#6c705f'],eye:'#7ff0e0'},
+};
+const raceOf=o=>RACE[o&&o.race]||RACE.mensch;
+function raceTransform(race){const r=RACE[race];if(!r||(!r.sx&&!r.sy))return'';const sx=r.sx||1,sy=r.sy||1;return ` transform="translate(32 62) scale(${sx} ${sy}) translate(-32 -62)"`}
+function raceSVG(race,a,id){
+  const r=RACE[race];if(!r||race==='mensch')return'';const sk=`fill="url(#${id}s)" stroke="${INK}" stroke-width=".8"`;
+  const closed=a==='platte'||a==='ritter';const ey=a==='kette'?23.5:24.3;
+  const eyes=r.eye&&!closed?`<circle cx="29.4" cy="${ey}" r="1.35" fill="${r.eye}"/><circle cx="34.6" cy="${ey}" r="1.35" fill="${r.eye}"/>${race==='echse'||race==='pardel'?`<path d="M29.4 ${ey-1} V${ey+1} M34.6 ${ey-1} V${ey+1}" stroke="${INK}" stroke-width=".6"/>`:''}`:'';
+  switch(race){
+    case 'elf':return `<path d="M25 23 L16.5 17.5 L25.6 26.2Z" ${sk}/><path d="M39 23 L47.5 17.5 L38.4 26.2Z" ${sk}/>`;
+    case 'goblin':return `<path d="M25 22 L12.5 16 L25.4 27.5Z" ${sk}/><path d="M39 22 L51.5 16 L38.6 27.5Z" ${sk}/>`+eyes+(closed?'':`<path d="M29.6 28.6 L30.4 30.4 L31.2 28.6 M32.8 28.6 L33.6 30.4 L34.4 28.6" fill="#f1ead2"/>`);
+    case 'ork':return eyes.replace(/r="1.35"/g,'r="1"')+(closed?'':`<path d="M29.2 29 L29.9 25.6 L31 28.9Z M33 28.9 L34.1 25.6 L34.8 29Z" fill="#f1ead2" stroke="${INK}" stroke-width=".5"/>`)+`<path d="M27.5 20.6 L31 21.6 M36.5 20.6 L33 21.6" stroke="${INK}" stroke-width="1.1"/>`;
+    case 'zwerg':return closed?`<path d="M26 31 Q27 40 32 42 Q37 40 38 31Z" fill="${r.beard}" stroke="${INK}" stroke-width=".8"/>`:`<path d="M24.8 24.5 Q23.5 37 32 41 Q40.5 37 39.2 24.5 Q36.5 29.5 32 29.5 Q27.5 29.5 24.8 24.5Z" fill="${r.beard}" stroke="${INK}" stroke-width=".9"/><path d="M29 30.5 Q32 32 35 30.5" stroke="${shade(r.beard,-.4)}" stroke-width=".8" fill="none"/><path d="M30 34 Q32 37 34 34" stroke="${shade(r.beard,.3)}" stroke-width=".7" fill="none"/>`;
+    case 'nord':return closed?'':`<path d="M26 26 Q26.5 32.5 32 34.5 Q37.5 32.5 38 26 Q35 29.4 32 29.4 Q29 29.4 26 26Z" fill="${r.beard}" stroke="${INK}" stroke-width=".8"/><path d="M32 34 V39.5" stroke="${INK}" stroke-width="2.4"/><path d="M32 34 V39.5" stroke="${r.beard}" stroke-width="1.4" stroke-dasharray="1.2 .6"/>`;
+    case 'echse':return `<path d="M26.5 18 L28.3 10.5 L30.6 16.4 L32.4 9.5 L34.3 16.2 L36.6 11.2 L37.6 18.5Z" fill="#b8503a" stroke="${INK}" stroke-width=".7"/>`+eyes+(closed?'':`<path d="M27 26.5 l1 .6 M36 26.5 l1 .6 M30.5 21 l1 .5 M33 21.5 l1 -.4" stroke="${shade(r.skin[1],-.3)}" stroke-width=".7"/>`);
+    case 'pardel':return `<path d="M25 19.5 L25.6 10.5 L30.6 17Z" ${sk}/><path d="M39 19.5 L38.4 10.5 L33.4 17Z" ${sk}/><path d="M26.3 17.5 L26.6 13 L29 16.4Z M37.7 17.5 L37.4 13 L35 16.4Z" fill="#d98a7a"/>`+eyes+(closed?'':`<g fill="${shade(r.skin[1],-.35)}"><circle cx="27" cy="21" r=".7"/><circle cx="37" cy="21" r=".7"/><circle cx="26.5" cy="27" r=".6"/><circle cx="37.5" cy="27" r=".6"/></g>`);
+    case 'drache':return `<path d="M27.5 17.5 Q22 12 20.5 5 Q25.5 9.5 30 15.5Z" fill="#3a2a22" stroke="${INK}" stroke-width=".8"/><path d="M36.5 17.5 Q42 12 43.5 5 Q38.5 9.5 34 15.5Z" fill="#3a2a22" stroke="${INK}" stroke-width=".8"/>`+eyes+(closed?'':`<path d="M25.5 26 l1.4 .8 l-1 .9 M38.5 26 l-1.4 .8 l1 .9" stroke="#b4573c" stroke-width=".7" fill="none"/>`);
+    case 'untot':return eyes+(closed?'':`<path d="M27 20 L29 22.5 L28 24.5 M37 27 L35.5 28.5" stroke="${INK}" stroke-width=".6" fill="none"/><path d="M29.6 28.4 H34.4" stroke="${INK}" stroke-width=".8"/><path d="M30.4 27.8 V29 M32 27.8 V29 M33.6 27.8 V29" stroke="${INK}" stroke-width=".5"/>`);
+  }
+  return '';
+}
+
+/* Gegner der Völker */
+Object.assign(FOES,{
+  klanmann:{name:'Klankrieger',race:'nord',hp:[60,70],ms:[52,58],rs:[30,36],md:[4,8],rd:[4,8],init:[95,105],weapons:['beil','kriegsbeil','speer'],armors:['wams','leder'],xp:28},
+  klanberserker:{name:'Berserker',race:'nord',hp:[80,90],ms:[62,68],rs:[20,25],md:[0,4],rd:[0,4],init:[105,115],weapons:['streitaxt','zweihaender'],armors:['kleidung','wams'],xp:45},
+  klanjarl:{name:'Abtrünniger Jarl',race:'nord',hp:[100,110],ms:[70,74],rs:[35,40],md:[12,15],rd:[10,12],init:[100,105],weapons:['bartaxt'],armors:['brigant'],xp:100,boss:true},
+  hainlaeufer:{name:'Hainläufer',race:'elf',hp:[44,52],ms:[45,50],rs:[62,70],md:[8,12],rd:[12,16],init:[120,130],weapons:['langbogen','kriegsbogen'],armors:['gambeson','leder'],xp:35},
+  hainklinge:{name:'Hainklinge',race:'elf',hp:[50,58],ms:[62,68],rs:[40,45],md:[14,18],rd:[10,14],init:[125,135],weapons:['saebel','falchion'],armors:['gambeson','lamellen'],xp:40},
+  sippenwaechter:{name:'Sippenwächter',race:'zwerg',hp:[72,80],ms:[58,64],rs:[30,35],md:[14,18],rd:[14,18],init:[80,88],weapons:['picke','streitkolben','turmschild'],armors:['kette','schuppenhemd'],xp:45},
+  sippenschuetze:{name:'Sippenschütze',race:'zwerg',hp:[64,70],ms:[48,54],rs:[58,64],md:[8,12],rd:[10,14],init:[82,90],weapons:['armbrust','schwerearmbrust'],armors:['kette'],xp:40},
+  orkjung:{name:'Orkjungspund',race:'ork',hp:[62,72],ms:[52,58],rs:[20,25],md:[2,6],rd:[2,6],init:[95,105],weapons:['knueppel','beil','kriegsbeil'],armors:['kleidung','leder'],xp:25},
+  orkkrieger:{name:'Orkkrieger',race:'ork',hp:[90,100],ms:[62,68],rs:[25,30],md:[6,10],rd:[6,10],init:[90,100],weapons:['streitaxt','morgenstern','kriegsbeil'],armors:['schuppen','brigant'],xp:50},
+  orkhaeuptling:{name:'Orkhäuptling',race:'ork',hp:[120,130],ms:[72,76],rs:[25,30],md:[12,15],rd:[10,12],init:[95,100],weapons:['bartaxt'],armors:['spangen'],xp:110,boss:true},
+  goblin:{name:'Goblinplänkler',race:'goblin',hp:[32,40],ms:[40,46],rs:[52,58],md:[10,14],rd:[14,18],init:[125,135],weapons:['schleuder','wurfspeer','dolch'],armors:['kleidung','gambeson'],xp:18},
+  schuppenkrieger:{name:'Schuppenkrieger',race:'echse',hp:[66,74],ms:[58,64],rs:[30,35],md:[8,12],rd:[8,12],init:[100,110],weapons:['speer','glefe','wurfspeer'],armors:['leder','schuppen'],xp:38},
+  sumpfjaeger:{name:'Sumpfjäger',race:'echse',hp:[52,60],ms:[45,50],rs:[55,62],md:[8,12],rd:[10,14],init:[110,118],weapons:['wurfspeer','bogen'],armors:['leder'],xp:32},
+  sumpfschleicher:{name:'Sumpfschleicher',hp:[75,85],ms:[58,64],rs:[0,0],md:[8,12],rd:[12,16],init:[100,110],weapons:['reissen'],armors:['fell'],ap:10,xp:45},
+  pardelklinge:{name:'Pardelklinge',race:'pardel',hp:[50,58],ms:[62,68],rs:[40,46],md:[16,20],rd:[14,18],init:[135,145],weapons:['dolch','saebel','stilett'],armors:['gambeson','kleidung'],ap:10,xp:40},
+  pardeljaeger:{name:'Pardeljäger',race:'pardel',hp:[48,55],ms:[48,52],rs:[60,66],md:[10,14],rd:[14,18],init:[125,135],weapons:['bogen','wurfspeer'],armors:['gambeson'],xp:35},
+  sklavenjaeger:{name:'Sklavenjäger',hp:[62,70],ms:[60,66],rs:[40,45],md:[10,13],rd:[8,12],init:[100,108],weapons:['saebel','flegel','armbrust'],armors:['leder','lamellen'],xp:40},
+  glutwaechter:{name:'Glutwächter',race:'drache',hp:[95,110],ms:[70,76],rs:[35,40],md:[14,18],rd:[14,18],init:[100,108],weapons:['zweihaender','glefe','rossschinder'],armors:['schuppenhemd','ritter'],xp:80},
+  glutfuerst:{name:'Glutfürstin',race:'drache',hp:[140,150],ms:[78,82],rs:[40,45],md:[18,20],rd:[16,18],init:[105,110],weapons:['richtschwert'],armors:['prunk'],xp:160,boss:true},
+  wiedergaenger:{name:'Wiedergänger',race:'untot',hp:[70,80],ms:[48,54],rs:[0,0],md:[0,3],rd:[0,3],init:[70,80],weapons:['knueppel','beil','kriegsbeil','langschwert'],armors:['kleidung','kette'],xp:30,fearless:true},
+  knochenschuetze:{name:'Knochenschütze',race:'untot',hp:[45,52],ms:[30,35],rs:[50,56],md:[2,5],rd:[8,12],init:[80,90],weapons:['bogen','armbrust'],armors:['kleidung','leder'],xp:28,fearless:true},
+  grabfuerst:{name:'Grabfürst',race:'untot',hp:[130,140],ms:[74,78],rs:[30,35],md:[14,16],rd:[12,14],init:[90,95],weapons:['bastard','zweihaender'],armors:['gotisch'],xp:150,boss:true,fearless:true},
+});
+
+/* Anwerbbare Söldner anderer Völker (nur über Bündnisse) */
+Object.assign(BGS,{
+  klankrieger:{name:'Klankrieger',race:'nord',volk:'nord',hp:[62,72],ms:[56,62],rs:[30,36],md:[4,8],rd:[2,6],init:[95,105],cost:[380,480],wage:18,weapon:'beil',armor:'wams',w:0,pro:'Zäh, wild im Nahkampf, kälteerprobt',con:'Ungeschickt mit Bogen',
+    names:[['Hrafna','Torvik','Sigrun','Bjarnolf','Eyvind','Ragna','Hallvar','Asgerd','Kolbrun','Ulfrik'],['Eisfaust','Sturmhaar','Frostbart','Rabenruf','Schneewolf','Hornbrecher']],
+    story:['Wurde aus der Klanhalle geschickt, um im Süden Ruhm zu sammeln.','Hat geschworen, der Kompanie zu folgen, bis die Schuld des Klans beglichen ist.']},
+  elfenschuetze:{name:'Hainschütze',race:'elf',volk:'elf',hp:[44,52],ms:[46,52],rs:[64,72],md:[8,12],rd:[10,14],init:[118,128],cost:[560,680],wage:24,weapon:'bogen',armor:'gambeson',w:0,pro:'Hervorragender Schütze, sehr flink',con:'Wenig Leben',
+    names:[['Aelvar','Liriel','Thaeron','Sylwen','Iraen','Caelith','Myrrin','Elorin'],['vom Silberhain','Morgentau','Blattwisper','Mondlicht','Sternfarn']],
+    story:['Hat mehr Winter gesehen als die ganze Kompanie zusammen und spricht selten darüber.','Der Hain schickt sie als Pfand des Bündnisses. Sie beobachtet die Menschen mit Neugier.']},
+  zwergenkrieger:{name:'Sippenkrieger',race:'zwerg',volk:'zwerg',hp:[70,78],ms:[58,64],rs:[34,40],md:[12,16],rd:[12,16],init:[80,88],cost:[560,680],wage:24,weapon:'picke',armor:'kette',w:0,pro:'Kaum zu fällen, eigene Kettenrüstung',con:'Langsam',
+    names:[['Garmund','Borrik','Hildgra','Kragan','Orla','Tormek','Brunla','Haldor'],['Steinbrecher','Eisenhand','Tiefgraber','Erzbart','Ambossfaust']],
+    story:['Hat die Stollen der Sippe verlassen, um die Welt unter freiem Himmel zu sehen.','Zählt jeden Sold zweimal und jeden Feind nur einmal.']},
+  orksoeldner:{name:'Orksöldner',race:'ork',volk:'ork',hp:[85,95],ms:[60,66],rs:[20,26],md:[2,6],rd:[2,6],init:[90,98],cost:[420,520],wage:22,weapon:'kriegsbeil',armor:'leder',w:0,pro:'Riesige Kraft und viel Leben',con:'Kaum Abwehr, schlechter Schütze',
+    names:[['Gruzzag','Mokrah','Throgg','Ushka','Brakk','Zurgol','Narghul','Kruva'],['Schädelspalter','Eisenzahn','Blutfaust','Knochenbrecher','der Narbige']],
+    story:['Der Häuptling hat ihn der Kompanie überlassen. Ob als Ehre oder Strafe, sagt er nicht.','Will beweisen, dass ein Ork mehr wert ist als zehn Menschen.']},
+  echsenkrieger:{name:'Schuppenkrieger',race:'echse',volk:'echse',hp:[64,72],ms:[56,62],rs:[42,48],md:[8,12],rd:[8,12],init:[100,110],cost:[420,520],wage:20,weapon:'speer',armor:'leder',w:0,pro:'Ausgewogen, im Sumpf zu Hause',con:'Fremd unter Menschen',
+    names:[['Ssirak','Thessk','Ixhal','Shazrel','Krissa','Vaszith'],['vom Schilf','Nebelschuppe','Moorauge','Kaltblut']],
+    story:['Spricht eure Sprache nur gebrochen, aber versteht jedes Wort über Gold.','Hat das Gelege seines Volkes geschützt. Jetzt schützt er euch.']},
+  pardellaeufer:{name:'Pardelklinge',race:'pardel',volk:'pardel',hp:[48,56],ms:[60,66],rs:[44,50],md:[14,18],rd:[12,16],init:[130,140],cost:[520,620],wage:22,weapon:'saebel',armor:'gambeson',w:0,pro:'Blitzschnell und schwer zu treffen',con:'Wenig Leben',
+    names:[['Raishi','Mirka','Tazu','Nyela','Kesh','Saphra','Jhaar'],['Goldfell','Flinkpfote','Sonnenauge','Dornkralle']],
+    story:['Ihr habt ihre Leute aus Ketten befreit. Sie vergisst keine Schuld.','Jagt lieber Menschen, die es verdient haben, als Gazellen.']},
+  drachenblut:{name:'Drachenblütiger',race:'drache',volk:'drache',hp:[85,95],ms:[66,72],rs:[36,42],md:[12,16],rd:[12,16],init:[100,108],cost:[1000,1200],wage:40,weapon:'zweihaender',armor:'schuppenhemd',w:0,pro:'Ein Kämpfer wie aus alten Liedern',con:'Sehr teuer',lvlBonus:1,
+    names:[['Vaelor','Azhra','Kyrrion','Seraphel','Ignatha','Vorruk'],['Glutblut','Aschenschwinge','Flammenherz','Schuppenstolz']],
+    story:['In seinen Adern soll Drachenblut fließen. Wer ihn kämpfen sieht, glaubt es.','Hat die Glutprobe selbst bestanden und sucht nun Gegner, die ihn fordern.']},
+});
+const raceOfBg=bg=>(BGS[bg]&&BGS[bg].race)||'mensch';
+
+/* Die Völker und ihre Landstriche */
+const VOELKER={
+  nord:{in:'einer Klanhalle',zur:'zur Klanhalle',pnames:['Hrafnheim', 'Isvald', 'Frostholm', 'Skjaldvik', 'Ulfsgard', 'Weißfjell'],name:'Frostklans',land:'Frostmark',col:'#a9cde0',tint:'rgba(215,235,255,.29)',bias:{h:.05},settle:'Klanhalle',bg:'klankrieger',race:'nord',
+    intro:'Rauch steigt aus einer langen Holzhalle. Bärtige Krieger mustern euch mit verschränkten Armen. Fremde, die hier Gastrecht wollen, müssen sich erst beweisen.',
+    bands:[{name:'Klanplünderer',foes:()=>[...rep('klanmann',R(2,3)),...(Math.random()<.4?['klanberserker']:[])],loot:[150,260]},{name:'Berserkerhaufen',foes:()=>['klanberserker','klanberserker','klanmann'],loot:[220,340],tier:3}],
+    quest:{title:'Die Blutfehde',text:'Ein abtrünniger Jarl hat die Halle verraten und plündert mit seinen Leuten das Umland. Bringt seinen Kopf, dann trinkt der Klan mit euch.',place:'Lager des Abtrünnigen',foes:()=>['klanjarl','klanberserker','klanmann','klanmann']}},
+  elf:{in:'einer Hainstatt',zur:'zur Hainstatt',pnames:['Aelwyn', 'Silberlaub', 'Mondquell', 'Lirathal', 'Taufarn'],name:'Hainvolk',land:'Silberhain',col:'#b7d9a0',tint:'rgba(190,240,200,.22)',bias:{m:.12},settle:'Hainstatt',bg:'elfenschuetze',race:'elf',
+    intro:'Zwischen uralten Bäumen hängen Brücken aus Seil und Licht. Bogenschützen zeigen sich erst, als ihr längst umstellt seid.',
+    bands:[{name:'Hainwacht',foes:()=>[...rep('hainlaeufer',R(1,2)),'hainklinge'],loot:[160,260]}],
+    quest:{title:'Fäulnis im Hain',text:'Aus einem alten Grabhügel kriechen die Toten in den heiligen Hain. Das Hainvolk hasst es, Fremde um Hilfe zu bitten, aber es bittet euch.',place:'Fauler Grabhügel',foes:()=>['wiedergaenger','wiedergaenger','wiedergaenger','knochenschuetze','knochenschuetze']}},
+  zwerg:{in:'einem Sippentor',zur:'zum Sippentor',pnames:['Erzhall', 'Tiefenkluft', 'Ambossgrund', 'Grauhammer', 'Kargstein'],name:'Steinsippen',land:'Eisengrate',col:'#c9a27a',tint:'rgba(230,190,150,.22)',bias:{h:.09},settle:'Sippentor',bg:'zwergenkrieger',race:'zwerg',
+    intro:'Ein Tor aus behauenem Stein, so hoch wie drei Männer. Dahinter klingen Hämmer. Die Wachen lassen euch nicht hinein, reden aber mit euch.',
+    bands:[{name:'Sippenstreife',foes:()=>['sippenwaechter',...rep('sippenschuetze',R(1,2))],loot:[200,320]},{name:'Goblinhaufen',foes:()=>rep('goblin',R(3,4)),loot:[80,160],always:true}],
+    quest:{title:'Die Tiefe erwacht',text:'Goblins sind in die oberen Stollen eingebrochen, angeführt von einem Ork. Räumt die Stollen, und die Sippe wird euch einen Krieger leihen.',place:'Eingebrochener Stollen',foes:()=>['orkkrieger',...rep('goblin',4)]}},
+  ork:{in:'einem Kriegslager',zur:'zum Kriegslager',pnames:['Schädelgrund', 'Blutfeuer', 'Krummzahn', 'Aschenpfahl', 'Gor-Mukh'],name:'Orkhorden',land:'Aschensteppe',col:'#d08a52',tint:'rgba(255,170,90,.22)',bias:{m:-.15},settle:'Kriegslager',bg:'orksoeldner',race:'ork',
+    intro:'Pfähle mit Schädeln, Feuer, Trommeln. Ein riesiger Ork lacht, als er eure kleine Kompanie sieht. Orks achten nur eines: Stärke.',
+    bands:[{name:'Orkhaufen',foes:()=>[...rep('orkkrieger',R(1,2)),...rep('orkjung',R(1,2))],loot:[180,300]},{name:'Goblinbande',foes:()=>[...rep('goblin',R(2,3)),'orkjung'],loot:[90,170],always:true}],
+    quest:{title:'Recht des Stärkeren',text:'Der Häuptling fordert euch heraus: Schlagt ihn und seine Leibwache im Ring. Gewinnt ihr, folgen euch seine Krieger.',place:'Kampfring',foes:()=>['orkhaeuptling','orkkrieger','orkjung','orkjung']}},
+  echse:{in:'einem Pfahldorf',zur:'zum Pfahldorf',pnames:['Sszirath', 'Nebelheim', 'Schilfthron', 'Ixmoor', 'Kaltwasser'],name:'Schuppenvolk',land:'Nebelsümpfe',col:'#7fb7a0',tint:'rgba(120,200,170,.24)',bias:{m:.12,h:-.06},settle:'Pfahldorf',bg:'echsenkrieger',race:'echse',
+    intro:'Hütten auf Pfählen über dem Moor, Nebel und Zischen. Die Schuppenleute beobachten euch reglos mit gelben Augen.',
+    bands:[{name:'Schuppenjäger',foes:()=>[...rep('schuppenkrieger',R(1,2)),...rep('sumpfjaeger',R(1,2))],loot:[150,260]},{name:'Sumpfschleicher',foes:()=>rep('sumpfschleicher',R(2,3)),loot:[0,0],always:true}],
+    quest:{title:'Das Gelege',text:'Sumpfschleicher fressen die Eier des Volkes. Tötet die Bestien an ihrer Tränke, und das Schuppenvolk zählt euch zu den Seinen.',place:'Tränke der Schleicher',foes:()=>rep('sumpfschleicher',4)}},
+  pardel:{in:'einem Zeltlager',zur:'zum Zeltlager',pnames:['Sonnenrast', 'Goldgras', 'Kesh-Tamar', 'Windkreis', 'Rotdorn'],name:'Pardelvolk',land:'Goldsavanne',col:'#e2c26a',tint:'rgba(255,220,120,.22)',bias:{m:-.12},settle:'Zeltlager',bg:'pardellaeufer',race:'pardel',
+    intro:'Bunte Zelte im hohen Gras. Katzenhafte Gestalten mit gefleckter Haut kommen lautlos näher. Ihr Blick ist misstrauisch, aber nicht feindselig.',
+    bands:[{name:'Pardelrudel',foes:()=>[...rep('pardelklinge',R(1,2)),...rep('pardeljaeger',R(1,2))],loot:[160,260]}],
+    quest:{title:'Die Ketten',text:'Sklavenjäger aus dem Menschenland haben Kinder des Volkes verschleppt. Befreit sie, und ihre Klingen gehören euch.',place:'Lager der Sklavenjäger',foes:()=>['hauptmann',...rep('sklavenjaeger',3),'armbruster']}},
+  drache:{in:'einer Glutfeste',zur:'zur Glutfeste',pnames:['Vorrakh', 'Aschenhorst', 'Glutthron', 'Schwarzschlund'],name:'Drachenblütige',land:'Glutberge',col:'#e07a5a',tint:'rgba(255,120,80,.24)',bias:{h:.07,m:-.1},settle:'Glutfeste',bg:'drachenblut',race:'drache',
+    intro:'Eine Feste aus schwarzem Stein, warm wie ein Ofen. Wer hier dienen will, muss die Glutprobe bestehen. Viele Söldner haben es versucht.',
+    bands:[{name:'Glutwächter',foes:()=>rep('glutwaechter',R(2,3)),loot:[300,480],tier:2}],
+    quest:{title:'Die Glutprobe',text:'Kämpft gegen die Fürstin der Feste und ihre Wächter. Niemand erwartet, dass ihr gewinnt. Wer es dennoch schafft, wird Blutsbruder.',place:'Glutring',foes:()=>['glutfuerst','glutwaechter','glutwaechter']}},
+  untot:{name:'Die Verfluchten',land:'Totenmark',col:'#9aa6b8',tint:'rgba(70,80,110,.34)',bias:{m:.05,h:-.03},settle:'Gruft',race:'untot',hostile:true,
+    intro:'Kahle Bäume, Grabsteine ohne Namen. Aus einer Gruft dringt kalter Hauch. Hier gibt es nichts zu verhandeln.',
+    bands:[{name:'Totenzug',foes:()=>[...rep('wiedergaenger',R(2,3)),...rep('knochenschuetze',R(0,1))],loot:[120,220]},{name:'Gefolge des Grabfürsten',foes:()=>['grabfuerst','wiedergaenger','wiedergaenger','knochenschuetze'],loot:[400,600],tier:4}]},
+};
+const VKEYS=Object.keys(VOELKER);
+const VCENTER={c:24.5,r:16},KERN_R=24;
+let VORD=null;
+function vorder(){const sd=S.seed%1000003;if(VORD&&VORD.sd===sd)return VORD.l;const l=VKEYS.slice().sort((a,b)=>hash2(VKEYS.indexOf(a),7,sd)-hash2(VKEYS.indexOf(b),7,sd));VORD={sd,l};return l}
+const VCACHE={sd:-1,m:new Map()};
+function volkAbs(ac,ar){
+  const sd0=S.seed%1000003;if(VCACHE.sd!==sd0){VCACHE.sd=sd0;VCACHE.m.clear()}const ck=ac*100003+ar;const hit=VCACHE.m.get(ck);if(hit)return hit;const res=volkAbs0(ac,ar);VCACHE.m.set(ck,res);return res}
+function volkAbs0(ac,ar){
+  const sd=S.seed%1000003,dx=(ac+(ar&1)*.5)-VCENTER.c,dy=(ar-VCENTER.r)*.866;
+  const d=Math.hypot(dx,dy)+(fbm(ac*.08,ar*.08,sd+333)-.5)*10;if(d<KERN_R)return 'kern';
+  const a=Math.atan2(dy,dx)+(fbm(ac*.05+9,ar*.05+9,sd+777)-.5)*1.4;const l=vorder(),n=l.length;
+  return l[((Math.floor((a/(2*Math.PI)+1+hash2(3,5,sd))*n)%n)+n)%n];
+}
+const volkAt=(c,r)=>volkAbs(absC(c),absR(r));
+function vPlaceName(v){const V=VOELKER[v];if(V.hostile)return 'Gruft der Verfluchten';const used=new Set((S.pois||[]).map(p=>p.name));const f=V.pnames.map(n=>V.settle+' '+n).filter(n=>!used.has(n));return f.length?pick(f):V.settle+' '+genName()}
+const volkName=v=>v==='kern'?'Kernlande':VOELKER[v].land;
+function ensureVoelker(){S.vq=S.vq||{};S.bund=S.bund||{};S.vseen=S.vseen||{}}
+function volkStatus(v){const V=VOELKER[v];if(V.hostile)return['Feindlich','#e05a3a'];if(S.bund[v])return['Verbündet','#8fc46a'];const q=S.vq[v];if(q&&q.stage===2)return['Probe bestanden','#b9d08a'];if(q)return['Probe läuft','#e0b64e'];return['Misstrauisch','#e0a040']}
+function volkBadge(v){const V=VOELKER[v],st=volkStatus(v);return `<span class="chip" style="background:transparent;border-color:${V.col};color:${V.col}" title="${esc(V.land)}">${esc(V.name)} · <span style="color:${st[1]}">${st[0]}</span></span>`}
+
+/* Beim Betreten eines neuen Landstrichs */
+function volkEnter(c,r){
+  const v=volkAt(c,r);if(v==='kern'||S.vseen[v])return;S.vseen[v]=S.day;const V=VOELKER[v];
+  let s=(S.pois||[]).find(p=>p.volk===v&&hdist(p.c,p.r,c,r)<=26);
+  if(!s){const sp=landNear(c,r,4,10,(cc,rr2)=>volkAt(cc,rr2)===v&&!S.towns.some(t=>hdist(t.c,t.r,cc,rr2)<3)&&!poiAt(cc,rr2));
+    if(sp){s={id:S.nextId++,type:V.hostile?'gruft':'siedlung',volk:v,c:sp.c,r:sp.r,name:vPlaceName(v),used:false};S.pois.push(s);markDirty(sp.c,sp.r)}}
+  chron('Die Kompanie betritt '+V.land+', das Land der '+V.name+'.');
+  S.news={title:'Neues Land: '+V.land,text:`Ihr habt ${V.land} erreicht, das Land der ${V.name}. ${V.hostile?'Hier wandeln die Toten. Rechnet mit nichts als Kampf.':`Ihre Krieger sind Fremden gegenüber misstrauisch. In ${V.in} könnt ihr um eine Bewährungsprobe bitten. Wer sie besteht, darf Krieger dieses Volkes anwerben.`}${s?' Ein Ort des Volkes ist auf der Karte eingezeichnet.':''}`};
+  if(s)reveal(s.c,s.r,2);
+}
+
+/* Probe annehmen, Ziel setzen */
+function startVQuest(p){
+  const V=VOELKER[p.volk],Q=V.quest;const t=landNear(p.c,p.r,3,7,(c,r)=>!S.towns.some(x=>x.c===c&&x.r===r)&&!poiAt(c,r));if(!t)return false;
+  S.vq[p.volk]={stage:1,target:{c:t.c,r:t.r},title:Q.title,text:Q.text,place:Q.place,home:p.id};reveal(t.c,t.r,2);chron(`${V.name}: Bewährungsprobe „${Q.title}“ angenommen.`);return true}
+const vquestAt=(c,r)=>Object.entries(S.vq||{}).find(([v,q])=>q.stage===1&&q.target.c===c&&q.target.r===r);
+function vquestBattle(v){const V=VOELKER[v],q=S.vq[v],tier=Math.max(2,dangerAt(q.target.c,q.target.r));
+  return{title:q.place,place:V.land,reward:Math.round((300+tier*120)/5)*5,foes:V.quest.foes(),event:true,vquest:v,tier,biome:wtile(q.target.c,q.target.r).t,noTierAdd:true}}
+function sealBund(v,notes){
+  const V=VOELKER[v];S.bund[v]=S.day;S.vq[v].stage=3;S.renown=(S.renown||0)+15;notes.push(`Bündnis mit den ${V.name}! Ruhm +15.`);
+  S.bands=S.bands.filter(b=>b.volk!==v);
+  if(S.roster.length<MAX_ROSTER){const m=makeMerc(V.bg,{lvl:3});m.deployed=S.roster.filter(x=>x.deployed).length<MAX_DEP;m.bio=[{d:S.day,t:`Kam als Pfand des Bündnisses mit den ${V.name} zur Kompanie.`}];S.roster.push(m);notes.push(`${m.name} (${BGS[V.bg].name}, Stufe 3) schließt sich als Pfand des Bündnisses an.`);chron(`${m.name} von den ${V.name} schließt sich an.`)}
+  else{S.gold+=400;notes.push('Für einen weiteren Krieger ist kein Platz. Das Volk schenkt euch stattdessen 400 Gold.')}
+  chron(`Bündnis mit den ${V.name} geschlossen.`);
+}
+function settleRecruits(p){const V=VOELKER[p.volk];if(!p.recruits||S.day-(p.rstamp||-99)>=7){p.recruits=Array.from({length:2},()=>makeMerc(V.bg));p.rstamp=S.day}return p.recruits}
+
+/* Besuch einer Siedlung */
+async function openSettlement(p){
+  const V=VOELKER[p.volk],q=S.vq[p.volk],allied=!!S.bund[p.volk],notes=[];
+  const lab={label:V.name+' · '+V.land,name:p.name};let text=esc(V.intro),opts=[];
+  if(allied){
+    const rec=settleRecruits(p);text+=' <br><br><b>Ihr seid hier als Verbündete willkommen.</b>';
+    rec.forEach((m,i)=>{const pr=Math.round(m.price*.9);opts.push({t:`Anwerben: ${m.name}, ${BGS[m.bg].name} (${pr} Gold, Sold ${m.wage})`,ok:S.gold>=pr&&S.roster.length<MAX_ROSTER,run:()=>{S.gold-=pr;rec.splice(i,1);m.deployed=S.roster.filter(x=>x.deployed).length<MAX_DEP;m.bio=[{d:S.day,t:`Schloss sich in ${p.name} der Kompanie an.`}];S.roster.push(m);notes.push(m.name+' schließt sich an.');chron(m.name+' ('+V.name+') schließt sich an.')}})});
+    opts.push({t:'Gastrecht nutzen: rasten, alle +30 Leben',run:()=>{S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+30));advanceHours(8,notes);notes.push('Alle erholen sich.')}});
+  }else if(!q){
+    text+=`<br><br><b>Bewährungsprobe: ${esc(V.quest.title)}</b><br>${esc(V.quest.text)}<br><span class="muted">Lohn: Bündnis, ein Krieger der ${esc(V.name)} schließt sich an, danach könnt ihr hier anwerben.</span>`;
+    opts.push({t:'Die Probe annehmen',run:()=>{if(startVQuest(p))notes.push(`Das Ziel „${V.quest.place}“ ist auf der Karte markiert (Banner in den Farben der ${V.name}).`);else notes.push('Niemand weiß gerade, wo der Feind steckt. Versucht es später noch einmal.')}});
+  }else if(q.stage===1){text+=`<br><br>Die Probe „${esc(q.title)}“ steht noch aus. Das Ziel liegt ${travelLabel(S.party,q.target)} entfernt.`}
+  else if(q.stage===2){text+='<br><br>Die Kunde von eurem Sieg ist euch vorausgeeilt. Man erwartet euch.';opts.push({t:'Von der Probe berichten und das Bündnis besiegeln',run:()=>sealBund(p.volk,notes)})}
+  opts.push({t:'Weiterziehen',run:()=>{}});
+  const o=await poiDialog(lab,text,opts);if(!o)return null;o.run();save();if(notes.length)await resultDialog(p.name,'',notes);return null;
+}
+
+/* Landstrich-Banden */
+function volkBand(v,tier){const V=VOELKER[v];const ok=V.bands.filter(b=>(b.tier||0)<=tier&&(b.always||!S.bund[v]));return ok.length?{tpl:pick(ok),volk:S.bund[v]?null:v}:null}
+
+/* Landstrich-Zeichnung auf der Weltkarte */
+function drawSettlement(ctx,p,x,y,HS,now){
+  const V=VOELKER[p.volk],s=HS*.5,col=V.col;ctx.strokeStyle=INK;ctx.lineWidth=.8;
+  if(p.type==='gruft'){ctx.fillStyle='#5c606a';ctx.fillRect(x-s*.9,y-s*.5,s*1.8,s*1.1);ctx.strokeRect(x-s*.9,y-s*.5,s*1.8,s*1.1);ctx.beginPath();ctx.moveTo(x-s*1.05,y-s*.5);ctx.lineTo(x,y-s*1.2);ctx.lineTo(x+s*1.05,y-s*.5);ctx.closePath();ctx.fillStyle='#3e424b';ctx.fill();ctx.stroke();
+    ctx.fillStyle='#0d0f12';ctx.fillRect(x-s*.25,y-s*.15,s*.5,s*.75);if(!p.used){const pr=.5+.5*Math.sin(now/400);ctx.fillStyle=`rgba(120,240,220,${.3+pr*.4})`;ctx.fillRect(x-s*.15,y+s*.05,s*.3,s*.1)}return}
+  const sd={nord:'halle',ork:'zelt',pardel:'zelt',elf:'baum',zwerg:'tor',drache:'tor',echse:'pfahl'}[p.volk];
+  if(sd==='halle'){ctx.fillStyle='#6b4a2c';ctx.fillRect(x-s*1.1,y-s*.2,s*2.2,s*.8);ctx.strokeRect(x-s*1.1,y-s*.2,s*2.2,s*.8);ctx.beginPath();ctx.moveTo(x-s*1.3,y-s*.2);ctx.quadraticCurveTo(x,y-s*1.4,x+s*1.3,y-s*.2);ctx.closePath();ctx.fillStyle='#4a3420';ctx.fill();ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x-s*1.1,y-s*.45);ctx.lineTo(x-s*1.45,y-s*.95);ctx.moveTo(x+s*1.1,y-s*.45);ctx.lineTo(x+s*1.45,y-s*.95);ctx.stroke()}
+  if(sd==='zelt'){for(const[tx,ty,tw]of[[-s*.55,s*.45,s*1.05],[s*.55,s*.55,s*.9],[0,s*.1,s*.8]]){ctx.fillStyle=p.volk==='ork'?'#6a4a30':col;ctx.beginPath();ctx.moveTo(x+tx-tw/2,y+ty);ctx.lineTo(x+tx,y+ty-tw*.9);ctx.lineTo(x+tx+tw/2,y+ty);ctx.closePath();ctx.fill();ctx.stroke()}
+    if(p.volk==='ork'){ctx.strokeStyle='#e8e0c8';ctx.lineWidth=1;for(const dx of[-1.1,1.1]){ctx.beginPath();ctx.moveTo(x+dx*s,y+s*.6);ctx.lineTo(x+dx*s,y-s*.9);ctx.stroke();ctx.fillStyle='#e8e0c8';ctx.beginPath();ctx.arc(x+dx*s,y-s,s*.15,0,7);ctx.fill()}}}
+  if(sd==='baum'){ctx.fillStyle='#5a4128';ctx.fillRect(x-s*.18,y-s*.4,s*.36,s*1.0);rr(ctx,x,y-s*.9,s*1.15,s*.95,'#9cc98a','#2f5a30');const pr=.5+.5*Math.sin(now/600);ctx.fillStyle=`rgba(230,255,200,${.4+pr*.4})`;for(const[a,b]of[[-.5,-.9],[.4,-1.1],[.1,-.5]]){ctx.beginPath();ctx.arc(x+a*s,y+b*s,s*.09,0,7);ctx.fill()}}
+  if(sd==='tor'){ctx.fillStyle=p.volk==='drache'?'#2c2422':'#7d7468';ctx.beginPath();ctx.moveTo(x-s*1.25,y+s*.6);ctx.lineTo(x-s*.6,y-s*1.3);ctx.lineTo(x+s*.6,y-s*1.3);ctx.lineTo(x+s*1.25,y+s*.6);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=p.volk==='drache'?`rgba(255,${120+Math.round(40*Math.sin(now/300))},40,.9)`:'#1a1612';ctx.beginPath();ctx.moveTo(x-s*.4,y+s*.6);ctx.lineTo(x-s*.4,y-s*.2);ctx.quadraticCurveTo(x,y-s*.7,x+s*.4,y-s*.2);ctx.lineTo(x+s*.4,y+s*.6);ctx.closePath();ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.stroke()}
+  if(sd==='pfahl'){ctx.strokeStyle='#4a3a28';ctx.lineWidth=1.4;for(const dx of[-.8,-.2,.4,.9]){ctx.beginPath();ctx.moveTo(x+dx*s,y+s*.7);ctx.lineTo(x+dx*s,y);ctx.stroke()}ctx.fillStyle='#6f7f5a';ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(x,y-s*.3,s*1.2,s*.55,0,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='rgba(200,220,210,.25)';ctx.beginPath();ctx.ellipse(x,y+s*.7,s*1.4,s*.25,0,0,7);ctx.fill()}
+  {const fs=Math.max(10,Math.round(HS*.55));ctx.font=`700 ${fs}px 'Grenze Gotisch', Georgia, serif`;ctx.textAlign='center';ctx.textBaseline='middle';const tw=ctx.measureText(p.name).width+10,ty=y+s*1.55;ctx.fillStyle='rgba(18,20,22,.82)';ctx.fillRect(x-tw/2,ty-fs*.62,tw,fs*1.24);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.strokeRect(x-tw/2+.5,ty-fs*.62+.5,tw-1,fs*1.24-1);ctx.fillStyle=col;ctx.fillText(p.name,x,ty+1)}
+  // Banner mit Bündnisstatus
+  const al=S.bund[p.volk];ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+s*1.2,y+s*.5);ctx.lineTo(x+s*1.2,y-s*1.6);ctx.stroke();
+  ctx.fillStyle=al?'#8fc46a':col;ctx.beginPath();ctx.moveTo(x+s*1.2,y-s*1.6);ctx.lineTo(x+s*2,y-s*1.35+Math.sin(now/260)*1.5);ctx.lineTo(x+s*1.2,y-s*1.05);ctx.closePath();ctx.fill();ctx.stroke();
+}
+function drawVQuests(ctx,now,HS){
+  for(const[v,q]of Object.entries(S.vq||{})){if(q.stage!==1)continue;const[x,y]=wcenter(q.target.c,q.target.r);const col=VOELKER[v].col;const pr=.5+.5*Math.sin(now/380),wave=Math.sin(now/260)*HS*.08;
+    ctx.strokeStyle=col;ctx.globalAlpha=.4+pr*.5;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*(.55+pr*.3),HS*(.22+pr*.12),0,0,7);ctx.stroke();ctx.globalAlpha=1;
+    ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-HS*.2,y+HS*.45);ctx.lineTo(x-HS*.2,y-HS*.95);ctx.stroke();
+    ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-HS*.2,y-HS*.95);ctx.quadraticCurveTo(x+HS*.3,y-HS*.95+wave,x+HS*.7,y-HS*.7+wave);ctx.lineTo(x-HS*.2,y-HS*.35);ctx.closePath();ctx.fill();ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle=INK;ctx.font=`700 ${Math.max(9,Math.round(HS*.5))}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',x+HS*.15,y-HS*.68)}
+}
+
 /* ================= Start ================= */
 initTree();
 S=load();if(!S)newGame();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{W.cc.clear();if(B)B.bg=null});
 /* Alte Spielstände auf die wachsende Welt umstellen */
 if(S.ox==null){S.ox=0;S.oy=0;S.world.forEach(row=>row.forEach(t=>{t.v=1;delete t.s}));S.home=S.home||{c:S.towns[0].c,r:S.towns[0].r};S.pois=S.pois||[];syncDims();landRecalc();populate(0,0,WC-1,WR-1,true);delete S.land;save()}
-syncDims();landRecalc();checkExpand();
+ensureVoelker();syncDims();landRecalc();checkExpand();
 function askNewGame(){
   showOverlay(`<span class="label">Neues Spiel</span><h2>Alles neu beginnen?</h2><p>Der aktuelle Spielstand wird gelöscht: Kompanie, Gold, Ruf, Krisen und Chronik. Es wird eine neue Welt erzeugt. Das lässt sich nicht rückgängig machen.</p><div class="dlg-row"><button class="danger" id="ng-yes">Ja, neue Welt erzeugen</button><button id="ng-no">Abbrechen</button></div>`);
   $('ng-no').onclick=closeOverlay;$('ng-no').focus();
@@ -3498,5 +3724,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011619').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011649').catch(()=>{}));</script>
 </body></html>
