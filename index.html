@@ -2073,7 +2073,8 @@ function renderCamp(){
   const panes={
     kompanie:`<section class="sec"><div class="sec-head"><h2>Die Kompanie</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Leute · ${dep}/${MAX_DEP} im Einsatz</span></div>
         ${roster}
-        <div class="card-row"><span class="muted">Rasten heilt alle um 15 Leben und kostet einen Tag Sold (${wagesPerDay()} Gold).</span><button data-act="rest" ${S.roster.length?'':'disabled'}>Einen Tag rasten</button></div></section>`,
+        <div class="card-row"><span class="muted">Rasten heilt alle um 15 Leben und kostet einen Tag Sold (${wagesPerDay()} Gold).</span><button data-act="rest" ${S.roster.length?'':'disabled'}>Einen Tag rasten</button></div>
+        <div class="card-row"><span class="muted">Aufstellung vor dem Kampf: ${S.formAuto?'wird übersprungen, die letzte wird übernommen':'wird jedes Mal angezeigt (letzte ist vorgewählt)'}.</span><button data-act="formauto">${S.formAuto?'Aufstellung wieder zeigen':'Aufstellung überspringen'}</button></div></section>`,
     auftraege:T?`<section class="sec"><div class="sec-head"><h2>Anschlagbrett</h2><span class="muted">${esc(T.name)}</span></div>${S.active?`<div class="card active-c"><span class="label">Laufender Auftrag</span><h3>${esc(S.active.title)}</h3><p class="muted">${esc(S.active.text)}</p></div>`:''}<div class="grid-cards">${contracts}</div></section>`:away,
     stadt:T?stadtPane(T):away,
     werber:T&&!hasG(T,'taverne')?`<section class="sec"><h2>Keine Taverne</h2><p class="muted">In diesem ${esc(TSIZE[tsz(T)])} gibt es keine Taverne. Hier lässt sich niemand anwerben.</p></section>`:T?`<section class="sec"><div class="sec-head"><h2>Taverne</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Plätze belegt</span></div><div class="grid-cards">${recruits||'<p class="muted">Heute sucht niemand Arbeit.</p>'}</div></section>`:away,
@@ -2130,6 +2131,7 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='tree'){openTree(+b.dataset.id);return}
   if(act==='advance'){openAdvance(+b.dataset.id);return}
   if(act==='upg'){ensureCamp();const k=b.dataset.k,l=lvlU(k);if(!T||!hasG(T,'wagner')||l>=3||S.gold<UPG_COST[l])return;S.gold-=UPG_COST[l];S.camp[k]=l+1;chron(UPG[k].name+' auf Stufe '+(l+1)+' ausgebaut.')}
+  if(act==='formauto'){S.formAuto=!S.formAuto;save();renderCamp();return}
   if(act==='perk'){const m=S.roster.find(x=>x.id==b.dataset.id);if(m&&m.points>0){PERKS[b.dataset.k].f(m);m.points--}}
   if(act==='rest'){restDay()}
   if(act==='arena'){if(!T||(T.arena||-9)+3>S.day)return;T.arena=S.day;save();startBattle({title:'Arena von '+T.name,place:'',reward:250+dangerAt(T.c,T.r)*150,foes:arenaFoes(T),event:true,arena:true,tier:dangerAt(T.c,T.r),biome:'ebene'});return}
@@ -2202,17 +2204,20 @@ function startBattle(contract){
    $('b-legend').innerHTML=[...types].map(k=>`<span class="chip legend-chip">${TILE_INFO[k]}</span>`).join('')}
   addLog('Die Kompanie trifft auf '+foes.length+' Feinde.','sys');
   B.units.filter(u=>u.side==='p').forEach(u=>{const rv=rivalsOf(u.ref);if(B.units.some(x=>x.ref&&rv.includes(x.ref.id)))u.morale-=8});
-  resize();if(contract.noSetup){startRound();beginTurn(B.order[0])}else{B.setup={sel:B.units.find(u=>u.side==='p')||null};addLog('Aufstellung: Stellt eure Leute auf, dann beginnt der Kampf.','sys');renderPanel()}
+  resize();if(contract.noSetup){startRound();beginTurn(B.order[0])}else{B.setup={sel:null};const fo=S.formLast&&applyForm(S.formLast);if(fo&&S.formAuto){addLog('Gespeicherte Aufstellung übernommen.','sys');beginFight()}else{addLog(fo?'Letzte Aufstellung übernommen. Anpassen oder direkt kämpfen.':'Aufstellung: Stellt eure Leute auf, dann beginnt der Kampf.','sys');renderPanel()}}
   requestAnimationFrame(()=>{window.scrollTo({top:Math.max(0,$('view-battle').getBoundingClientRect().top+window.scrollY-6)});resize()});
 }
 const SETUP_COLS=3;
+function readForm(){const f={};B.units.filter(u=>u.side==='p'&&u.ref).forEach(u=>f[u.ref.id]=[u.c,u.r]);return f}
+function applyForm(f){if(!f)return 0;let n=0;for(const u of B.units.filter(u=>u.side==='p'&&u.ref)){const t=f[u.ref.id];if(!t)continue;const[c,r]=t;if(!inSetupZone(c,r))continue;const o=unitAt(c,r);if(o===u){n++;continue}if(o&&o.side!=='p')continue;if(o){o.c=u.c;o.r=u.r}u.c=c;u.r=r;n++}return n}
+function formSlots(){S.forms=S.forms||[null,null,null];return S.forms}
 const inSetupZone=(c,r)=>c<SETUP_COLS&&tileAt(c,r)&&tileAt(c,r).t!=='fels';
 function setupClick(k){const s=B.setup;const[c,r]=unkey(k);const t=unitAt(c,r);
   if(t&&t.side==='p'){if(s.sel&&s.sel!==t){const a=s.sel;[a.c,t.c]=[t.c,a.c];[a.r,t.r]=[t.r,a.r];s.sel=null}else s.sel=s.sel===t?null:t}
   else if(!t&&s.sel&&inSetupZone(c,r)){s.sel.c=c;s.sel.r=r;s.sel=null}
   else if(!t)s.sel=null;
   renderPanel()}
-function beginFight(){if(!B||!B.setup)return;B.setup=null;addLog('Der Kampf beginnt.','sys');startRound();beginTurn(B.order[0]);renderPanel()}
+function beginFight(){if(!B||!B.setup)return;S.formLast=readForm();B.setup=null;addLog('Der Kampf beginnt.','sys');startRound();beginTurn(B.order[0]);renderPanel()}
 function setupPanel(){const s=B.setup,own=B.units.filter(u=>u.side==='p');
   $('b-round').textContent='Aufstellung';
   $('panel').innerHTML=`${s.sel?unitCard(s.sel,0):''}
@@ -2220,9 +2225,15 @@ function setupPanel(){const s=B.setup,own=B.units.filter(u=>u.side==='p');
     <p class="hint">${s.sel?`<b>${esc(s.sel.name)}</b> ausgewählt. ${matchMedia('(pointer:coarse)').matches?'Tippe':'Klicke'} ein freies helles Feld, um ihn dorthin zu stellen, oder einen Kameraden, um die Plätze zu tauschen.`:`${matchMedia('(pointer:coarse)').matches?'Tippe':'Klicke'} einen eigenen Söldner an, um ihn zu versetzen.`} Erlaubt sind die ${SETUP_COLS} hellen Spalten links. Anhöhen und Wald in der Zone lassen sich nutzen.</p>
     <div class="setup-list">${own.map(u=>`<button data-su="${B.units.indexOf(u)}" class="${u===s.sel?'active':''}">${esc(u.name.split(' ')[0])} <small>${esc(JOBS[u.job]?JOBS[u.job].name:'')}</small></button>`).join('')}</div>
     <button id="b-fight" class="primary wide">Kampf beginnen</button>
-    <p class="hint">Leertaste beginnt ebenfalls den Kampf.</p></div>
+    <span class="label" style="margin-top:.3rem">Gespeicherte Aufstellungen</span>
+    <div class="setup-list">${formSlots().map((f,i)=>`<button data-fl="${i}" ${f?'':'disabled'}>Laden ${i+1}${f?` <small>${esc(f.n)}</small>`:''}</button><button data-fs="${i}">Speichern ${i+1}</button>`).join('')}</div>
+    <label class="hint" style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" id="b-fauto" ${S.formAuto?'checked':''}> Künftig ohne Aufstellung direkt kämpfen (letzte Aufstellung wird übernommen)</label>
+    <p class="hint">Die letzte Aufstellung wird automatisch gemerkt. Leertaste beginnt ebenfalls den Kampf.</p></div>
     <div class="log">${B.log.slice(0,6).map(l=>`<span class="${l.cls}">${esc(l.t)}</span>`).join('')}</div>`;
   $('b-fight').onclick=beginFight;
+  $('b-fauto').onchange=e=>{S.formAuto=e.target.checked;save()};
+  $('panel').querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fs;formSlots()[i]={n:'Tag '+S.day,f:readForm()};save();addLog('Aufstellung '+(i+1)+' gespeichert.','sys');renderPanel()});
+  $('panel').querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{const sl=formSlots()[+b.dataset.fl];if(!sl)return;const n=applyForm(sl.f);s.sel=null;addLog('Aufstellung '+(+b.dataset.fl+1)+' geladen ('+n+' Leute versetzt).','sys');renderPanel()});
   $('panel').querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{const u=B.units[+b.dataset.su];s.sel=s.sel===u?null:u;renderPanel()})}
 function startRound(){B.order=B.units.filter(u=>!u.dead).sort((a,b)=>b.init-a.init||Math.random()-.5);B.idx=0;B.order.forEach(u=>u.waited=false)}
 function addLog(t,cls=''){B.log.unshift({t,cls});B.log=B.log.slice(0,40)}
@@ -4014,5 +4025,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011720').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011724').catch(()=>{}));</script>
 </body></html>
