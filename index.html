@@ -953,7 +953,7 @@ function nextJobs(m){const t=jobTier(m.job);if(t<1||t>=3)return[];const open=new
   const c=Object.keys(ADV).filter(k=>t===1?(!ADV[k].tier||ADV[k].tier===2)&&open.has(ADV[k].from):ADV[k].tier===3&&ADV[k].lines.some(l=>open.has(l)));
   return c.sort((a,b)=>advFit(m,b)-advFit(m,a)).slice(0,4)}
 const canAdvance=m=>jobTier(m.job)>=1&&jobTier(m.job)<3&&(m.jrank||{})[m.job]>=3;
-function mercAbils(x){const m=jm(x);return m?lineOf(m).map(j=>JOBS[j]&&JOBS[j].ability).filter(Boolean):[]}
+function mercAbils(x){const m=jm(x);if(!m)return[];const ra=RACE_AB[raceOfBg(m.bg)];return[...lineOf(m).map(j=>JOBS[j]&&JOBS[j].ability).filter(Boolean),...(ra?[ra]:[])]}
 function abFor(x,k){
   const m=jm(x),lvl=(x.lvl||m&&m.lvl||1);
   if(['wall','smash','aim','heal'].includes(k)){const a=abilOf(k,lvl);if(k==='wall')a.guard+=[0,0,5,10][jobRank(x,'schildtraeger')];if(k==='heal')a.amount+=[0,5,10,15][jobRank(x,'feldscher')];return a}
@@ -980,7 +980,7 @@ function openAdvance(id){
 }
 /* --- Kampfwirkungen der Folgefähigkeiten --- */
 function killUnit(t,a){
-  if(t.dead)return;t.dead=true;t.hp=0;t.deathT=performance.now();onFall(t,a);if(a&&has(a,'blutrausch'))a.blood=Math.min(3,(a.blood||0)+1);tKill(a,t);if(a&&a.side==='p'&&t.foe&&FOES[t.foe]&&FOES[t.foe].boss){bsOf(a).boss=t.name;a.ref.bossKills=(a.ref.bossKills||0)+1}addLog(`${t.name} fällt.`,'kill');
+  if(t.dead)return;t.dead=true;t.hp=0;t.deathT=performance.now();onFall(t,a);if(a&&has(a,'blutrausch'))a.blood=Math.min(3,(a.blood||0)+1);tKill(a,t);if(a&&a.side==='p'&&t.foe){S.kills=S.kills||{};S.kills[t.foe]=(S.kills[t.foe]||0)+1}if(a&&a.side==='p'&&t.foe&&FOES[t.foe]&&FOES[t.foe].boss){bsOf(a).boss=t.name;a.ref.bossKills=(a.ref.bossKills||0)+1}addLog(`${t.name} fällt.`,'kill');
   if(a&&a.side==='p'&&!a.dead){a.ref.kills++;bsOf(a).kills++;jobBump(a,1,'akill');habit(a,isBeast(t)?'beast':'human');if(t.foe&&FOES[t.foe].boss)bsOf(a).boss=t.name;gainXp(a.ref,t.xp||15,B.ups||(B.ups=[]))}
 }
 function pushUnit(a,t){
@@ -1055,6 +1055,7 @@ async function useOnEnemy(u,t,k){
 function statusTurnStart(u){
   u.rallyNow=u.rally||0;u.rally=0;u.frenzy=false;u.spear=false;u.ripost=false;u.taunt=false;u.exposed=0;u.rootedNow=!!u.rooted;u.rooted=false;u.shakeNow=u.shake||0;u.shake=0;
   if(u.apb){u.ap+=u.apb;u.apb=0}
+  if(u.regen&&u.hp<u.hpMax){const h=Math.min(u.regen,u.hpMax-u.hp);u.hp+=h;float(u,'+'+h,'#9cc46a',.8)}
   if(has(u,'erstehilfe'))for(const x of B.units)if(!x.dead&&x!==u&&x.side===u.side&&udist(x,u)===1&&x.hp<x.hpMax){const h=Math.min(4,x.hpMax-x.hp);x.hp+=h;float(x,'+'+h,'#9cc46a',.8)}
   if(has(u,'berserker')&&u.hp<u.hpMax*.25){u.ap+=1;float(u,'+1 AP Berserker','#e3b866',.8)}
   tTurn(u);
@@ -1387,6 +1388,7 @@ function nodeState(m,bi,ti){
   return m.tp>0?'open':'nopoints';
 }
 function mercTitle(m){
+  if(m.ptitle)return m.ptitle;
   let best=null;TREE.forEach(br=>{const k=br.nodes.filter(n=>m.talents.includes(n.id)).length;if(k&&(!best||k>best.k))best={k,t:br}});
   if(best&&best.k===best.t.nodes.length)return best.t.title;
   if(best)return 'Auf dem Weg zum '+best.t.title;
@@ -1995,7 +1997,7 @@ function sheetHTML(m,dep){
     const chain=line.length?`<div class="chain">${line.map((j,i)=>`${i?'<span class="chain-sep"></span>':''}<span class="chain-it">${jobEmblem(j,42)}<b>${JOBS[j].name}</b><small>${TIER_LBL[jobTier(j)]} · Rang ${RANK_N[(m.jrank||{})[j]||0]||'–'}</small></span>`).join('')}${jobTier(m.job)<3?`<span class="chain-sep dim"></span><span class="chain-it dim"><span class="emblem q">?</span><b>${jobTier(m.job)===2?'Meister':'Fortgeschritten'}</b><small>ab Rang III</small></span>`:''}</div>`:'';
     const lean=styleLean(m);
     const pickBase=!(m.path||[]).length?`<span class="label">Wohin der Spielstil führt</span><p class="hint">Laufbahnen öffnen sich durch das, was im Kampf tatsächlich getan wird. Alles zählt immer mit, auch Ränge bauen auf früheren Taten auf.${m.lvl<2?' Wählbar ab Stufe 2.':''}</p><div class="job-pick">${Object.keys(UNLOCK).map(k=>{const U=UNLOCK[k],v=unlockVal(m,k),op=v>=U.need,can=op&&m.lvl>=2;return `<button class="jp ${k===m.job?'on':''} ${op?'':'locked'} ${k===lean&&k!==m.job?'lean':''}" data-act="setjob" data-k="${k}" data-id="${m.id}" style="--jc:${JOBCOL[k]}" ${can&&k!==m.job?'':'disabled'} title="${esc(JOBS[k].desc)}">${jobEmblem(k,30)}<span class="jp-t"><span>${JOBS[k].name}${k===lean?' <em>passt</em>':''}</span><small>${op?(k===m.job?'aktiv':can?'offen · antippen zum Wechseln':'offen'):`${Math.floor(v)}/${U.need} ${esc(U.label)}`}</small><span class="jp-bar"><i style="width:${clamp(v/U.need*100,0,100)}%"></i></span></span></button>`}).join('')}</div>`:'';
-    const abil=mercAbils(m).map(k=>{const a=abFor(m,k),own=ABIL_OWNER[k]||Object.keys(JOBS).find(j=>JOBS[j].ability===k);return `<div class="abil-card">${jobEmblem(own,36)}<div><b>${a.name}</b> <span class="ap-pill num">${a.ap} AP</span><p>${esc(a.desc)}</p></div></div>`}).join('');
+    const abil=mercAbils(m).map(k=>{const a=abFor(m,k),own=ABIL_OWNER[k]||Object.keys(JOBS).find(j=>JOBS[j].ability===k)||'rekrut';return `<div class="abil-card">${jobEmblem(own,36)}<div><b>${a.name}</b> <span class="ap-pill num">${a.ap} AP</span><p>${esc(a.desc)}</p></div></div>`}).join('');
     pane=`${chain}${canAdvance(m)?`<button class="primary wide pulse" data-act="advance" data-id="${m.id}">${jobTier(m.job)===1?'Fortgeschrittene Laufbahn wählen':'Meisterlaufbahn wählen'}</button>`:''}${jobTrialHTML(m)}${abil?`<span class="label">Fähigkeiten</span><div class="abil-list">${abil}</div>`:''}${pickBase}`;
   }
   if(sheetTab==='wesen'){const any=traitChips(m)+praegHTML(m)+injChips(m)+relChips(m);
@@ -2003,7 +2005,7 @@ function sheetHTML(m,dep){
       ${injChips(m)?'<span class="label">Verletzungen</span>'+injChips(m):''}${relChips(m)?'<span class="label">Beziehungen</span>'+relChips(m):''}<span class="label">Talentpunkte · Kämpfe und Taten</span>${tatenHTML(m)}${mercTitle(m)?`<p class="title-tag">${esc(mercTitle(m))}</p>`:''}`}
   if(sheetTab==='geschichte')pane=`${storyHTML(m)}`;
   return `<section class="sheet ${sheetAnim?'anim':''}" style="--jc:${JOBCOL[m.job]}">
-    <header class="sheet-head">${xpRing(m)}<div class="sh-who"><h2>${esc(m.name)}</h2><p>${BGS[m.bg].name} · <span class="jn">${JOBS[m.job].name}</span>${mercTitle(m)?` · <em>${esc(mercTitle(m))}</em>`:''}</p></div>
+    <header class="sheet-head">${xpRing(m)}<div class="sh-who"><h2>${esc(m.name)}</h2><p>${BGS[m.bg].name} · <span class="jn">${JOBS[m.job].name}</span>${mercTitle(m)?` · <em>${esc(mercTitle(m))}</em>`:''}</p>${raceLine(m)}</div>
       <label class="toggle" title="Im Einsatz"><input type="checkbox" data-act="deploy" data-id="${m.id}" ${m.deployed?'checked':''} ${!m.deployed&&dep>=MAX_DEP?'disabled':''}><span class="tg"><i></i></span><small>${m.deployed?'Im Einsatz':'Reserve'}</small></label></header>
     <div class="sheet-body">
       <div class="doll"><div class="stage"><span class="aura"></span><span class="bigfig">${figureSVG(figOf(m),true)}</span><span class="plinth"></span></div>
@@ -2174,9 +2176,9 @@ const alive=s=>B.units.filter(u=>!u.dead&&u.side===s);
 const foesOf=u=>alive(u.side==='p'?'e':'p');
 const inZOC=(u,c,r)=>foesOf(u).some(f=>hdist(f.c,f.r,c,r)===1);
 
-function unitFromMerc(m){const e=eff(m);return{morale:baseMorale(m),ref:m,tal:new Set(m.talents),side:'p',name:m.name,short:crest(m.name),hp:m.hp,hpMax:e.hpMax,armor:e.armor,armorMax:e.armor,ms:e.ms,rs:e.rs,md:e.md,rd:e.rd,init:e.init,weapon:m.weapon,armorKey:m.armor,apMax:e.ap,ap:e.ap,job:m.job,lvl:m.lvl,guard:0,healed:false}}
+function unitFromMerc(m){const e=eff(m);return applyRace({morale:baseMorale(m),ref:m,tal:new Set(m.talents),side:'p',name:m.name,short:crest(m.name),hp:m.hp,hpMax:e.hpMax,armor:e.armor,armorMax:e.armor,ms:e.ms,rs:e.rs,md:e.md,rd:e.rd,init:e.init,weapon:m.weapon,armorKey:m.armor,apMax:e.ap,ap:e.ap,job:m.job,lvl:m.lvl,guard:0,healed:false},raceOfBg(m.bg))}
 let FOE_TIER=0;const FOE_UP={dieb:'deserteur',wilderer:'armbruster',deserteur:'schwarzer',soldat:'schwarzer',schwarzer:'raubritter'};
-function unitFromFoe(k){const f=FOES[k],ak=pick(f.armors),a=ARMORS[ak];const vet=!f.boss&&Math.random()<Math.min(.75,.04+FOE_TIER*.11+Math.max(0,S.day-4)*.005);const s=FOE_TIER*4+Math.floor((S.day-1)/10)+(vet?8:0);const hp=R(...f.hp)+s+(vet?10:0);return{morale:f.fearless?100:(k==='hauptmann'?80:k==='wolf'?50:55)+(vet?10:0),side:'e',tal:new Set(),foe:k,armorKey:ak,vet,name:(vet?(k==='wolf'?'Alter ':'Erfahrener '):'')+f.name,short:f.name[0],hp,hpMax:hp,armor:a.val,armorMax:a.val,ms:R(...f.ms)+s,rs:R(...f.rs)+s,md:R(...f.md)+s/2,rd:R(...f.rd)+s/2,init:R(...f.init)+a.init,weapon:pick(f.weapons),apMax:f.ap||9,ap:f.ap||9,xp:Math.round(f.xp*(vet?1.5:1)),guard:0}}
+function unitFromFoe(k){const f=FOES[k],ak=pick(f.armors),a=ARMORS[ak];const vet=!f.boss&&Math.random()<Math.min(.75,.04+FOE_TIER*.11+Math.max(0,S.day-4)*.005);const s=FOE_TIER*4+Math.floor((S.day-1)/10)+(vet?8:0);const hp=R(...f.hp)+s+(vet?10:0);return applyRace({morale:f.fearless?100:(k==='hauptmann'?80:k==='wolf'?50:55)+(vet?10:0),side:'e',tal:new Set(),foe:k,armorKey:ak,vet,name:(vet?(k==='wolf'?'Alter ':'Erfahrener '):'')+f.name,short:f.name[0],hp,hpMax:hp,armor:a.val,armorMax:a.val,ms:R(...f.ms)+s,rs:R(...f.rs)+s,md:R(...f.md)+s/2,rd:R(...f.rd)+s/2,init:R(...f.init)+a.init,weapon:pick(f.weapons),apMax:f.ap||9,ap:f.ap||9,xp:Math.round(f.xp*(vet?1.5:1)),guard:0},f.race||'mensch')}
 
 function startBattle(contract){
   let foes;
@@ -2368,7 +2370,7 @@ async function doAttack(a,t,abil){
     if(t.hp<=0&&t.side==='p'){const over=-t.hp,die=clamp(Math.round(25+over*1.2+traitSum(t.ref,'death')),10,85);
       if(R(1,100)>die){t.downed=true;bsOf(t).downed=1;const inj=addInjury(t.ref,Math.random()<.4?'perm':'heavy')||addInjury(t.ref,'heavy');t.injury=inj;(B.injLog=B.injLog||[]).push(`${t.name} niedergestreckt: ${inj?inj.name+(inj.perm?' (dauerhaft)':''):'überlebt'}`);addLog(`${t.name} geht schwer verletzt zu Boden (Todesrisiko war ${die} %)${inj?': '+inj.name:''}.`,'kill');float(t,'niedergestreckt','#f0a08a')}}
     if(t.hp>0&&r.hp>=t.hpMax*.2)changeMorale(t,-8,'schwer getroffen');
-    if(t.hp<=0){t.dead=true;t.hp=0;t.deathT=performance.now();onFall(t,a);if(a&&has(a,'blutrausch'))a.blood=Math.min(3,(a.blood||0)+1);tKill(a,t);if(a&&a.side==='p'&&t.foe&&FOES[t.foe]&&FOES[t.foe].boss){bsOf(a).boss=t.name;a.ref.bossKills=(a.ref.bossKills||0)+1}if(!t.downed)addLog(`${t.name} fällt.`,'kill');if(a.side==='p'){a.ref.kills++;bsOf(a).kills++;jobBump(a,1,'akill');habit(a,isBeast(t)?'beast':'human');if(abil&&abil.killMorale)alive(a.side).forEach(x=>changeMorale(x,abil.killMorale));if(abil&&abil.killAp){a.ap=Math.min(a.apMax,a.ap+abil.killAp);float(a,'+'+abil.killAp+' AP','#e3b866')}if(!w.ranged)jobBump(a,1,'kills');if(!w.ranged&&isJob(a,'haudegen')){const rk=jobRank(a,'haudegen');if(rk>=2&&!a.rageAp){a.rageAp=1;const g=rk>=3?3:2;a.ap=Math.min(a.apMax,a.ap+g);float(a,'+'+g+' AP','#e3b866')}}if(t.foe&&FOES[t.foe].boss)bsOf(a).boss=t.name;gainXp(a.ref,t.xp||15,B.ups||(B.ups=[]))}if(has(a,'meuchler')&&!a.meuchelt){a.meuchelt=true;a.ap=Math.min(a.apMax,a.ap+3);float(a,'+3 AP','#e3b866');addLog(a.name+' (Meuchler) gewinnt 3 AP zurück.','sys')}}
+    if(t.hp<=0){t.dead=true;t.hp=0;t.deathT=performance.now();onFall(t,a);if(a&&has(a,'blutrausch'))a.blood=Math.min(3,(a.blood||0)+1);tKill(a,t);if(a&&a.side==='p'&&t.foe){S.kills=S.kills||{};S.kills[t.foe]=(S.kills[t.foe]||0)+1}if(a&&a.side==='p'&&t.foe&&FOES[t.foe]&&FOES[t.foe].boss){bsOf(a).boss=t.name;a.ref.bossKills=(a.ref.bossKills||0)+1}if(!t.downed)addLog(`${t.name} fällt.`,'kill');if(a.side==='p'){a.ref.kills++;bsOf(a).kills++;jobBump(a,1,'akill');habit(a,isBeast(t)?'beast':'human');if(abil&&abil.killMorale)alive(a.side).forEach(x=>changeMorale(x,abil.killMorale));if(abil&&abil.killAp){a.ap=Math.min(a.apMax,a.ap+abil.killAp);float(a,'+'+abil.killAp+' AP','#e3b866')}if(!w.ranged)jobBump(a,1,'kills');if(!w.ranged&&isJob(a,'haudegen')){const rk=jobRank(a,'haudegen');if(rk>=2&&!a.rageAp){a.rageAp=1;const g=rk>=3?3:2;a.ap=Math.min(a.apMax,a.ap+g);float(a,'+'+g+' AP','#e3b866')}}if(t.foe&&FOES[t.foe].boss)bsOf(a).boss=t.name;gainXp(a.ref,t.xp||15,B.ups||(B.ups=[]))}if(has(a,'meuchler')&&!a.meuchelt){a.meuchelt=true;a.ap=Math.min(a.apMax,a.ap+3);float(a,'+3 AP','#e3b866');addLog(a.name+' (Meuchler) gewinnt 3 AP zurück.','sys')}}
     if(abil&&!t.dead&&t.hp>0)abilOnHit(a,t,abil);
   }else{float(t,'verfehlt','#c9c3b4');addLog(`${a.name} verfehlt ${t.name}${label?' ('+label+')':''} [${chance} %].`,'miss');
     if(t.ripost&&!w.ranged&&!(abil&&abil.isRip)&&udist(a,t)===1&&!t.dead&&!WEAPONS[t.weapon].ranged){await sleep(D(260));if(B&&!a.dead){const ap=t.ap;float(t,'Konter!','#e3b866',1,1);const rk=(t.ref&&t.ref.jrank)||{};const pw=Math.max(rk.fechter||0,rk.parierer||0,rk.klingenmeister||0)>=2?1.1:1;await doAttack(t,a,{name:'Konter',ap:0,mult:.8*pw,isRip:true});t.ap=ap;jobBump(t,1,'riposte')}}}
@@ -2544,6 +2546,7 @@ function finishBattle(outcome){
     if(c.bandId){const wb=S.bands.find(b=>b.id===c.bandId&&b.war);if(wb)warVictory(wb,notes)}
     if(c.vwar&&S.krieg[c.vwar])defeatVolk(c.vwar,notes);
     if(c.arena){S.renown=(S.renown||0)+5;notes.push('Das Publikum tobt. Ruhm +5.')}
+    if(c.pq&&S.pq)pqWin(notes);
     if(c.vquest&&S.vq[c.vquest]&&S.vq[c.vquest].stage===1){S.vq[c.vquest].stage=2;notes.push(`Bewährungsprobe „${S.vq[c.vquest].title}“ bestanden! Kehrt ${VOELKER[c.vquest].zur} der ${VOELKER[c.vquest].name} zurück.`);chron(`Probe „${S.vq[c.vquest].title}“ bestanden.`)}
     {const tier=FOE_TIER;if(c.poi){const p=(S.pois||[]).find(x=>x.id===c.poi);if(p){p.used=true;chron(p.name+' wurde geräumt.');if(p.type==='lager')S.bands=S.bands.filter(b=>b.crisis||hdist(b.c,b.r,p.c,p.r)>6)}const it=lootItem(tier+1);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
       else if(tier>=1&&Math.random()<.2+tier*.08){const it=lootItem(tier);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
@@ -2555,7 +2558,7 @@ function finishBattle(outcome){
     if(S.bands.length<4)spawnBand();
   }else if(outcome==='retreat'){chron(`Rückzug vor ${c.title}.`);if(c.bandId){const bd=S.bands.find(b=>b.id===c.bandId);if(bd)bd.cool=6}else if(S.active&&!c.event)S.active.cool=1}
   else chron(`Die Kompanie wurde von ${c.title} aufgerieben.`);
-  save();
+  goalCheck(notes);save();
   const gameOver=!S.roster.length&&S.gold<70;
   const title=outcome==='win'?'Sieg':outcome==='retreat'?'Rückzug':'Niederlage';
   showOverlay(`<h2>${title}</h2>
@@ -3152,7 +3155,7 @@ function advanceHours(h,notes){
   S.hours+=h;while(S.hours>=24){S.hours-=24;S.day++;payWages(1,notes);healInjuries(1);if(S.roster.some(m=>isJob(m,'feldscher')&&jobRank(m,'feldscher')>=3))healInjuries(1);S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+15+lvlU('lazarett')*5));
     S.bands=S.bands.filter(b=>b.crisis||b.war||hdist(b.c,b.r,S.party.c,S.party.r)<=30);
     if(S.day%4===0&&S.bands.length<6)spawnBand();
-    crisisDay();tendDay();warDay();
+    crisisDay();tendDay();warDay();pqDay();goalCheck();
     S.towns.forEach(t=>{if(S.day-t.stamp>=5&&!(t.c===S.party.c&&t.r===S.party.r)&&hdist(t.c,t.r,S.party.c,S.party.r)<=25)refreshTown(t)})}
 }
 function moveBands(){
@@ -3269,6 +3272,7 @@ async function travelInner(k){
     else if(S.day>dayBefore&&S.roster.length&&!townHere()&&Math.random()<.3){W.anim=null;const bt=await runEvent();if(bt){W.moving=false;checkExpand();save();startBattle(bt);return}renderWorld()}
     if(S.active&&S.active.cool){S.active.cool=0}
     else if(S.active&&S.active.target.c===nc&&S.active.target.r===nr){W.moving=false;W.anim=null;checkExpand();save();startBattle(S.active);return}
+    if(S.pq&&S.pq.target.c===nc&&S.pq.target.r===nr&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();startBattle(pqBattle());return}
     {const vq=vquestAt(nc,nr);if(vq&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();startBattle(vquestBattle(vq[0]));return}}
     if(S.news){W.anim=null;await showNews()}
     if(S.crisis&&S.crisis.lair.c===nc&&S.crisis.lair.r===nr&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();lairBattle();return}
@@ -3303,7 +3307,7 @@ function renderWorld(){
     if(!t.v)hov=`<div class="card"><h3>Unerforscht</h3><p class="muted">Reise näher heran, um zu sehen, was dort liegt.</p></div>`;
     else{const town=S.towns.find(x=>x.c===c&&x.r===r),band=S.bands.find(b=>b.c===c&&b.r===r),pp=poiAt(c,r),ht=dangerAt(c,r);
     hov=`<div class="card"><div class="card-row"><h3>${town?esc(town.name):pp?esc(pp.name):WT[t.t].name}${t.road&&!town?' · Straße':''}</h3><span class="chip tier t${ht}">${tierName(ht)}</span></div>
-      ${town?`<p class="muted">${esc(TSIZE[tsz(town)])} · ${(town.geb||[]).map(k=>GEB[k].name).join(', ')}</p>`:''}<p class="muted">Land: ${esc(volkName(volkAt(c,r)))}${pp&&pp.volk?' · '+esc(VOELKER[pp.volk].name):''}</p>${vquestAt(c,r)?`<p>Bewährungsprobe: ${esc(S.vq[vquestAt(c,r)[0]].title)}</p>`:''}${pp?`<p class="muted">${POI[pp.type].name}${pp.used&&pp.type!=='dorf'&&pp.type!=='schrein'?' · geplündert':''}</p>`:''}
+      ${town?`<p class="muted">${esc(TSIZE[tsz(town)])} · ${(town.geb||[]).map(k=>GEB[k].name).join(', ')}</p>`:''}<p class="muted">Land: ${esc(volkName(volkAt(c,r)))}${pp&&pp.volk?' · '+esc(VOELKER[pp.volk].name):''}</p>${S.pq&&S.pq.target.c===c&&S.pq.target.r===r?`<p>Persönliche Geschichte: ${esc(S.pq.title)}</p>`:''}${vquestAt(c,r)?`<p>Bewährungsprobe: ${esc(S.vq[vquestAt(c,r)[0]].title)}</p>`:''}${pp?`<p class="muted">${POI[pp.type].name}${pp.used&&pp.type!=='dorf'&&pp.type!=='schrein'?' · geplündert':''}</p>`:''}
       ${band?`<p>${esc(band.name)}: ${band.foes.length} Gegner</p>`:''}
       ${S.active&&S.active.target.c===c&&S.active.target.r===r?`<p>Ziel: ${esc(S.active.title)}</p>`:''}
       <p class="muted">${!passable(t)?'Unpassierbar.':W.path?'Reisezeit: '+fmtHours(pathHours(W.path))+' · Sold '+Math.round(wagesPerDay()*pathHours(W.path)/24)+' Gold':''}</p></div>`}}
@@ -3317,6 +3321,8 @@ function renderWorld(){
     ${S.crisis?`<div class="card" style="box-shadow:0 0 0 1px #070809,0 0 0 2px #8a3626;background:#2a1714"><span class="label" style="color:#f0a08a">Krise${S.crisis.stage>1?' · verschärft':''}</span><h3>${esc(S.crisis.name)}</h3><p class="muted">${esc(S.crisis.text)}</p><p class="num">Ziel ${travelLabel(S.party,S.crisis.lair)} entfernt (schwarzer Turm)</p></div>`:''}
     <div class="card"><span class="label">Welt</span><p class="num">${S.towns.filter(t=>wtile(t.c,t.r).v).length} Städte · ${(S.pois||[]).filter(p=>wtile(p.c,p.r).v).length} Orte entdeckt</p><p class="hint">Je weiter weg vom Heimatort und je länger das Spiel läuft, desto gefährlicher die Gegend, desto besser Beute, Lohn und Waren.</p></div>
     <div class="card"><span class="label">Adelshäuser</span><div class="injs">${HOUSES.map(h=>repBadge(h.id)).join('')}</div></div>
+    ${S.pq?`<div class="card" style="box-shadow:0 0 0 1px #070809,0 0 0 2px #8a6d26"><span class="label" style="color:#f3d06a">Persönliche Geschichte</span><h3>${esc(S.pq.title)}</h3><p class="muted">${esc(S.pq.text)}</p><p class="num">Ziel ${travelLabel(S.party,S.pq.target)} entfernt (goldener Stern)</p></div>`:''}
+    <div class="card"><details><summary class="label" style="cursor:pointer">Legenden · ${Object.keys(S.goals||{}).length} von ${GOALS.length}</summary>${goalsHTML()}</details></div>
     <div class="card"><span class="label">Völker</span>${VKEYS.some(v=>S.vseen[v])?`<div class="injs">${VKEYS.filter(v=>S.vseen[v]).map(volkBadge).join('')}</div>`:'<p class="muted">Jenseits der Kernlande leben andere Völker. Reist hinaus, um sie zu finden.</p>'}${Object.entries(S.krieg).map(([v,k])=>`<p class="num" style="color:#f0a08a">Krieg mit den ${esc(VOELKER[v].name)}: ${k.siege} Siege. Stürmt ihre ${esc(VOELKER[v].settle)}, um ihn zu beenden.</p>`).join('')}${Object.entries(S.vq).filter(([v,q])=>q.stage<3).map(([v,q])=>`<p class="num">${esc(q.title)}: ${q.stage===1?'Ziel '+travelLabel(S.party,q.target)+' entfernt (Banner mit !)':'bestanden, zurück '+esc(VOELKER[v].zur)}</p>`).join('')}</div>
     <div class="card"><div class="card-row"><span class="label">Kompanie</span><span class="num muted">${S.roster.length} Leute · ${wagesPerDay()} Gold Sold/Tag</span></div><div class="mini">${mini}</div></div>
     <div class="log">${S.log.slice(0,8).map(l=>`<span>${esc(l)}</span>`).join('')}</div>`;
@@ -3430,7 +3436,7 @@ function drawWorld(now){
     const pr=.5+.5*Math.sin(now/400);ctx.strokeStyle=`rgba(220,70,40,${.3+pr*.4})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*(.5+pr*.3),HS*(.2+pr*.12),0,0,7);ctx.stroke();
     ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-HS*.2,y+HS*.45);ctx.lineTo(x-HS*.2,y-HS*.95);ctx.stroke();
     ctx.fillStyle='#c13f28';ctx.beginPath();ctx.moveTo(x-HS*.2,y-HS*.95);ctx.quadraticCurveTo(x+HS*.3,y-HS*.95+wave,x+HS*.7,y-HS*.7+wave);ctx.lineTo(x-HS*.2,y-HS*.35);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke()}
-  drawVQuests(ctx,now,HS);
+  drawVQuests(ctx,now,HS);drawPQ(ctx,now,HS);
   if(S.crisis){const[x,y]=wcenter(S.crisis.lair.c,S.crisis.lair.r),s=HS*.5;const pr=.5+.5*Math.sin(now/350);
     rr(ctx,x,y,HS*1.6,HS*1.1,`rgba(160,20,10,${.25+pr*.2})`,'rgba(160,20,10,0)',0,0);
     ctx.fillStyle='#24201e';ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-s*.8,y+s*.8);ctx.lineTo(x-s*.55,y-s*1.6);ctx.lineTo(x+s*.55,y-s*1.6);ctx.lineTo(x+s*.8,y+s*.8);ctx.closePath();ctx.fill();ctx.stroke();
@@ -3784,6 +3790,86 @@ function townAct(act,T){
   return false;
 }
 
+
+/* ================= Volks-Gaben: Eigenschaften und Fähigkeiten je Volk ================= */
+const RACE_PASS={
+  nord:{name:'Nordblut',desc:'+10 Moral, +5 Leben. Unter 25 % Leben +1 AP je Zug.',tal:['berserker'],mod:{morale:10,hp:5}},
+  elf:{name:'Elfensicht',desc:'Halber Abzug für Entfernung beim Schießen, +5 Fernkampf, +5 Initiative.',tal:['ruhig'],mod:{rs:5,init:5}},
+  zwerg:{name:'Zwergenzähigkeit',desc:'Erleidet 10 % weniger Schaden, +5 Nahkampfabwehr.',tal:['abgehaertet'],mod:{md:5}},
+  ork:{name:'Orkzorn',desc:'+15 % Schaden unter halbem Leben, +10 Leben.',tal:['wut'],mod:{hp:10}},
+  echse:{name:'Schuppenhaut',desc:'Regeneriert 5 Leben je Zug, +10 Rüstung.',tal:[],mod:{armor:10},regen:5},
+  pardel:{name:'Katzenreflexe',desc:'+10 Initiative, +5 Abwehr, 15 % Chance auf kritischen Treffer im Zweikampf.',tal:['meisterklinge'],mod:{init:10,md:5,rd:5}},
+  drache:{name:'Drachenblut',desc:'Überlebt einmal je Kampf einen tödlichen Treffer mit 1 Leben, +10 Leben.',tal:['unbeugsam'],mod:{hp:10}},
+  goblin:{name:'Flink und klein',desc:'+5 Fernabwehr.',tal:[],mod:{rd:5}},
+  untot:{name:'Untot',desc:'Kennt keine Furcht.',tal:[],mod:{}},
+};
+const RACE_AB={nord:'klangebruell',elf:'hainpfeil',zwerg:'steinhaut',ork:'schaedelspalter',echse:'giftspeer',pardel:'krallenwirbel',drache:'glutatem'};
+Object.assign(ABIL,{
+  klangebruell:{name:'Klangebrüll',ap:4,target:'self',once:true,aura:{r:3,morale:20,hit:8},apGain:2,desc:'Einmal je Gefecht: Verbündete im Umkreis von 3 Feldern +20 Moral und +8 Treffer im nächsten Zug, du erhältst 2 AP zurück.'},
+  hainpfeil:{name:'Hainpfeil',ap:6,target:'enemy',ranged:true,hit:12,mult:1.3,pierce:.2,desc:'Fernkampf, +12 Treffer, ×1,3 Schaden, durchschlägt Rüstung besser.'},
+  steinhaut:{name:'Steinhaut',ap:3,target:'self',guard:25,desc:'+25 Abwehr bis zum nächsten eigenen Zug.'},
+  schaedelspalter:{name:'Schädelspalter',ap:6,target:'enemy',melee:true,hit:-5,mult:1.35,exec:.3,desc:'Nahkampf, −5 Treffer, ×1,35 Schaden. Gegen Ziele unter 30 % Leben doppelter Schaden.'},
+  giftspeer:{name:'Giftspeer',ap:5,target:'enemy',mult:.85,dot:{dmg:7,turns:3,name:'Vergiftet'},desc:'Angriff mit ×0,85 Schaden. Bei Treffer vergiftet: 7 Schaden je Zug für 3 Züge, ohne Rüstung.'},
+  krallenwirbel:{name:'Krallenwirbel',ap:6,target:'enemy',double:true,mult:.85,desc:'Zwei schnelle Angriffe, je ×0,85 Schaden.'},
+  glutatem:{name:'Glutatem',ap:7,target:'enemy',range:3,nohit:true,throwDmg:[12,20],splash:1,dot:{dmg:8,turns:2,name:'Brennt'},desc:'Bis 3 Felder: Ziel und angrenzende Feinde erleiden 12–20 Schaden ohne Rüstung und brennen 2 Züge.'},
+});
+function applyRace(u,race){
+  const P=RACE_PASS[race];u.race=race;if(!P)return u;P.tal.forEach(t=>u.tal.add(t));const m=P.mod||{};
+  if(m.hp){u.hp+=m.hp;u.hpMax+=m.hp}if(m.armor){u.armor+=m.armor;u.armorMax+=m.armor}for(const k of['ms','rs','md','rd','init'])if(m[k])u[k]+=m[k];if(m.morale)u.morale=Math.min(100,u.morale+m.morale);if(P.regen)u.regen=P.regen;return u}
+function raceLine(m){const r=raceOfBg(m.bg),P=RACE_PASS[r];if(!P||r==='mensch')return'';const ab=RACE_AB[r]&&ABIL[RACE_AB[r]];return `<p class="muted" style="font-size:.85rem;margin-top:.2rem"><b>${esc(P.name)}:</b> ${esc(P.desc)}${ab?` · Volksfähigkeit: <b>${esc(ab.name)}</b>`:''}</p>`}
+
+/* ================= Legenden: extrem schwere Langzeitziele ================= */
+const GOALS=[
+  {id:'voelker',name:'Herr aller Völker',desc:'Schließe mit allen sieben Völkern ein Bündnis oder unterwirf sie.',prog:()=>[VKEYS.filter(v=>!VOELKER[v].hostile&&(S.bund[v]||S.besiegt[v])).length,7]},
+  {id:'totenbann',name:'Totenbann',desc:'Vernichte drei Grabfürsten der Verfluchten.',prog:()=>[(S.kills||{}).grabfuerst||0,3]},
+  {id:'koenigsmacher',name:'Königsmacher',desc:'Werde gleichzeitig bei allen drei Adelshäusern „Verbündet“ (Ruf 60).',prog:()=>[HOUSES.filter(h=>(S.rep[h.id]||0)>=60).length,3]},
+  {id:'legende',name:'Lebende Legende',desc:'Ein Söldner erreicht Stufe 12.',prog:()=>[Math.max(0,...S.roster.map(m=>m.lvl)),12]},
+  {id:'hundert',name:'Hundert Schlachten',desc:'Gewinne 100 Kämpfe.',prog:()=>[S.wins||0,100]},
+  {id:'schatz',name:'Der Drachenhort',desc:'Besitze 25.000 Gold auf einmal.',prog:()=>[S.gold,25000]},
+];
+function goalCheck(notes){
+  S.goals=S.goals||{};let got=false;
+  for(const g of GOALS){if(S.goals[g.id])continue;const[a,b]=g.prog();if(a>=b){S.goals[g.id]=S.day;got=true;S.renown=(S.renown||0)+50;S.gold+=1000;const n=[];giveLegendary(n);
+    const txt=`Legende vollbracht: „${g.name}“! Ruhm +50, 1000 Gold. ${n.join(' ')}`;if(notes)notes.push(txt);chron(`Legende vollbracht: ${g.name}.`);
+    S.news={title:'Legende: '+g.name,text:`${g.desc} Was kaum eine Kompanie je geschafft hat, ist euch gelungen. Barden werden davon singen.`+(Object.keys(S.goals).length===GOALS.length?' Mit dieser Tat habt ihr alle sechs Legenden vollbracht. Die Kompanie ist unsterblich geworden. Ihr dürft weiterspielen, so lange ihr wollt.':'')}}}
+  return got}
+function goalsHTML(){S.goals=S.goals||{};return GOALS.map(g=>{const[a,b]=g.prog(),done=S.goals[g.id];const p=Math.min(1,a/b);
+  return `<div style="margin:.35rem 0"><div class="card-row"><span>${done?'★ ':''}<b>${esc(g.name)}</b></span><span class="num muted">${done?'Tag '+done:Math.min(a,b).toLocaleString('de-DE')+' / '+b.toLocaleString('de-DE')}</span></div><p class="muted" style="font-size:.8rem;margin:0">${esc(g.desc)}</p><span class="track" style="display:block;height:4px"><span style="width:${p*100}%;${done?'background:#e0b64e':''}"></span></span></div>`}).join('')}
+
+/* ================= Persönliche Geschichten einzelner Söldner ================= */
+const PQ={
+  rache:{bgs:['bauer','tageloehner','bettler','holzfaeller'],title:'Die Brandstifter',text:n=>`${n} hat in einer Schenke die Männer erkannt, die damals den Hof der Familie angezündet haben. Sie lagern nicht weit entfernt.`,place:'Lager der Brandstifter',foes:()=>['hauptmann','deserteur','dieb','dieb','wilderer'],reward:{ms:6,hp:8},ptitle:'der Rächer',bio:'Hat die Brandstifter des elterlichen Hofes gerichtet.'},
+  kelch:{bgs:['dieb','spielmann'],title:'Der Silberkelch',text:n=>`Kopfgeldjäger sind ${n} auf den Fersen, wegen eines alten Diebstahls. Besser, man stellt sie, bevor sie zuschlagen.`,place:'Versteck der Kopfgeldjäger',foes:()=>['armbruster','soldat','soldat','sklavenjaeger'],reward:{init:8,md:5},ptitle:'der Ungreifbare',bio:'Hat die Kopfgeldjäger abgeschüttelt, die jahrelang auf der Fährte waren.'},
+  bestie:{bgs:['jaeger'],title:'Die Bestie',text:n=>`${n} hat Spuren eines riesigen Wolfs gefunden. Dasselbe Tier, das vor Jahren das Heimatdorf heimgesucht hat.`,place:'Bau der Bestie',foes:()=>['rudelfuehrer','wolf','wolf','wolf'],reward:{rs:8,init:4},ptitle:'Bestienjäger',bio:'Hat die Bestie erlegt, die das Heimatdorf heimsuchte.'},
+  reliquiar:{bgs:['moench'],title:'Das Reliquiar',text:n=>`${n} hat erfahren, wo das geraubte Reliquiar des alten Klosters liegt: in einem Grab, das nicht ruhen will.`,place:'Ruheloses Grab',foes:()=>['wiedergaenger','wiedergaenger','wiedergaenger','knochenschuetze'],reward:{md:5,rd:5,hp:6},ptitle:'der Heilige',bio:'Hat das Reliquiar des Klosters aus einem verfluchten Grab geholt.'},
+  amboss:{bgs:['schmied'],title:'Das Meisterstück',text:n=>`Ein Raubritter hat den Amboss gestohlen, auf dem ${n} das Handwerk gelernt hat. Ohne ihn wird nie ein Meisterstück entstehen.`,place:'Burgstall des Raubritters',foes:()=>['raubritter','deserteur','deserteur','armbruster'],reward:{ms:4,hp:6},legend:true,ptitle:'Meisterschmied',bio:'Holte den Amboss des Meisters zurück und schmiedete ein Meisterstück.'},
+  ritter:{bgs:['waechter','knappe'],title:'Der Ritterschlag',text:n=>`Ein Herold sucht ${n}: Wer zwei Raubritter im Kampf bezwingt, soll den Ritterschlag empfangen.`,place:'Turnierplatz der Raubritter',foes:()=>['raubritter','raubritter','deserteur'],reward:{hp:8,md:6},ptitle:'Ritter',bio:'Bezwang zwei Raubritter und empfing den Ritterschlag.'},
+  schulden:{bgs:['soeldner'],title:'Alte Schulden',text:n=>`Die Schwarze Kompanie, die alte Truppe von ${n}, will noch Blut für einen Verrat sehen, der Jahre zurückliegt.`,place:'Lager der Schwarzen Kompanie',foes:()=>['schwarzer','schwarzer','armbruster','hauptmann'],reward:{ms:6,md:4},ptitle:'der Unbezahlte',bio:'Hat die alte Rechnung mit der Schwarzen Kompanie beglichen.'},
+  heimat:{volk:true,title:'Ruf der Heimat',text:n=>`${n} hat Kunde aus der Heimat: Erzfeinde bedrohen das eigene Volk. Wer dort aufgewachsen ist, zögert da nicht.`,place:'Kriegslager der Feinde',foes:m=>{const v=BGS[m.bg].volk,f=VOELKER[v]&&VOELKER[v].feind;if(!f)return['wiedergaenger','wiedergaenger','knochenschuetze','grabfuerst'];const tpl=VOELKER[f].bands.filter(b=>!b.always)[0];const a=tpl.foes();return a.concat(a.slice(0,1))},reward:{hp:6,ms:4,rs:4},ptitle:'Stolz des Volkes',bio:'Hat die Heimat vor den Erzfeinden geschützt.'},
+};
+function pqFor(m){const b=BGS[m.bg];if(b.volk)return'heimat';return Object.keys(PQ).find(k=>(PQ[k].bgs||[]).includes(m.bg))||'schulden'}
+function pqDay(){
+  if(S.pq){if(!S.roster.some(m=>m.id===S.pq.mid))S.pq=null;return}
+  const cand=S.roster.filter(m=>m.lvl>=4&&!m.pqDone);if(!cand.length||Math.random()>.18)return;
+  const m=pick(cand),k=pqFor(m),Q=PQ[k];const t=landNear(S.party.c,S.party.r,6,12,(c,r)=>!S.towns.some(x=>x.c===c&&x.r===r)&&!poiAt(c,r));if(!t)return;
+  S.pq={mid:m.id,k,target:{c:t.c,r:t.r},title:Q.title,text:Q.text(m.name),place:Q.place};reveal(t.c,t.r,2);
+  S.news={title:'Persönliche Geschichte: '+m.name,text:S.pq.text+` Das Ziel ist mit einem goldenen Stern markiert. ${m.name} kämpft dort auf jeden Fall mit. Gelingt es, wird ${m.name} dauerhaft stärker und erhält einen Titel.`};chron(`${m.name}: „${Q.title}“ beginnt.`);
+}
+function pqBattle(){const m=S.roster.find(x=>x.id===S.pq.mid);const Q=PQ[S.pq.k];m.deployed=true;
+  if(S.roster.filter(x=>x.deployed).length>MAX_DEP){const o=S.roster.find(x=>x.deployed&&x!==m);if(o)o.deployed=false}
+  const tier=Math.max(2,dangerAt(S.pq.target.c,S.pq.target.r));
+  return{title:S.pq.place,place:'',reward:Math.round((200+tier*80)/5)*5,foes:Q.foes(m),event:true,pq:true,tier,biome:wtile(S.pq.target.c,S.pq.target.r).t}}
+function pqWin(notes){
+  const q=S.pq,m=S.roster.find(x=>x.id===q.mid);S.pq=null;if(!m)return;const Q=PQ[q.k];m.pqDone=S.day;
+  const r=Q.reward;if(r.hp){m.hpMax+=r.hp;m.hp+=r.hp}for(const k of['ms','rs','md','rd','init'])if(r[k])m[k]+=r[k];m.ptitle=Q.ptitle;
+  (m.bio=m.bio||[]).push({d:S.day,t:Q.bio});const parts=Object.entries(r).map(([k,v])=>`+${v} ${({hp:'Leben',ms:'Nahkampf',rs:'Fernkampf',md:'Abwehr N',rd:'Abwehr F',init:'Initiative'})[k]}`).join(', ');
+  notes.push(`${m.name} hat „${q.title}“ vollendet und trägt nun den Titel „${Q.ptitle}“. Dauerhaft ${parts}.`);
+  if(Q.legend)giveLegendary(notes);chron(`${m.name} wird „${Q.ptitle}“.`);
+}
+function drawPQ(ctx,now,HS){if(!S.pq)return;const[x,y]=wcenter(S.pq.target.c,S.pq.target.r);const pr=.5+.5*Math.sin(now/330),s=HS*.55;
+  rr(ctx,x,y-s*.4,s*1.8,s*1.8,`rgba(255,215,110,${.25+pr*.25})`,'rgba(255,215,110,0)',0,0);
+  ctx.fillStyle='#f3d06a';ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?s*.4:s*.95;ctx.lineTo(x+Math.cos(a)*rad,y-s*.5+Math.sin(a)*rad)}ctx.closePath();ctx.fill();ctx.stroke()}
+
 /* ================= Start ================= */
 initTree();
 S=load();if(!S)newGame();
@@ -3821,5 +3907,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011658').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011709').catch(()=>{}));</script>
 </body></html>
