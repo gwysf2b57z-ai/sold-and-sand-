@@ -2563,6 +2563,7 @@ function finishBattle(outcome){
     if(c.pq&&S.pq)pqWin(notes);
     if(c.story&&S.story)storyWin(notes);
     if(c.clash)clashWin(c,notes);
+    if(c.travRob||c.travAtk)travBattleWin(c,notes);
     if(c.vquest&&S.vq[c.vquest]&&S.vq[c.vquest].stage===1){S.vq[c.vquest].stage=2;notes.push(`Bewährungsprobe „${S.vq[c.vquest].title}“ bestanden! Kehrt ${VOELKER[c.vquest].zur} der ${VOELKER[c.vquest].name} zurück.`);chron(`Probe „${S.vq[c.vquest].title}“ bestanden.`)}
     {const tier=FOE_TIER;if(c.poi){const p=(S.pois||[]).find(x=>x.id===c.poi);if(p){p.used=true;chron(p.name+' wurde geräumt.');if(p.type==='lager')S.bands=S.bands.filter(b=>b.crisis||hdist(b.c,b.r,p.c,p.r)>6)}const it=lootItem(tier+1);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
       else if(tier>=1&&Math.random()<.2+tier*.08){const it=lootItem(tier);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
@@ -3180,17 +3181,18 @@ function advanceHours(h,notes){
   S.hours+=h;while(S.hours>=24){S.hours-=24;S.day++;payWages(1,notes);healInjuries(1);if(S.roster.some(m=>isJob(m,'feldscher')&&jobRank(m,'feldscher')>=3))healInjuries(1);S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+15+lvlU('lazarett')*5));
     S.bands=S.bands.filter(b=>b.crisis||b.war||hdist(b.c,b.r,S.party.c,S.party.r)<=30);
     if(S.day%4===0&&S.bands.length<6)spawnBand();
-    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();clashDay();
+    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();clashDay();travSpawn();
     S.towns.forEach(t=>{if(S.day-t.stamp>=5&&!(t.c===S.party.c&&t.r===S.party.r)&&hdist(t.c,t.r,S.party.c,S.party.r)<=25)refreshTown(t)})}
 }
 function moveBands(){
   for(const b of S.bands){
-    if(b.cool>0){b.cool--;continue}
+    if(b.inClash)continue;if(b.cool>0){b.cool--;continue}
     const d=hdist(b.c,b.r,S.party.c,S.party.r);let opts=wnb(b.c,b.r).filter(([c,r])=>passable(S.world[r][c])&&!S.towns.some(t=>t.c===c&&t.r===r));
     if(!opts.length)continue;
     if((d<=5||(b.war&&d<=12))&&S.roster.length&&Math.random()<(b.war?.8:.65)-lvlU('kundschafter')*.12){opts.sort((a,z)=>hdist(a[0],a[1],S.party.c,S.party.r)-hdist(z[0],z[1],S.party.c,S.party.r));[b.c,b.r]=opts[0]}
     else if(Math.random()<.35)[b.c,b.r]=pick(opts);
   }
+  moveTrav();
 }
 function bandContact(){if(townHere())return null;return S.bands.find(b=>b.cool===0&&hdist(b.c,b.r,S.party.c,S.party.r)<=1)}
 function bandBattle(b){const t=S.world[S.party.r][S.party.c];startBattle({title:b.name,place:'',reward:b.loot,foes:b.foes,bandId:b.id,biome:t.t,tier:b.tier})}
@@ -3303,6 +3305,7 @@ async function travelInner(k){
     {const vq=vquestAt(nc,nr);if(vq&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();startBattle(vquestBattle(vq[0]));return}}
     if(S.news){W.anim=null;await showNews()}
     if(S.crisis&&S.crisis.lair.c===nc&&S.crisis.lair.r===nr&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();lairBattle();return}
+    {const tx=travContact();if(tx&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();const bt=await openTrav(tx);if(bt){startBattle(bt);return}renderWorld();return}}
     const b=bandContact();if(b&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();chron(b.name+' stellt die Kompanie.');bandBattle(b);return}
     if(!S.roster.length)break;
   }
@@ -3465,7 +3468,7 @@ function drawWorld(now){
     const pr=.5+.5*Math.sin(now/400);ctx.strokeStyle=`rgba(220,70,40,${.3+pr*.4})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*(.5+pr*.3),HS*(.2+pr*.12),0,0,7);ctx.stroke();
     ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-HS*.2,y+HS*.45);ctx.lineTo(x-HS*.2,y-HS*.95);ctx.stroke();
     ctx.fillStyle='#c13f28';ctx.beginPath();ctx.moveTo(x-HS*.2,y-HS*.95);ctx.quadraticCurveTo(x+HS*.3,y-HS*.95+wave,x+HS*.7,y-HS*.7+wave);ctx.lineTo(x-HS*.2,y-HS*.35);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke()}
-  drawVQuests(ctx,now,HS);drawPQ(ctx,now,HS);drawStory(ctx,now,HS);drawClash(ctx,now,HS);
+  drawVQuests(ctx,now,HS);drawPQ(ctx,now,HS);drawStory(ctx,now,HS);drawClash(ctx,now,HS);drawTrav(ctx,now,HS,seen);
   if(S.crisis){const[x,y]=wcenter(S.crisis.lair.c,S.crisis.lair.r),s=HS*.5;const pr=.5+.5*Math.sin(now/350);
     rr(ctx,x,y,HS*1.6,HS*1.1,`rgba(160,20,10,${.25+pr*.2})`,'rgba(160,20,10,0)',0,0);
     ctx.fillStyle='#24201e';ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-s*.8,y+s*.8);ctx.lineTo(x-s*.55,y-s*1.6);ctx.lineTo(x+s*.55,y-s*1.6);ctx.lineTo(x+s*.8,y+s*.8);ctx.closePath();ctx.fill();ctx.stroke();
@@ -4003,8 +4006,8 @@ function clashPairs(){const out=[];
   const nh=Object.keys(VOELKER).filter(k=>!VOELKER[k].hostile&&!(S.besiegt&&S.besiegt[k]));if(VOELKER.untot&&nh.length)out.push(['untot',pick(nh)]);
   HOUSES.forEach(h=>{if(!h.rival)return;const id=[h.id,h.rival].sort().join();if(seen.has(id))return;seen.add(id);out.push(['h:'+h.id,'h:'+h.rival])});
   return out}
-function clashDay(){S.clash=(S.clash||[]).filter(x=>S.day-x.day0<5);
-  if(S.clash.length>=2||S.day<6||Math.random()>.22)return;
+function clashDay(){S.clash=(S.clash||[]).filter(x=>{const ok=S.day-x.day0<(x.dur||5);if(!ok&&x.trav)travClashExpire(x);return ok});
+  if(S.clash.filter(x=>!x.trav).length>=2||S.day<6||Math.random()>.22)return;
   const pr=clashPairs();if(!pr.length)return;const[a,b]=pick(pr);
   const t=landNear(S.party.c,S.party.r,5,11,(c,r)=>!S.towns.some(x=>hdist(x.c,x.r,c,r)<2)&&!poiAt(c,r));if(!t)return;
   const A=clashParty(a),Bp=clashParty(b);
@@ -4012,12 +4015,12 @@ function clashDay(){S.clash=(S.clash||[]).filter(x=>S.day-x.day0<5);
   S.news={title:'Gefecht: '+A.short+' gegen '+Bp.short,text:`Späher melden ein Gefecht ganz in der Nähe: ${A.name} gegen ${Bp.name}. Das Schlachtfeld ist mit gekreuzten Schwertern markiert. Wer rechtzeitig dazukommt, kann eine Seite unterstützen oder beide angreifen. In fünf Tagen ist alles vorbei.`};
   chron(`Gefecht zwischen ${A.short} und ${Bp.short} gemeldet.`)}
 const clashAt=(c,r)=>(S.clash||[]).find(x=>x.c===c&&x.r===r);
-function clashCanJoin(k){if(k==='untot')return'Mit den Toten paktiert niemand.';if(!k.startsWith('h:')&&S.krieg&&S.krieg[k])return'Ihr liegt mit ihnen im Krieg.';return''}
+function clashCanJoin(k){if(k==='B')return'Mit Banditen macht ihr keine gemeinsame Sache.';if(k==='T')return'';if(k==='untot')return'Mit den Toten paktiert niemand.';if(!k.startsWith('h:')&&S.krieg&&S.krieg[k])return'Ihr liegt mit ihnen im Krieg.';return''}
 function clashJoinWarn(k,other){if(!other.startsWith('h:')&&S.bund&&S.bund[other])return` Achtung: Ihr seid mit den ${VOELKER[other].name} verbündet. Das Bündnis zerbricht.`;return''}
-function openClash(x){return new Promise(res=>{const A=clashParty(x.a),Bp=clashParty(x.b),tier=Math.max(1,dangerAt(x.c,x.r)),base=Math.round((180+tier*70)/5)*5;
+function openClash(x){return new Promise(res=>{const pp=k=>k==='T'?x.A:k==='B'?x.B:clashParty(k),pf=k=>k==='T'?x.A.foes.slice():k==='B'?x.B.foes.slice():clashFoes(k);const A=pp(x.a),Bp=pp(x.b),tier=Math.max(1,dangerAt(x.c,x.r)),base=Math.round((180+tier*70)/5)*5;
   const opt=(id,t,sub,dis)=>`<button class="saga-opt" id="${id}" ${dis?'disabled':''}><b>${esc(t)}</b><small>${esc(sub)}</small></button>`;
   const ja=clashCanJoin(x.a),jb=clashCanJoin(x.b);
-  const gain=k=>k.startsWith('h:')?`Ruf bei ${house(k.slice(2)).name} steigt`:VOELKER[k]&&!S.bund[k]&&!VOELKER[k].hostile?`Zählt bei ${VOELKER[k].name} als Bewährungsprobe`:'Ihr Dank ist euch sicher';
+  const gain=k=>k==='T'?(x.A.merchant?'Der Händler gibt euch danach Freundespreise':x.A.fac?'Ruf beim Haus steigt':'Ihr Dank ist euch sicher'):k.startsWith('h:')?`Ruf bei ${house(k.slice(2)).name} steigt`:VOELKER[k]&&!S.bund[k]&&!VOELKER[k].hostile?`Zählt bei ${VOELKER[k].name} als Bewährungsprobe`:'Ihr Dank ist euch sicher';
   showOverlay(`<div class="saga"><span class="label">Gefecht · Tag ${S.day}</span><h2>${esc(A.short)} gegen ${esc(Bp.short)}</h2>
    <p class="saga-text">Vor euch tobt der Kampf: ${esc(A.name)} gegen ${esc(Bp.name)}. Noch hat euch niemand bemerkt.</p>
    <div class="list saga-opts">
@@ -4026,11 +4029,12 @@ function openClash(x){return new Promise(res=>{const A=clashParty(x.a),Bp=clashP
    ${opt('cl-x','Beide angreifen','Drei Parteien auf einem Feld. Beide Seiten kämpfen auch gegeneinander. +'+Math.round(base*1.8/5)*5+' Gold, Ruhm +8, mehr Beute.')}
    ${opt('cl-n','Abwarten und weiterziehen','Das Gefecht bleibt noch ein paar Tage auf der Karte.')}</div></div>`);
   const mk=(mode)=>{closeOverlay();const biome=wtile(x.c,x.r).t;
-    if(mode==='x')return res({title:'Gefecht: '+A.short+' gegen '+Bp.short,place:'',reward:Math.round(base*1.8/5)*5,foes:clashFoes(x.a),foesF:clashFoes(x.b),event:true,tier,biome,clash:x.id,clashMode:'x'});
-    const me=mode==='a'?x.a:x.b,them=mode==='a'?x.b:x.a;const ef=clashFoes(them);ef.push(ef[0]);
-    res({title:'Gefecht an der Seite: '+clashParty(me).short,place:'',reward:base,foes:ef,allies:clashFoes(me).slice(0,3),event:true,tier,biome,clash:x.id,clashMode:mode})};
+    if(mode==='x')return res({title:'Gefecht: '+A.short+' gegen '+Bp.short,place:'',reward:Math.round(base*1.8/5)*5,foes:pf(x.a),foesF:pf(x.b),event:true,tier,biome,clash:x.id,clashMode:'x'});
+    const me=mode==='a'?x.a:x.b,them=mode==='a'?x.b:x.a;const ef=pf(them);ef.push(ef[0]);
+    res({title:'Gefecht an der Seite: '+pp(me).short,place:'',reward:base,foes:ef,allies:pf(me).slice(0,3),event:true,tier,biome,clash:x.id,clashMode:mode})};
   $('cl-a').onclick=()=>mk('a');$('cl-b').onclick=()=>mk('b');$('cl-x').onclick=()=>mk('x');$('cl-n').onclick=()=>{closeOverlay();res(null)}})}
 function clashWin(c,notes){const x=(S.clash||[]).find(y=>y.id===c.clash);S.clash=(S.clash||[]).filter(y=>y.id!==c.clash);if(!x)return;
+  if(x.trav){if(c.clashMode==='x'){S.renown=(S.renown||0)+8;notes.push('Ruhm +8.')}travClashWin(x,c,notes);return}
   if(c.clashMode==='x'){S.renown=(S.renown||0)+8;notes.push('Beide Parteien geschlagen. Ruhm +8.');
     for(const k of[x.a,x.b])if(k.startsWith('h:'))changeRep(k.slice(2),-5,notes);const it=lootItem(Math.min(4,c.tier+1));if(it){S.stash.push(it);notes.push('Beute: '+itemName(it))}
     chron('Die Kompanie hat beide Parteien eines Gefechts zerschlagen.');return}
@@ -4044,7 +4048,91 @@ function clashWin(c,notes){const x=(S.clash||[]).find(y=>y.id===c.clash);S.clash
 function drawClash(ctx,now,HS){for(const x of S.clash||[]){const[px,py]=wcenter(x.c,x.r);const pr=.5+.5*Math.sin(now/280+x.id),s=HS*.55;
   ctx.fillStyle=`rgba(230,160,60,${.16+pr*.2})`;ctx.beginPath();ctx.arc(px,py,HS*1.0,0,7);ctx.fill();
   ctx.lineCap='round';for(const d of[-1,1]){ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(px-s*d,py-s*.2+s*.6);ctx.lineTo(px+s*d,py-s*.2-s*.6);ctx.stroke();
-    ctx.strokeStyle=d<0?clashParty(x.a).col:clashParty(x.b).col;ctx.lineWidth=3;ctx.stroke()}ctx.lineCap='butt'}}
+    ctx.strokeStyle=d<0?(x.A||clashParty(x.a)).col:(x.B||clashParty(x.b)).col;ctx.lineWidth=3;ctx.stroke()}ctx.lineCap='butt'}}
+
+/* ================= Fahrende Händler und Patrouillen ================= */
+const TRAV_GOODS_N=4;
+function travId(){return S.nextId++}
+function townById(id){return S.towns.find(t=>t.id===id)}
+function travSpawn(){S.trav=S.trav||[];
+  const near=S.towns.filter(t=>hdist(t.c,t.r,S.party.c,S.party.r)<=22);if(near.length<2)return;
+  const nM=S.trav.filter(x=>x.k==='m').length,nP=S.trav.filter(x=>x.k==='p').length;
+  if(nM<3&&Math.random()<.5){const a=pick(near),dest=near.filter(t=>t!==a&&hdist(t.c,t.r,a.c,a.r)>=6);if(dest.length){const tier=Math.max(1,dangerAt(a.c,a.r)+1);
+    S.trav.push({id:travId(),k:'m',c:a.c,r:a.r,to:pick(dest).id,fac:a.faction,name:'Händlerzug aus '+a.name,goods:Array.from({length:TRAV_GOODS_N},()=>lootItem(Math.min(4,tier))).filter(Boolean),guards:['soldat','soldat','armbruster'],gold:R(250,450)+tier*80,cool:0})}}
+  if(nP<3&&Math.random()<.45){const a=pick(near);const h=house(a.faction);if(h)S.trav.push({id:travId(),k:'p',c:a.c,r:a.r,fac:a.faction,name:'Patrouille von '+h.name,foes:['soldat','soldat','armbruster','hauptmann'],home:a.id,days:0,cool:0})}
+  // Volkspatrouillen in ihren Landen
+  if(nP<3&&Math.random()<.25){const v=volkAt(S.party.c,S.party.r);const V=VOELKER[v];if(V&&!V.hostile&&!(S.besiegt||{})[v]){const sp=landNear(S.party.c,S.party.r,5,9,(c,r)=>volkAt(c,r)===v);if(sp){const b=V.bands.filter(x=>!x.always)[0]||V.bands[0];const f=b.foes();while(f.length<4)f.push(f[0]);
+    S.trav.push({id:travId(),k:'p',c:sp.c,r:sp.r,volk:v,name:'Streife der '+V.name,foes:f.slice(0,4),days:0,cool:0})}}}}
+function travPassable(c,r){const t=wtile(c,r);return t&&passable(t)}
+function travStep(x,tc,tr){const o=wnb(x.c,x.r).filter(([c,r])=>travPassable(c,r));if(!o.length)return;o.sort((a,b)=>hdist(a[0],a[1],tc,tr)-hdist(b[0],b[1],tc,tr));if(hdist(o[0][0],o[0][1],tc,tr)<hdist(x.c,x.r,tc,tr))[x.c,x.r]=o[0];else[x.c,x.r]=pick(o)}
+const BANDIT=b=>!b.volk&&!b.war&&!b.crisis;
+function moveTrav(){S.trav=S.trav||[];
+  for(const x of S.trav){if(x.halt)continue;if(x.cool>0){x.cool--;continue}
+    if(x.k==='m'){const t=townById(x.to);if(!t){x.gone=true;continue}if(Math.random()<.55)travStep(x,t.c,t.r);
+      if(x.c===t.c&&x.r===t.r){const dest=S.towns.filter(y=>y!==t&&hdist(y.c,y.r,t.c,t.r)>=6&&hdist(y.c,y.r,S.party.c,S.party.r)<=26);if(dest.length&&Math.random()<.6)x.to=pick(dest).id;else x.gone=true}}
+    else{const prey=S.bands.filter(b=>BANDIT(b)||(x.volk&&b.volk&&VOELKER[x.volk].feind===b.volk)).sort((a,b)=>hdist(a.c,a.r,x.c,x.r)-hdist(b.c,b.r,x.c,x.r))[0];
+      if(prey&&hdist(prey.c,prey.r,x.c,x.r)<=7){if(Math.random()<.7)travStep(x,prey.c,prey.r)}
+      else if(Math.random()<.4){const o=wnb(x.c,x.r).filter(([c,r])=>travPassable(c,r));if(o.length)[x.c,x.r]=pick(o)}}}
+  // Banditen lauern Händlern auf
+  for(const b of S.bands){if(!BANDIT(b)||b.cool)continue;const m=S.trav.find(x=>x.k==='m'&&!x.halt&&hdist(x.c,x.r,b.c,b.r)<=5);if(m&&hdist(b.c,b.r,S.party.c,S.party.r)>2&&Math.random()<.5)travStep(b,m.c,m.r)}
+  // Zusammenstöße
+  for(const x of S.trav){if(x.halt||x.gone)continue;
+    const b=S.bands.find(b=>(x.k==='m'?BANDIT(b):(BANDIT(b)||(x.volk&&b.volk&&VOELKER[x.volk].feind===b.volk)))&&hdist(b.c,b.r,x.c,x.r)<=1&&!b.inClash);if(!b)continue;
+    const near=hdist(x.c,x.r,S.party.c,S.party.r)<=7&&S.roster.length;
+    if(near){x.halt=true;b.inClash=true;S.clash=S.clash||[];const A=travParty(x),Bp={name:b.name,short:b.name,col:'#8a3626',foes:b.foes.slice(),bandit:true};
+      S.clash.push({id:S.nextId++,c:x.c,r:x.r,a:'T',b:'B',A,B:Bp,trav:x.id,band:b.id,day0:S.day,dur:2});reveal(x.c,x.r,2);
+      S.news={title:x.k==='m'?'Überfall auf einen Händlerzug':'Gefecht: '+x.name,text:x.k==='m'?`${b.name} überfallen ganz in der Nähe den ${x.name}. Die Wachen halten noch stand. Eilt ihr zu Hilfe, ist euch der Dank des Händlers sicher. Oder ihr nehmt euch, was übrig bleibt …`:`${x.name} hat ${b.name} gestellt. Das Gefecht ist ganz in der Nähe. Ihr könnt mitkämpfen.`};
+      chron(x.k==='m'?`${b.name} überfallen den ${x.name}.`:`${x.name} stellt ${b.name}.`)}
+    else travAuto(x,b)}
+  S.trav=S.trav.filter(x=>!x.gone);
+}
+function travAuto(x,b){const win=x.k==='m'?Math.random()<.35:Math.random()<.75;
+  if(win){S.bands=S.bands.filter(y=>y!==b);if(x.k==='p')chron(`${x.name} hat ${b.name} zerschlagen.`)}
+  else{x.gone=true;chron(x.k==='m'?`Der ${x.name} wurde von ${b.name} ausgeplündert.`:`${x.name} wurde von ${b.name} aufgerieben.`)}}
+function travParty(x){if(x.k==='m'){const h=house(x.fac);return{name:x.name,short:'Händler',col:'#c9a14a',foes:x.guards.slice(),merchant:true,fac:x.fac}}
+  if(x.volk){const V=VOELKER[x.volk];return{name:x.name,short:V.name,col:V.col,foes:x.foes.slice(),volk:x.volk}}
+  const h=house(x.fac);return{name:x.name,short:h?h.name:'Patrouille',col:h?h.col:'#5f7fa0',foes:x.foes.slice(),fac:x.fac}}
+// Gefecht mit Händler/Patrouille aufgelöst (Sieg der Kompanie)
+function travClashWin(x,c,notes){const tr=(S.trav||[]).find(y=>y.id===x.trav);S.bands=S.bands.filter(b=>b.id!==x.band);
+  if(!tr)return;tr.halt=false;
+  if(c.clashMode==='x'){if(tr.k==='m'){(tr.goods||[]).forEach(it=>{S.stash.push(it);notes.push('Beute aus dem Händlerzug: '+itemName(it))});S.gold+=tr.gold;notes.push(`Die Kasse des Händlers: +${tr.gold} Gold.`)}
+    if(tr.fac)changeRep(tr.fac,-15,notes);if(tr.volk&&S.bund[tr.volk]){delete S.bund[tr.volk];notes.push(`Das Bündnis mit den ${VOELKER[tr.volk].name} ist zerbrochen.`)}
+    tr.gone=true;S.trav=S.trav.filter(y=>!y.gone);return}
+  if(c.clashMode==='a'){if(tr.k==='m'){tr.friend=S.day;if(tr.fac)changeRep(tr.fac,8,notes);notes.push('Der Händler ist euch dankbar: Bei ihm kauft ihr ab jetzt 25 % günstiger.')}
+    else{if(tr.fac)changeRep(tr.fac,6,notes);if(tr.volk)notes.push(`${VOELKER[tr.volk].name}: Dank für die Waffenhilfe.`)}}}
+function travClashExpire(x){const tr=(S.trav||[]).find(y=>y.id===x.trav),b=S.bands.find(y=>y.id===x.band);if(b)b.inClash=false;if(tr){tr.halt=false;if(b)travAuto(tr,b)}S.trav=(S.trav||[]).filter(y=>!y.gone)}
+const travPrice=(x,it)=>Math.round(itemDef(it).price*(x.friend?.85:1.15)/5)*5;
+function travContact(){if(townHere())return null;return(S.trav||[]).find(x=>!x.halt&&x.met!==S.day&&hdist(x.c,x.r,S.party.c,S.party.r)<=1)}
+function openTrav(x){return new Promise(res=>{x.met=S.day;const tier=Math.max(1,dangerAt(x.c,x.r));
+  const draw=()=>{
+    if(x.k==='m'){const goods=(x.goods||[]).map((it,i)=>`<button class="saga-opt" data-buy="${i}" ${S.gold<travPrice(x,it)?'disabled':''}><b>${esc(itemName(it))}</b><small>${travPrice(x,it)} Gold</small></button>`).join('')||'<p class="muted">Ausverkauft.</p>';
+      showOverlay(`<div class="saga"><span class="label">Unterwegs · Tag ${S.day}</span><h2>${esc(x.name)}</h2><p class="saga-text">Ein schwer beladener Wagen, zwei Ochsen, drei müde Wachen. Der Händler mustert eure Waffen und lächelt dann geschäftstüchtig.${x.friend?' „Meine Retter! Für euch gilt der Freundespreis.“':''}</p><span class="label">Waren · ihr habt ${S.gold} Gold</span><div class="list saga-opts">${goods}</div>
+        <div class="list saga-opts"><button class="saga-opt" id="tv-rob"><b>Den Händlerzug überfallen</b><small>Kampf gegen die Wachen. Beute: Waren und rund ${x.gold} Gold. Ruf bei ${esc(house(x.fac)?house(x.fac).name:'dem Haus')} −15.</small></button><button class="saga-opt" id="tv-go"><b>Weiterziehen</b><small>Gute Reise.</small></button></div></div>`);
+      document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const i=+b.dataset.buy,it=x.goods[i],p=travPrice(x,it);if(S.gold<p)return;S.gold-=p;S.stash.push(it);x.goods.splice(i,1);chron(`${itemName(it)} beim ${x.name} gekauft.`);save();renderPurse();draw()});
+      $('tv-rob').onclick=()=>{closeOverlay();res({title:'Überfall auf den '+x.name,place:'',reward:x.gold,foes:x.guards.slice(),event:true,tier,biome:wtile(x.c,x.r).t,travRob:x.id})}}
+    else{const P=travParty(x);
+      showOverlay(`<div class="saga"><span class="label">Unterwegs · Tag ${S.day}</span><h2>${esc(x.name)}</h2><p class="saga-text">${x.volk?'Krieger der '+esc(P.short)+' halten euch an und mustern euch lange.':'Gepanzerte Reiter unter dem Banner des Hauses. Der Hauptmann hebt die Hand zum Gruß.'} „Wir jagen Gesindel in dieser Gegend. Habt ihr etwas gesehen?“</p>
+        <div class="list saga-opts"><button class="saga-opt" id="tv-ask"><b>Nach Banden fragen</b><small>Sie zeigen euch auf der Karte, wo sich Banden in der Nähe herumtreiben.</small></button><button class="saga-opt" id="tv-atk"><b>Angreifen</b><small>Kampf gegen die ganze ${x.volk?'Streife':'Patrouille'}. ${x.fac?'Ruf bei '+esc(P.short)+' −20.':S.bund[x.volk]?'Das Bündnis zerbricht.':''}</small></button><button class="saga-opt" id="tv-go"><b>Weiterziehen</b><small>Man nickt sich zu.</small></button></div></div>`);
+      $('tv-ask').onclick=()=>{let n=0;for(const b of S.bands)if(hdist(b.c,b.r,x.c,x.r)<=12){reveal(b.c,b.r,1);n++}closeOverlay();showOverlay(`<h2>${esc(x.name)}</h2><p>${n?`Sie zeigen euch ${n} Lager${n>1?'':''} von Banden in der Umgebung. Sie sind jetzt auf der Karte zu sehen.`:'„Ruhig hier. Zu ruhig.“ Sie wissen von keiner Bande in der Nähe.'}</p><button class="primary" id="tv-ok">Weiter</button>`);$('tv-ok').onclick=()=>{closeOverlay();res(null)}};
+      $('tv-atk').onclick=()=>{closeOverlay();res({title:x.name,place:'',reward:R(200,320)+tier*60,foes:x.foes.slice(),event:true,tier,biome:wtile(x.c,x.r).t,travAtk:x.id})}}
+    $('tv-go').onclick=()=>{closeOverlay();res(null)}};
+  draw()})}
+function travBattleWin(c,notes){const id=c.travRob||c.travAtk,x=(S.trav||[]).find(y=>y.id===id);if(!x)return;
+  if(c.travRob){(x.goods||[]).forEach(it=>{S.stash.push(it);notes.push('Beute aus dem Händlerzug: '+itemName(it))});if(x.fac)changeRep(x.fac,-15,notes);chron(`Die Kompanie hat den ${x.name} überfallen.`)}
+  else{if(x.fac)changeRep(x.fac,-20,notes);if(x.volk&&S.bund[x.volk]){delete S.bund[x.volk];notes.push(`Das Bündnis mit den ${VOELKER[x.volk].name} ist zerbrochen.`)}chron(`Die Kompanie hat die ${x.name} niedergemacht.`)}
+  S.trav=S.trav.filter(y=>y!==x)}
+function drawTrav(ctx,now,HS,seen){for(const x of S.trav||[]){if(!seen(x.c,x.r))continue;const[px,py]=wcenter(x.c,x.r);
+  if(x.k==='m'){const s=HS*.5,col=house(x.fac)?house(x.fac).col:'#c9a14a';
+    ctx.fillStyle='rgba(220,180,90,.28)';ctx.strokeStyle='#c9a14a';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(px,py+HS*.45,HS*.6,HS*.22,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#6b4a2a';ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.fillRect(px-s*.9,py-s*.35,s*1.8,s*.75);ctx.strokeRect(px-s*.9,py-s*.35,s*1.8,s*.75);
+    ctx.fillStyle='#d8c9a0';ctx.beginPath();ctx.moveTo(px-s*.85,py-s*.35);ctx.quadraticCurveTo(px,py-s*1.25,px+s*.85,py-s*.35);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#2a1c10';for(const d of[-.55,.55]){ctx.beginPath();ctx.arc(px+s*d,py+s*.48,s*.24,0,7);ctx.fill()}
+    ctx.strokeStyle=INK;ctx.beginPath();ctx.moveTo(px+s*.85,py-s*.35);ctx.lineTo(px+s*.85,py-s*1.4);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(px+s*.85,py-s*1.4,s*.6,s*.38);
+    if(x.halt){ctx.fillStyle=`rgba(200,40,20,${.3+.2*Math.sin(now/200)})`;ctx.beginPath();ctx.arc(px,py,HS*.9,0,7);ctx.fill()}}
+  else{const P=travParty(x),f=FOES[x.foes[0]];const fw=HS*1.6,img=figBmp({side:'p',race:f.race,weapon:f.weapons[0],armor:f.armors[0]},true,fw);
+    ctx.fillStyle='rgba(90,140,200,.25)';ctx.strokeStyle=P.col;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(px,py+HS*.45,HS*.58,HS*.22,0,0,7);ctx.fill();ctx.stroke();
+    if(img)ctx.drawImage(img,px-fw/2,py+HS*.47-fw*.955,fw,fw);
+    ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px-HS*.55,py+HS*.3);ctx.lineTo(px-HS*.55,py-HS*.9);ctx.stroke();ctx.fillStyle=P.col;ctx.beginPath();ctx.moveTo(px-HS*.55,py-HS*.9);ctx.lineTo(px-HS*.05,py-HS*.75);ctx.lineTo(px-HS*.55,py-HS*.55);ctx.closePath();ctx.fill();ctx.stroke()}}}
 
 /* ================= Start ================= */
 initTree();
@@ -4083,5 +4171,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011802').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011808').catch(()=>{}));</script>
 </body></html>
