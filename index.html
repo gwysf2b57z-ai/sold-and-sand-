@@ -1116,19 +1116,20 @@ function newGame(){
   S.roster.push(makeMerc('jaeger',{lvl:2,job:'schuetze'}));
   S.roster.forEach(m=>{m.hp=m.hpMax;m.bio=[{d:1,t:'Gehört zu den Gründern der Kompanie.'}]});
   const home=S.towns[0];S.party={c:home.c,r:home.r};landRecalc();
-  ensureFactions();ensureVoelker();S.towns.forEach(refreshTown);for(let i=0;i<4;i++)spawnBand();
+  ensureFactions();ensureVoelker();ensureTowns();HOUSES.forEach(h=>{const ts=S.towns.filter(t=>t.faction===h.id&&t.id!==0);if(ts.length&&!ts.some(t=>t.size>=4))rollTown(pick(ts),5)});S.towns.forEach(refreshTown);for(let i=0;i<4;i++)spawnBand();
   chron('Die Kompanie hisst in '+home.name+' ihr Banner. Drei Leute, ein Karren, 550 Gold.');
   save();
 }
 function refreshTown(t){
-  const pool=[];Object.entries(BGS).forEach(([k,b])=>{for(let i=0;i<b.w;i++)pool.push(k)});
-  t.recruits=Array.from({length:R(3,4)},()=>makeMerc(pick(pool)));
+  const pool=[];Object.entries(BGS).forEach(([k,b])=>{const w=b.w?b.w+(b.w<=2&&tsz(t)>=4?1:0)+(b.w===1&&tsz(t)>=5?1:0):0;for(let i=0;i<w;i++)pool.push(k)});
+  t.recruits=Array.from({length:hasG(t,'taverne')?Math.max(2,tsz(t)+R(0,1)):0},()=>makeMerc(pick(pool)));
   const used=new Set();t.contracts=[];t.stamp=S.day;
-  while(t.contracts.length<3){
+  const wantC=1+Math.ceil(tsz(t)/2)+(hasG(t,'gilde')?1:0);let guard=0;
+  while(t.contracts.length<wantC&&guard++<40){
     const i=R(0,CONTRACTS.length-1);if(used.has(i)&&used.size<CONTRACTS.length)continue;used.add(i);
     const c=CONTRACTS[i];const target=pickTarget(t);if(!target)break;
     t.contracts.push({tpl:i,title:c.title,place:t.name,text:c.text.replace('{ort}',t.name).replace('{herr}',pick(LORDS)),diff:c.diff,
-      reward:Math.round(R(...c.reward)*(1+S.day*0.01)*(1+dangerAt(target.c,target.r)*.35)/5)*5,target,tier:dangerAt(target.c,target.r),biome:S.world[target.r][target.c].t});
+      reward:Math.round(R(...c.reward)*(hasG(t,'gilde')?1.15:1)*(1+S.day*0.01)*(1+dangerAt(target.c,target.r)*.35)/5)*5,target,tier:dangerAt(target.c,target.r),biome:S.world[target.r][target.c].t});
   }
 }
 const townHere=()=>S.towns.find(t=>t.c===S.party.c&&t.r===S.party.r);
@@ -2057,13 +2058,13 @@ function renderCamp(){
       <div class="card-row"><div class="merc-head"><span class="fig small">${figureSVG(figOf(m))}</span><div><h3>${esc(m.name)}</h3><p class="sub">${BGS[m.bg].name} · ${WEAPONS[m.weapon].name}</p></div></div>
       <button data-act="hire" data-i="${i}" ${S.gold<px(m.price,T)||S.roster.length>=MAX_ROSTER?'disabled':''}>Anwerben <span class="num">${px(m.price,T)}</span></button></div>
       <p class="story">${esc(m.story||'')}</p><p class="hint">Stärke: ${esc(BGS[m.bg].pro)} · Schwäche: ${esc(BGS[m.bg].con)}</p>${traitChips(m)}<p class="num muted" style="font-size:.82rem">Leben ${e.hpMax} · NK ${e.ms} · FK ${e.rs} · Abw ${e.md}/${e.rd} · Ini ${e.init} · Sold ${m.wage}</p></div>`}).join('')||'<p class="muted">Niemand mehr da. Nach dem nächsten Auftrag kommen neue Leute.</p>';
-  const shopTier=T?dangerAt(T.c,T.r):0;
+  const shopTier=T?Math.min(4,dangerAt(T.c,T.r)+Math.floor((tsz(T)-1)/2)):0;
   const stock=T?shopStock(T,shopTier):[];
   const buyCard=it=>{const p=px(itemDef(it).price,T);return itemCard(it,p,`<button data-act="buy" data-t="${it.t}" data-k="${it.k}" ${S.gold<p?'disabled':''}>Kaufen</button>`)};
   const shopW=stock.filter(i=>i.t==='w').map(buyCard).join(''),shopA=stock.filter(i=>i.t==='a').map(buyCard).join(''),shopT=stock.filter(i=>i.t==='t').map(buyCard).join('');
-  const stash=S.stash.map((it,i)=>itemCard(it,Math.floor(itemDef(it).price*(.4+lvlU('waffenkammer')*.1)),`<button data-act="sell" data-i="${i}" ${T?'':'disabled'}>Verkaufen</button>`)).join('');
+  const stash=S.stash.map((it,i)=>itemCard(it,Math.floor(itemDef(it).price*sellRate(T)),`<button data-act="sell" data-i="${i}" ${T?'':'disabled'}>Verkaufen</button>`)).join('');
   const nPts=S.roster.reduce((a,m)=>a+(m.points||0)+(m.tp&&availableCount(m)?1:0),0);
-  const TABS=[['kompanie','Kompanie',nPts],['auftraege','Anschlagbrett',T&&!S.active?T.contracts.length:0],['werber','Werber',T?T.recruits.length:0],['zeughaus',T?'Zeughaus':'Tross',0],['lager','Lager & Ausbau',0],['chronik','Chronik',0]];
+  const TABS=[['kompanie','Kompanie',nPts],...(T?[['stadt','Stadt',0]]:[]),['auftraege','Anschlagbrett',T&&!S.active?T.contracts.length:0],['werber',T&&hasG(T,'taverne')?'Taverne':'Werber',T?T.recruits.length:0],['zeughaus',T?'Zeughaus':'Tross',0],['lager','Lager & Ausbau',0],['chronik','Chronik',0]];
   if(!TABS.some(x=>x[0]===campTab))campTab='kompanie';
   const tabBar=`<nav class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" aria-selected="${k===campTab}" class="tab ${k===campTab?'on':''}" data-act="tab" data-tab="${k}">${n}${c?`<span class="badge">${c}</span>`:''}</button>`).join('')}</nav>`;
   const away=`<section class="sec"><h2>Unterwegs</h2><p class="muted">Anwerben, Handel und neue Aufträge gibt es nur in Städten. Ausrüstung tauschen und Steigerungen wählen geht überall.</p></section>`;
@@ -2072,10 +2073,11 @@ function renderCamp(){
         ${roster}
         <div class="card-row"><span class="muted">Rasten heilt alle um 15 Leben und kostet einen Tag Sold (${wagesPerDay()} Gold).</span><button data-act="rest" ${S.roster.length?'':'disabled'}>Einen Tag rasten</button></div></section>`,
     auftraege:T?`<section class="sec"><div class="sec-head"><h2>Anschlagbrett</h2><span class="muted">${esc(T.name)}</span></div>${S.active?`<div class="card active-c"><span class="label">Laufender Auftrag</span><h3>${esc(S.active.title)}</h3><p class="muted">${esc(S.active.text)}</p></div>`:''}<div class="grid-cards">${contracts}</div></section>`:away,
-    werber:T?`<section class="sec"><div class="sec-head"><h2>Werber</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Plätze belegt</span></div><div class="grid-cards">${recruits||'<p class="muted">Heute sucht niemand Arbeit.</p>'}</div></section>`:away,
-    zeughaus:`<section class="sec"><div class="sec-head"><h2>${T?'Zeughaus':'Tross'}</h2><span class="muted num">${S.gold} Gold</span></div><div class="ishop">${T?`<span class="label h">Waffen</span>${shopW}<span class="label h">Rüstungen</span>${shopA}<span class="label h">Beigaben</span>${shopT||'<span class="muted h">Heute keine Beigaben im Angebot.</span>'}`:''}
-        <span class="label h">Lager (Verkauf zu ${40+lvlU('waffenkammer')*10} %)</span>${stash||'<span class="muted h">Leer</span>'}</div></section>`,
-    lager:campSection(T)||`<section class="sec"><p class="muted">Ausbauten gibt es nur in Städten.</p></section>`,
+    stadt:T?stadtPane(T):away,
+    werber:T&&!hasG(T,'taverne')?`<section class="sec"><h2>Keine Taverne</h2><p class="muted">In diesem ${esc(TSIZE[tsz(T)])} gibt es keine Taverne. Hier lässt sich niemand anwerben.</p></section>`:T?`<section class="sec"><div class="sec-head"><h2>Taverne</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Plätze belegt</span></div><div class="grid-cards">${recruits||'<p class="muted">Heute sucht niemand Arbeit.</p>'}</div></section>`:away,
+    zeughaus:`<section class="sec"><div class="sec-head"><h2>${T?'Zeughaus':'Tross'}</h2><span class="muted num">${S.gold} Gold</span></div><div class="ishop">${T?`${hasG(T,'schmied')?`<span class="label h">Waffen · Waffenschmied</span>${shopW}`:'<span class="muted h">Kein Waffenschmied in diesem Ort.</span>'}${hasG(T,'plattner')?`<span class="label h">Rüstungen · Plattner</span>${shopA}`:'<span class="muted h">Kein Plattner in diesem Ort.</span>'}${hasG(T,'haendler')?`<span class="label h">Beigaben · Markt</span>${shopT||'<span class="muted h">Heute keine Beigaben im Angebot.</span>'}`:''}`:''}
+        <span class="label h">Lager (Verkauf zu ${Math.round(sellRate(T)*100)} %)</span>${stash||'<span class="muted h">Leer</span>'}</div></section>`,
+    lager:T&&!hasG(T,'wagner')?'<section class="sec"><h2>Tross ausbauen</h2><p class="muted">Hier gibt es keine Wagnerei. Ausbauen geht nur in Orten mit Wagnerei.</p></section>':campSection(T)||`<section class="sec"><p class="muted">Ausbauten gibt es nur in Städten.</p></section>`,
     chronik:`<section class="sec"><h2>Chronik</h2><div class="chron long">${S.log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></section>
       <details class="help" open><summary>So spielst du</summary><ul>
     <li>Auf der <b>Weltkarte</b> reist du von Stadt zu Stadt. Jeder Reisetag kostet Sold. In Städten findest du Anschlagbrett, Werber und Zeughaus.</li>
@@ -2090,7 +2092,7 @@ function renderCamp(){
       <section class="sec"><h2>Kompanie auflösen</h2><p class="muted">Startet ein komplett neues Spiel mit neuer Welt.</p><div><button class="danger" data-act="reset">${dismissArm==='reset'?'Wirklich alles verwerfen?':'Neue Kompanie gründen'}</button></div></section>`
   };
   $('view-camp').innerHTML=`
-  <div class="camp-top"><div><h2>${T?'Stadt '+esc(T.name):'Feldlager'}</h2>${T?`<div class="injs" style="margin-top:.3rem">${repBadge(T.faction)}${(S.rep[T.faction]||0)<=-40?'<span class="chip">Man verweigert euch Aufträge</span>':''}${priceMult(T)!==1?`<span class="chip" style="background:transparent">Preise ${priceMult(T)<1?'−':'+'}${Math.round(Math.abs(1-priceMult(T))*100)} %</span>`:''}</div>`:''}</div><button class="primary" data-act="map">Zur Weltkarte</button></div>
+  <div class="camp-top"><div><h2>${T?esc(TSIZE[tsz(T)])+' '+esc(T.name):'Feldlager'}</h2>${T?`<div class="injs" style="margin-top:.3rem">${repBadge(T.faction)}${(S.rep[T.faction]||0)<=-40?'<span class="chip">Man verweigert euch Aufträge</span>':''}${priceMult(T)!==1?`<span class="chip" style="background:transparent">Preise ${priceMult(T)<1?'−':'+'}${Math.round(Math.abs(1-priceMult(T))*100)} %</span>`:''}</div>`:''}</div><button class="primary" data-act="map">Zur Weltkarte</button></div>
   ${tabBar}
   <div class="tab-pane ${campAnim?'anim':''}" role="tabpanel">${panes[campTab]}</div>`;
   campAnim=false;
@@ -2116,7 +2118,7 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='map'){showView('world');return}
   if(act==='hire'){if(!T||S.roster.length>=MAX_ROSTER)return;const m=T.recruits[+b.dataset.i];const pr=px(m.price,T);if(S.gold<pr)return;S.gold-=pr;m.deployed=S.roster.filter(x=>x.deployed).length<MAX_DEP;S.roster.push(m);m.bio=[{d:S.day,t:'Ließ sich in '+T.name+' für die Kompanie anwerben.'}];T.recruits.splice(+b.dataset.i,1);chron(m.name+' ('+BGS[m.bg].name+') schließt sich an.')}
   if(act==='buy'){const d=itemDef({t:b.dataset.t,k:b.dataset.k});const pr=px(d.price,T);if(S.gold<pr)return;S.gold-=pr;S.stash.push({t:b.dataset.t,k:b.dataset.k})}
-  if(act==='sell'){if(!T)return;const it=S.stash.splice(+b.dataset.i,1)[0];const d=itemDef(it);S.gold+=Math.floor(d.price*(.4+lvlU('waffenkammer')*.1))}
+  if(act==='sell'){if(!T)return;const it=S.stash.splice(+b.dataset.i,1)[0];const d=itemDef(it);S.gold+=Math.floor(d.price*sellRate(T))}
   if(act==='dismiss'){const id=+b.dataset.id;if(dismissArm!==id){dismissArm=id}else{const m=S.roster.find(x=>x.id===id);S.roster=S.roster.filter(x=>x.id!==id);if(m&&m.trinket)S.stash.push({t:'t',k:m.trinket});chron(m.name+' wurde entlassen.');dismissArm=null}}
   if(act==='reset'){if(dismissArm!=='reset'){dismissArm='reset'}else{dismissArm=null;newGame();showView('world');return}}
   if(act==='sel'){const id=+b.dataset.id;if(id!==campSel){campSel=id;sheetAnim=true;renderCamp()}return}
@@ -2125,9 +2127,11 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='setjob'){const m=S.roster.find(x=>x.id==b.dataset.id);if(m&&m.lvl>=2&&!(m.path||[]).length&&baseOpen(m,b.dataset.k)){m.job=b.dataset.k;m.hp=Math.min(m.hp,eff(m).hpMax)}}
   if(act==='tree'){openTree(+b.dataset.id);return}
   if(act==='advance'){openAdvance(+b.dataset.id);return}
-  if(act==='upg'){ensureCamp();const k=b.dataset.k,l=lvlU(k);if(!T||l>=3||S.gold<UPG_COST[l])return;S.gold-=UPG_COST[l];S.camp[k]=l+1;chron(UPG[k].name+' auf Stufe '+(l+1)+' ausgebaut.')}
+  if(act==='upg'){ensureCamp();const k=b.dataset.k,l=lvlU(k);if(!T||!hasG(T,'wagner')||l>=3||S.gold<UPG_COST[l])return;S.gold-=UPG_COST[l];S.camp[k]=l+1;chron(UPG[k].name+' auf Stufe '+(l+1)+' ausgebaut.')}
   if(act==='perk'){const m=S.roster.find(x=>x.id==b.dataset.id);if(m&&m.points>0){PERKS[b.dataset.k].f(m);m.points--}}
   if(act==='rest'){restDay()}
+  if(act==='arena'){if(!T||(T.arena||-9)+3>S.day)return;T.arena=S.day;save();startBattle({title:'Arena von '+T.name,place:'',reward:250+dangerAt(T.c,T.r)*150,foes:arenaFoes(T),event:true,arena:true,tier:dangerAt(T.c,T.r),biome:'ebene'});return}
+  townAct(act,T);
   if(act==='contract'){if(!T||S.active||(S.rep[T.faction]||0)<=-40)return;S.active=T.contracts.splice(+b.dataset.i,1)[0];S.active.faction=T.faction;S.active.reward=Math.round(S.active.reward*rewMult(T.faction));chron(`Auftrag „${S.active.title}“ in ${T.name} angenommen.`);save();showView('world');return}
   save();renderCamp();
 });
@@ -2537,6 +2541,9 @@ function finishBattle(outcome){
   if(outcome==='win'){
     S.gold+=c.reward;S.wins++;if(c.reward)notes.push(`${c.bandId?'Erbeutet':'Belohnung'}: +${c.reward} Gold`);
     if(c.crisisBoss)endCrisis(notes);
+    if(c.bandId){const wb=S.bands.find(b=>b.id===c.bandId&&b.war);if(wb)warVictory(wb,notes)}
+    if(c.vwar&&S.krieg[c.vwar])defeatVolk(c.vwar,notes);
+    if(c.arena){S.renown=(S.renown||0)+5;notes.push('Das Publikum tobt. Ruhm +5.')}
     if(c.vquest&&S.vq[c.vquest]&&S.vq[c.vquest].stage===1){S.vq[c.vquest].stage=2;notes.push(`Bewährungsprobe „${S.vq[c.vquest].title}“ bestanden! Kehrt ${VOELKER[c.vquest].zur} der ${VOELKER[c.vquest].name} zurück.`);chron(`Probe „${S.vq[c.vquest].title}“ bestanden.`)}
     {const tier=FOE_TIER;if(c.poi){const p=(S.pois||[]).find(x=>x.id===c.poi);if(p){p.used=true;chron(p.name+' wurde geräumt.');if(p.type==='lager')S.bands=S.bands.filter(b=>b.crisis||hdist(b.c,b.r,p.c,p.r)>6)}const it=lootItem(tier+1);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
       else if(tier>=1&&Math.random()<.2+tier*.08){const it=lootItem(tier);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
@@ -3034,7 +3041,7 @@ function populate(c0,r0,c1,r1,first){
     if(t.t==='sumpf'||c<1||r<1||c>WC-2||r>WR-2)continue;if(volkAt(c,r)!=='kern'&&Math.random()<.8)continue;if(S.towns.some(o=>hdist(o.c,o.r,c,r)<8))continue;
     const near=S.towns.slice().sort((a,b)=>hdist(a.c,a.r,c,r)-hdist(b.c,b.r,c,r))[0];
     const town={id:S.towns.length,name:genName(),c,r,faction:near&&Math.random()<.7?near.faction:pick(HOUSES).id,stamp:-99,recruits:[],contracts:[]};
-    S.towns.push(town);newTowns.push(town);t.t='ebene'}
+    S.towns.push(town);newTowns.push(town);t.t='ebene';rollTown(town,rollSize())}
   const wpool=[];Object.entries(POI).forEach(([k,p])=>{for(let i=0;i<p.w;i++)wpool.push(k)});
   const wantP=Math.round(area/75);let placed=0;
   for(let i=0;i<600&&placed<wantP;i++){const[c,r]=pick(cells);if(S.towns.some(o=>hdist(o.c,o.r,c,r)<3)||S.pois.some(o=>hdist(o.c,o.r,c,r)<3))continue;
@@ -3143,9 +3150,9 @@ function spawnBand(force){
 function restDay(){const n=[];advanceHours(24,n);if(townHere())healInjuries(1);chron('Die Kompanie rastet einen Tag.');S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+8))}
 function advanceHours(h,notes){
   S.hours+=h;while(S.hours>=24){S.hours-=24;S.day++;payWages(1,notes);healInjuries(1);if(S.roster.some(m=>isJob(m,'feldscher')&&jobRank(m,'feldscher')>=3))healInjuries(1);S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+15+lvlU('lazarett')*5));
-    S.bands=S.bands.filter(b=>b.crisis||hdist(b.c,b.r,S.party.c,S.party.r)<=30);
+    S.bands=S.bands.filter(b=>b.crisis||b.war||hdist(b.c,b.r,S.party.c,S.party.r)<=30);
     if(S.day%4===0&&S.bands.length<6)spawnBand();
-    crisisDay();tendDay();
+    crisisDay();tendDay();warDay();
     S.towns.forEach(t=>{if(S.day-t.stamp>=5&&!(t.c===S.party.c&&t.r===S.party.r)&&hdist(t.c,t.r,S.party.c,S.party.r)<=25)refreshTown(t)})}
 }
 function moveBands(){
@@ -3153,7 +3160,7 @@ function moveBands(){
     if(b.cool>0){b.cool--;continue}
     const d=hdist(b.c,b.r,S.party.c,S.party.r);let opts=wnb(b.c,b.r).filter(([c,r])=>passable(S.world[r][c])&&!S.towns.some(t=>t.c===c&&t.r===r));
     if(!opts.length)continue;
-    if(d<=5&&S.roster.length&&Math.random()<.65-lvlU('kundschafter')*.12){opts.sort((a,z)=>hdist(a[0],a[1],S.party.c,S.party.r)-hdist(z[0],z[1],S.party.c,S.party.r));[b.c,b.r]=opts[0]}
+    if((d<=5||(b.war&&d<=12))&&S.roster.length&&Math.random()<(b.war?.8:.65)-lvlU('kundschafter')*.12){opts.sort((a,z)=>hdist(a[0],a[1],S.party.c,S.party.r)-hdist(z[0],z[1],S.party.c,S.party.r));[b.c,b.r]=opts[0]}
     else if(Math.random()<.35)[b.c,b.r]=pick(opts);
   }
 }
@@ -3296,7 +3303,7 @@ function renderWorld(){
     if(!t.v)hov=`<div class="card"><h3>Unerforscht</h3><p class="muted">Reise näher heran, um zu sehen, was dort liegt.</p></div>`;
     else{const town=S.towns.find(x=>x.c===c&&x.r===r),band=S.bands.find(b=>b.c===c&&b.r===r),pp=poiAt(c,r),ht=dangerAt(c,r);
     hov=`<div class="card"><div class="card-row"><h3>${town?esc(town.name):pp?esc(pp.name):WT[t.t].name}${t.road&&!town?' · Straße':''}</h3><span class="chip tier t${ht}">${tierName(ht)}</span></div>
-      <p class="muted">Land: ${esc(volkName(volkAt(c,r)))}${pp&&pp.volk?' · '+esc(VOELKER[pp.volk].name):''}</p>${vquestAt(c,r)?`<p>Bewährungsprobe: ${esc(S.vq[vquestAt(c,r)[0]].title)}</p>`:''}${pp?`<p class="muted">${POI[pp.type].name}${pp.used&&pp.type!=='dorf'&&pp.type!=='schrein'?' · geplündert':''}</p>`:''}
+      ${town?`<p class="muted">${esc(TSIZE[tsz(town)])} · ${(town.geb||[]).map(k=>GEB[k].name).join(', ')}</p>`:''}<p class="muted">Land: ${esc(volkName(volkAt(c,r)))}${pp&&pp.volk?' · '+esc(VOELKER[pp.volk].name):''}</p>${vquestAt(c,r)?`<p>Bewährungsprobe: ${esc(S.vq[vquestAt(c,r)[0]].title)}</p>`:''}${pp?`<p class="muted">${POI[pp.type].name}${pp.used&&pp.type!=='dorf'&&pp.type!=='schrein'?' · geplündert':''}</p>`:''}
       ${band?`<p>${esc(band.name)}: ${band.foes.length} Gegner</p>`:''}
       ${S.active&&S.active.target.c===c&&S.active.target.r===r?`<p>Ziel: ${esc(S.active.title)}</p>`:''}
       <p class="muted">${!passable(t)?'Unpassierbar.':W.path?'Reisezeit: '+fmtHours(pathHours(W.path))+' · Sold '+Math.round(wagesPerDay()*pathHours(W.path)/24)+' Gold':''}</p></div>`}}
@@ -3310,7 +3317,7 @@ function renderWorld(){
     ${S.crisis?`<div class="card" style="box-shadow:0 0 0 1px #070809,0 0 0 2px #8a3626;background:#2a1714"><span class="label" style="color:#f0a08a">Krise${S.crisis.stage>1?' · verschärft':''}</span><h3>${esc(S.crisis.name)}</h3><p class="muted">${esc(S.crisis.text)}</p><p class="num">Ziel ${travelLabel(S.party,S.crisis.lair)} entfernt (schwarzer Turm)</p></div>`:''}
     <div class="card"><span class="label">Welt</span><p class="num">${S.towns.filter(t=>wtile(t.c,t.r).v).length} Städte · ${(S.pois||[]).filter(p=>wtile(p.c,p.r).v).length} Orte entdeckt</p><p class="hint">Je weiter weg vom Heimatort und je länger das Spiel läuft, desto gefährlicher die Gegend, desto besser Beute, Lohn und Waren.</p></div>
     <div class="card"><span class="label">Adelshäuser</span><div class="injs">${HOUSES.map(h=>repBadge(h.id)).join('')}</div></div>
-    <div class="card"><span class="label">Völker</span>${VKEYS.some(v=>S.vseen[v])?`<div class="injs">${VKEYS.filter(v=>S.vseen[v]).map(volkBadge).join('')}</div>`:'<p class="muted">Jenseits der Kernlande leben andere Völker. Reist hinaus, um sie zu finden.</p>'}${Object.entries(S.vq).filter(([v,q])=>q.stage<3).map(([v,q])=>`<p class="num">${esc(q.title)}: ${q.stage===1?'Ziel '+travelLabel(S.party,q.target)+' entfernt (Banner mit !)':'bestanden, zurück '+esc(VOELKER[v].zur)}</p>`).join('')}</div>
+    <div class="card"><span class="label">Völker</span>${VKEYS.some(v=>S.vseen[v])?`<div class="injs">${VKEYS.filter(v=>S.vseen[v]).map(volkBadge).join('')}</div>`:'<p class="muted">Jenseits der Kernlande leben andere Völker. Reist hinaus, um sie zu finden.</p>'}${Object.entries(S.krieg).map(([v,k])=>`<p class="num" style="color:#f0a08a">Krieg mit den ${esc(VOELKER[v].name)}: ${k.siege} Siege. Stürmt ihre ${esc(VOELKER[v].settle)}, um ihn zu beenden.</p>`).join('')}${Object.entries(S.vq).filter(([v,q])=>q.stage<3).map(([v,q])=>`<p class="num">${esc(q.title)}: ${q.stage===1?'Ziel '+travelLabel(S.party,q.target)+' entfernt (Banner mit !)':'bestanden, zurück '+esc(VOELKER[v].zur)}</p>`).join('')}</div>
     <div class="card"><div class="card-row"><span class="label">Kompanie</span><span class="num muted">${S.roster.length} Leute · ${wagesPerDay()} Gold Sold/Tag</span></div><div class="mini">${mini}</div></div>
     <div class="log">${S.log.slice(0,8).map(l=>`<span>${esc(l)}</span>`).join('')}</div>`;
   const q=$;
@@ -3366,14 +3373,16 @@ function buildChunk(cx,cy){
       g.beginPath();g.moveTo(x-s,y);g.lineTo(x-s*.05,y-s*1.5);g.lineTo(x+s,y);g.strokeStyle='rgba(20,20,18,.6)';g.lineWidth=.9;g.stroke()}
   }
   // Städte
-  for(const t of S.towns){if(t.c<c0-2||t.c>c1+2||t.r<r0-2||t.r>r1+2)continue;const[x,y]=wcenter(t.c,t.r),s=HS*.42;
+  for(const t of S.towns){if(t.c<c0-2||t.c>c1+2||t.r<r0-2||t.r>r1+2)continue;const[x,y]=wcenter(t.c,t.r),sz=tsz(t),s=HS*.42*(.78+sz*.09);
     g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x+s*.4,y+s*.9,s*2.4,s*.7,0,0,7);g.fill();
     rr(g,x,y+s*.4,s*2.2,s*1.1,'rgba(160,140,100,.5)','rgba(160,140,100,0)');
     const hut=(hx,hy,hw,hh)=>{g.fillStyle='#d7c7a0';g.fillRect(hx-hw/2,hy-hh,hw,hh);g.fillStyle='#a8976f';g.fillRect(hx+hw*.1,hy-hh,hw*.4,hh);g.strokeStyle=INK;g.lineWidth=.8;g.strokeRect(hx-hw/2,hy-hh,hw,hh);
       g.beginPath();g.moveTo(hx-hw*.62,hy-hh);g.lineTo(hx,hy-hh-hw*.62);g.lineTo(hx+hw*.62,hy-hh);g.closePath();g.fillStyle='#9a432c';g.fill();g.stroke();g.beginPath();g.moveTo(hx,hy-hh-hw*.62);g.lineTo(hx+hw*.62,hy-hh);g.lineTo(hx,hy-hh);g.closePath();g.fillStyle='#6f2e1e';g.fill();
       g.fillStyle='#2a2016';g.fillRect(hx-hw*.12,hy-hh*.45,hw*.22,hh*.45)};
     g.fillStyle='#b9b2a0';g.fillRect(x-s*.25,y-s*2.1,s*.7,s*2.3);g.strokeStyle=INK;g.lineWidth=.8;g.strokeRect(x-s*.25,y-s*2.1,s*.7,s*2.3);g.beginPath();g.moveTo(x-s*.35,y-s*2.1);g.lineTo(x+s*.1,y-s*2.8);g.lineTo(x+s*.55,y-s*2.1);g.closePath();g.fillStyle='#3e5266';g.fill();g.stroke();
-    hut(x-s*1.05,y+s*.35,s*.95,s*.75);hut(x+s*1.05,y+s*.45,s*.9,s*.7);hut(x+s*.1,y+s*.85,s*1.05,s*.75);
+    if(sz>=3)hut(x-s*1.85,y+s*.7,s*.8,s*.6);if(sz>=2)hut(x+s*1.9,y+s*.75,s*.8,s*.6);hut(x-s*1.05,y+s*.35,s*.95,s*.75);hut(x+s*1.05,y+s*.45,s*.9,s*.7);hut(x+s*.1,y+s*.85,s*1.05,s*.75);
+    if(sz>=4){g.strokeStyle=INK;g.lineWidth=s*.3;g.beginPath();g.ellipse(x,y+s*.55,s*2.55,s*1.05,0,Math.PI*.04,Math.PI*.96);g.stroke();g.strokeStyle='#9a917f';g.lineWidth=s*.2;g.stroke();for(const dx of[-2.3,2.3]){g.fillStyle='#a39a88';g.fillRect(x+dx*s-s*.25,y+s*.2,s*.5,s*.9);g.strokeStyle=INK;g.lineWidth=.8;g.strokeRect(x+dx*s-s*.25,y+s*.2,s*.5,s*.9)}}
+    if(sz>=5){g.strokeStyle=INK;g.lineWidth=1;g.beginPath();g.moveTo(x+s*.1,y-s*2.8);g.lineTo(x+s*.1,y-s*3.6);g.stroke();g.fillStyle=(house(t.faction)||{col:'#a5813e'}).col;g.beginPath();g.moveTo(x+s*.1,y-s*3.6);g.lineTo(x+s*.9,y-s*3.35);g.lineTo(x+s*.1,y-s*3.1);g.closePath();g.fill();g.stroke()}
     const fs=Math.max(11,Math.round(HS*.7));g.font=`700 ${fs}px 'Grenze Gotisch', Georgia, serif`;g.textAlign='center';g.textBaseline='middle';const tw=g.measureText(t.name).width+12,ty=y+s*1.9;
     g.fillStyle='rgba(18,20,22,.82)';g.fillRect(x-tw/2,ty-fs*.62,tw,fs*1.24);g.strokeStyle=(house(t.faction)||{col:'#a5813e'}).col;g.lineWidth=1.5;g.strokeRect(x-tw/2+.5,ty-fs*.62+.5,tw-1,fs*1.24-1);g.fillStyle='#f0e4c4';g.fillText(t.name,x,ty+1)}
   // Gefahr (leichte Rottönung), Raster, Nebel des Unerforschten
@@ -3428,7 +3437,7 @@ function drawWorld(now){
     for(let i=-1;i<=1;i++){ctx.fillRect(x+i*s*.38-s*.13,y-s*1.95,s*.26,s*.4)}
     ctx.strokeStyle=INK;ctx.beginPath();ctx.moveTo(x,y-s*1.9);ctx.lineTo(x,y-s*3.1);ctx.stroke();ctx.fillStyle='#b3301e';ctx.beginPath();ctx.moveTo(x,y-s*3.1);ctx.lineTo(x+s*1.2,y-s*2.8+Math.sin(now/250)*2);ctx.lineTo(x,y-s*2.4);ctx.fill();
     ctx.fillStyle='#e8b85a';ctx.beginPath();ctx.arc(x,y-s*.5,s*.18,0,7);ctx.fill()}
-  for(const bd of S.bands){if(!seen(bd.c,bd.r)&&!bd.crisis)continue;const[x,y]=wcenter(bd.c,bd.r);const f=FOES[bd.foes[0]];const fw0=HS*1.7,img=figBmp({side:'e',race:f.race,weapon:f.weapons[0],armor:f.armors[0]},true,fw0);if(bd.crisis){ctx.fillStyle='rgba(180,30,15,.35)';ctx.beginPath();ctx.arc(x,y,HS*.95,0,7);ctx.fill()}const fw=HS*1.7;
+  for(const bd of S.bands){if(!seen(bd.c,bd.r)&&!bd.crisis)continue;const[x,y]=wcenter(bd.c,bd.r);const f=FOES[bd.foes[0]];const fw0=HS*1.7,img=figBmp({side:'e',race:f.race,weapon:f.weapons[0],armor:f.armors[0]},true,fw0);if(bd.crisis||bd.war){ctx.fillStyle='rgba(180,30,15,.35)';ctx.beginPath();ctx.arc(x,y,HS*.95,0,7);ctx.fill()}const fw=HS*1.7;
     ctx.globalAlpha=bd.cool?.5:1;ctx.fillStyle='rgba(150,30,20,.35)';ctx.strokeStyle='#c44b31';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*.55,HS*.22,0,0,7);ctx.fill();ctx.stroke();
     if(img){ctx.save();ctx.translate(x,y+HS*.47);ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);ctx.restore()}
     ctx.fillStyle=bd.tier>=3?'#3a0d08':'#5c1f15';ctx.beginPath();ctx.arc(x+HS*.6,y-HS*.7,HS*.36,0,7);ctx.fill();ctx.strokeStyle=bd.tier>=2?'#f3d68a':'#f0c3b5';ctx.lineWidth=1;ctx.stroke();
@@ -3562,31 +3571,31 @@ const raceOfBg=bg=>(BGS[bg]&&BGS[bg].race)||'mensch';
 
 /* Die Völker und ihre Landstriche */
 const VOELKER={
-  nord:{in:'einer Klanhalle',zur:'zur Klanhalle',pnames:['Hrafnheim', 'Isvald', 'Frostholm', 'Skjaldvik', 'Ulfsgard', 'Weißfjell'],name:'Frostklans',land:'Frostmark',col:'#a9cde0',tint:'rgba(215,235,255,.29)',bias:{h:.05},settle:'Klanhalle',bg:'klankrieger',race:'nord',
+  nord:{sturm:()=>['klanjarl','klanberserker','klanberserker','klanmann','klanmann'],feind:'drache',fehde:'Eis gegen Glut: Seit Menschengedenken stoßen die Klans und die Drachenblütigen an den Feuerbergen aneinander.',in:'einer Klanhalle',zur:'zur Klanhalle',pnames:['Hrafnheim', 'Isvald', 'Frostholm', 'Skjaldvik', 'Ulfsgard', 'Weißfjell'],name:'Frostklans',land:'Frostmark',col:'#a9cde0',tint:'rgba(215,235,255,.29)',bias:{h:.05},settle:'Klanhalle',bg:'klankrieger',race:'nord',
     intro:'Rauch steigt aus einer langen Holzhalle. Bärtige Krieger mustern euch mit verschränkten Armen. Fremde, die hier Gastrecht wollen, müssen sich erst beweisen.',
     bands:[{name:'Klanplünderer',foes:()=>[...rep('klanmann',R(2,3)),...(Math.random()<.4?['klanberserker']:[])],loot:[150,260]},{name:'Berserkerhaufen',foes:()=>['klanberserker','klanberserker','klanmann'],loot:[220,340],tier:3}],
     quest:{title:'Die Blutfehde',text:'Ein abtrünniger Jarl hat die Halle verraten und plündert mit seinen Leuten das Umland. Bringt seinen Kopf, dann trinkt der Klan mit euch.',place:'Lager des Abtrünnigen',foes:()=>['klanjarl','klanberserker','klanmann','klanmann']}},
-  elf:{in:'einer Hainstatt',zur:'zur Hainstatt',pnames:['Aelwyn', 'Silberlaub', 'Mondquell', 'Lirathal', 'Taufarn'],name:'Hainvolk',land:'Silberhain',col:'#b7d9a0',tint:'rgba(190,240,200,.22)',bias:{m:.12},settle:'Hainstatt',bg:'elfenschuetze',race:'elf',
+  elf:{sturm:()=>['hainklinge','hainklinge','hainlaeufer','hainlaeufer','hainlaeufer'],feind:'ork',fehde:'Die Orks brennen den Wald nieder, um Weiden für ihre Herden zu schaffen. Das Hainvolk vergibt das nicht.',in:'einer Hainstatt',zur:'zur Hainstatt',pnames:['Aelwyn', 'Silberlaub', 'Mondquell', 'Lirathal', 'Taufarn'],name:'Hainvolk',land:'Silberhain',col:'#b7d9a0',tint:'rgba(190,240,200,.22)',bias:{m:.12},settle:'Hainstatt',bg:'elfenschuetze',race:'elf',
     intro:'Zwischen uralten Bäumen hängen Brücken aus Seil und Licht. Bogenschützen zeigen sich erst, als ihr längst umstellt seid.',
     bands:[{name:'Hainwacht',foes:()=>[...rep('hainlaeufer',R(1,2)),'hainklinge'],loot:[160,260]}],
     quest:{title:'Fäulnis im Hain',text:'Aus einem alten Grabhügel kriechen die Toten in den heiligen Hain. Das Hainvolk hasst es, Fremde um Hilfe zu bitten, aber es bittet euch.',place:'Fauler Grabhügel',foes:()=>['wiedergaenger','wiedergaenger','wiedergaenger','knochenschuetze','knochenschuetze']}},
-  zwerg:{in:'einem Sippentor',zur:'zum Sippentor',pnames:['Erzhall', 'Tiefenkluft', 'Ambossgrund', 'Grauhammer', 'Kargstein'],name:'Steinsippen',land:'Eisengrate',col:'#c9a27a',tint:'rgba(230,190,150,.22)',bias:{h:.09},settle:'Sippentor',bg:'zwergenkrieger',race:'zwerg',
+  zwerg:{sturm:()=>['sippenwaechter','sippenwaechter','sippenwaechter','sippenschuetze','sippenschuetze'],feind:'ork',fehde:'Orks und Goblins plündern seit Generationen die Stollen der Sippen. Zwischen ihnen gibt es nur Blut.',in:'einem Sippentor',zur:'zum Sippentor',pnames:['Erzhall', 'Tiefenkluft', 'Ambossgrund', 'Grauhammer', 'Kargstein'],name:'Steinsippen',land:'Eisengrate',col:'#c9a27a',tint:'rgba(230,190,150,.22)',bias:{h:.09},settle:'Sippentor',bg:'zwergenkrieger',race:'zwerg',
     intro:'Ein Tor aus behauenem Stein, so hoch wie drei Männer. Dahinter klingen Hämmer. Die Wachen lassen euch nicht hinein, reden aber mit euch.',
     bands:[{name:'Sippenstreife',foes:()=>['sippenwaechter',...rep('sippenschuetze',R(1,2))],loot:[200,320]},{name:'Goblinhaufen',foes:()=>rep('goblin',R(3,4)),loot:[80,160],always:true}],
     quest:{title:'Die Tiefe erwacht',text:'Goblins sind in die oberen Stollen eingebrochen, angeführt von einem Ork. Räumt die Stollen, und die Sippe wird euch einen Krieger leihen.',place:'Eingebrochener Stollen',foes:()=>['orkkrieger',...rep('goblin',4)]}},
-  ork:{in:'einem Kriegslager',zur:'zum Kriegslager',pnames:['Schädelgrund', 'Blutfeuer', 'Krummzahn', 'Aschenpfahl', 'Gor-Mukh'],name:'Orkhorden',land:'Aschensteppe',col:'#d08a52',tint:'rgba(255,170,90,.22)',bias:{m:-.15},settle:'Kriegslager',bg:'orksoeldner',race:'ork',
+  ork:{sturm:()=>['orkhaeuptling','orkkrieger','orkkrieger','goblin','goblin'],feind:'zwerg',fehde:'Die Sippen haben die besten Jagdgründe der Horde mit Mauern verschlossen. Dafür sollen sie bezahlen.',in:'einem Kriegslager',zur:'zum Kriegslager',pnames:['Schädelgrund', 'Blutfeuer', 'Krummzahn', 'Aschenpfahl', 'Gor-Mukh'],name:'Orkhorden',land:'Aschensteppe',col:'#d08a52',tint:'rgba(255,170,90,.22)',bias:{m:-.15},settle:'Kriegslager',bg:'orksoeldner',race:'ork',
     intro:'Pfähle mit Schädeln, Feuer, Trommeln. Ein riesiger Ork lacht, als er eure kleine Kompanie sieht. Orks achten nur eines: Stärke.',
     bands:[{name:'Orkhaufen',foes:()=>[...rep('orkkrieger',R(1,2)),...rep('orkjung',R(1,2))],loot:[180,300]},{name:'Goblinbande',foes:()=>[...rep('goblin',R(2,3)),'orkjung'],loot:[90,170],always:true}],
     quest:{title:'Recht des Stärkeren',text:'Der Häuptling fordert euch heraus: Schlagt ihn und seine Leibwache im Ring. Gewinnt ihr, folgen euch seine Krieger.',place:'Kampfring',foes:()=>['orkhaeuptling','orkkrieger','orkjung','orkjung']}},
-  echse:{in:'einem Pfahldorf',zur:'zum Pfahldorf',pnames:['Sszirath', 'Nebelheim', 'Schilfthron', 'Ixmoor', 'Kaltwasser'],name:'Schuppenvolk',land:'Nebelsümpfe',col:'#7fb7a0',tint:'rgba(120,200,170,.24)',bias:{m:.12,h:-.06},settle:'Pfahldorf',bg:'echsenkrieger',race:'echse',
+  echse:{sturm:()=>['schuppenkrieger','schuppenkrieger','schuppenkrieger','sumpfjaeger','sumpfschleicher'],feind:'pardel',fehde:'Das Pardelvolk jagt in den Sümpfen und raubt die Gelege. Das Schuppenvolk duldet keine Jäger.',in:'einem Pfahldorf',zur:'zum Pfahldorf',pnames:['Sszirath', 'Nebelheim', 'Schilfthron', 'Ixmoor', 'Kaltwasser'],name:'Schuppenvolk',land:'Nebelsümpfe',col:'#7fb7a0',tint:'rgba(120,200,170,.24)',bias:{m:.12,h:-.06},settle:'Pfahldorf',bg:'echsenkrieger',race:'echse',
     intro:'Hütten auf Pfählen über dem Moor, Nebel und Zischen. Die Schuppenleute beobachten euch reglos mit gelben Augen.',
     bands:[{name:'Schuppenjäger',foes:()=>[...rep('schuppenkrieger',R(1,2)),...rep('sumpfjaeger',R(1,2))],loot:[150,260]},{name:'Sumpfschleicher',foes:()=>rep('sumpfschleicher',R(2,3)),loot:[0,0],always:true}],
     quest:{title:'Das Gelege',text:'Sumpfschleicher fressen die Eier des Volkes. Tötet die Bestien an ihrer Tränke, und das Schuppenvolk zählt euch zu den Seinen.',place:'Tränke der Schleicher',foes:()=>rep('sumpfschleicher',4)}},
-  pardel:{in:'einem Zeltlager',zur:'zum Zeltlager',pnames:['Sonnenrast', 'Goldgras', 'Kesh-Tamar', 'Windkreis', 'Rotdorn'],name:'Pardelvolk',land:'Goldsavanne',col:'#e2c26a',tint:'rgba(255,220,120,.22)',bias:{m:-.12},settle:'Zeltlager',bg:'pardellaeufer',race:'pardel',
+  pardel:{sturm:()=>['pardelklinge','pardelklinge','pardelklinge','pardeljaeger','pardeljaeger'],feind:'echse',fehde:'Die Schuppenleute vergiften die Wasserstellen der Savanne. Für das Pardelvolk sind sie Ungeziefer.',in:'einem Zeltlager',zur:'zum Zeltlager',pnames:['Sonnenrast', 'Goldgras', 'Kesh-Tamar', 'Windkreis', 'Rotdorn'],name:'Pardelvolk',land:'Goldsavanne',col:'#e2c26a',tint:'rgba(255,220,120,.22)',bias:{m:-.12},settle:'Zeltlager',bg:'pardellaeufer',race:'pardel',
     intro:'Bunte Zelte im hohen Gras. Katzenhafte Gestalten mit gefleckter Haut kommen lautlos näher. Ihr Blick ist misstrauisch, aber nicht feindselig.',
     bands:[{name:'Pardelrudel',foes:()=>[...rep('pardelklinge',R(1,2)),...rep('pardeljaeger',R(1,2))],loot:[160,260]}],
     quest:{title:'Die Ketten',text:'Sklavenjäger aus dem Menschenland haben Kinder des Volkes verschleppt. Befreit sie, und ihre Klingen gehören euch.',place:'Lager der Sklavenjäger',foes:()=>['hauptmann',...rep('sklavenjaeger',3),'armbruster']}},
-  drache:{in:'einer Glutfeste',zur:'zur Glutfeste',pnames:['Vorrakh', 'Aschenhorst', 'Glutthron', 'Schwarzschlund'],name:'Drachenblütige',land:'Glutberge',col:'#e07a5a',tint:'rgba(255,120,80,.24)',bias:{h:.07,m:-.1},settle:'Glutfeste',bg:'drachenblut',race:'drache',
+  drache:{sturm:()=>['glutfuerst','glutwaechter','glutwaechter','glutwaechter'],feind:'nord',fehde:'Die Frostklans haben einst eine Glutfeste gestürmt. Die Drachenblütigen vergessen nie.',in:'einer Glutfeste',zur:'zur Glutfeste',pnames:['Vorrakh', 'Aschenhorst', 'Glutthron', 'Schwarzschlund'],name:'Drachenblütige',land:'Glutberge',col:'#e07a5a',tint:'rgba(255,120,80,.24)',bias:{h:.07,m:-.1},settle:'Glutfeste',bg:'drachenblut',race:'drache',
     intro:'Eine Feste aus schwarzem Stein, warm wie ein Ofen. Wer hier dienen will, muss die Glutprobe bestehen. Viele Söldner haben es versucht.',
     bands:[{name:'Glutwächter',foes:()=>rep('glutwaechter',R(2,3)),loot:[300,480],tier:2}],
     quest:{title:'Die Glutprobe',text:'Kämpft gegen die Fürstin der Feste und ihre Wächter. Niemand erwartet, dass ihr gewinnt. Wer es dennoch schafft, wird Blutsbruder.',place:'Glutring',foes:()=>['glutfuerst','glutwaechter','glutwaechter']}},
@@ -3610,8 +3619,8 @@ function volkAbs0(ac,ar){
 const volkAt=(c,r)=>volkAbs(absC(c),absR(r));
 function vPlaceName(v){const V=VOELKER[v];if(V.hostile)return 'Gruft der Verfluchten';const used=new Set((S.pois||[]).map(p=>p.name));const f=V.pnames.map(n=>V.settle+' '+n).filter(n=>!used.has(n));return f.length?pick(f):V.settle+' '+genName()}
 const volkName=v=>v==='kern'?'Kernlande':VOELKER[v].land;
-function ensureVoelker(){S.vq=S.vq||{};S.bund=S.bund||{};S.vseen=S.vseen||{}}
-function volkStatus(v){const V=VOELKER[v];if(V.hostile)return['Feindlich','#e05a3a'];if(S.bund[v])return['Verbündet','#8fc46a'];const q=S.vq[v];if(q&&q.stage===2)return['Probe bestanden','#b9d08a'];if(q)return['Probe läuft','#e0b64e'];return['Misstrauisch','#e0a040']}
+function ensureVoelker(){S.vq=S.vq||{};S.bund=S.bund||{};S.vseen=S.vseen||{};S.krieg=S.krieg||{};S.besiegt=S.besiegt||{}}
+function volkStatus(v){const V=VOELKER[v];if(V.hostile)return['Feindlich','#e05a3a'];if(S.besiegt[v])return['Besiegt','#b9a0d0'];if(S.krieg[v])return['Krieg','#ff5a3a'];if(S.bund[v])return['Verbündet','#8fc46a'];const q=S.vq[v];if(q&&q.stage===2)return['Probe bestanden','#b9d08a'];if(q)return['Probe läuft','#e0b64e'];return['Misstrauisch','#e0a040']}
 function volkBadge(v){const V=VOELKER[v],st=volkStatus(v);return `<span class="chip" style="background:transparent;border-color:${V.col};color:${V.col}" title="${esc(V.land)}">${esc(V.name)} · <span style="color:${st[1]}">${st[0]}</span></span>`}
 
 /* Beim Betreten eines neuen Landstrichs */
@@ -3637,20 +3646,24 @@ function sealBund(v,notes){
   S.bands=S.bands.filter(b=>b.volk!==v);
   if(S.roster.length<MAX_ROSTER){const m=makeMerc(V.bg,{lvl:3});m.deployed=S.roster.filter(x=>x.deployed).length<MAX_DEP;m.bio=[{d:S.day,t:`Kam als Pfand des Bündnisses mit den ${V.name} zur Kompanie.`}];S.roster.push(m);notes.push(`${m.name} (${BGS[V.bg].name}, Stufe 3) schließt sich als Pfand des Bündnisses an.`);chron(`${m.name} von den ${V.name} schließt sich an.`)}
   else{S.gold+=400;notes.push('Für einen weiteren Krieger ist kein Platz. Das Volk schenkt euch stattdessen 400 Gold.')}
-  chron(`Bündnis mit den ${V.name} geschlossen.`);
+  chron(`Bündnis mit den ${V.name} geschlossen.`);delete S.krieg[v];startWar(v,notes);
 }
 function settleRecruits(p){const V=VOELKER[p.volk];if(!p.recruits||S.day-(p.rstamp||-99)>=7){p.recruits=Array.from({length:2},()=>makeMerc(V.bg));p.rstamp=S.day}return p.recruits}
 
 /* Besuch einer Siedlung */
 async function openSettlement(p){
-  const V=VOELKER[p.volk],q=S.vq[p.volk],allied=!!S.bund[p.volk],notes=[];
+  const V=VOELKER[p.volk],q=S.vq[p.volk],allied=!!S.bund[p.volk]||!!S.besiegt[p.volk],notes=[];
   const lab={label:V.name+' · '+V.land,name:p.name};let text=esc(V.intro),opts=[];
+  if(S.krieg[p.volk]){
+    const a=allyOf(p.volk),k=S.krieg[p.volk];text=`Kriegshörner, als ihr euch nähert. Man erkennt euch als Verbündete der ${esc(a?VOELKER[a].name:'Feinde')}. Hier gibt es nur noch Stahl.<br><br><b>Krieg seit Tag ${k.since} · ${k.siege} Siege gegen ihre Kriegshaufen.</b><br><span class="muted">Ein Sturm auf die ${esc(V.settle)} ist die Entscheidungsschlacht. Gelingt er, ist der Krieg gewonnen. Jeder Sieg über ihre Kriegshaufen schwächt die Verteidiger.</span>`;
+    const o=await poiDialog(lab,text,[{t:'Die Siedlung stürmen (Entscheidungsschlacht)',battle:sturmBattle(p)},{t:'Abziehen',run:()=>{}}]);if(!o)return null;if(o.battle){const bt=o.battle;const cut=Math.min(2,Math.floor(k.siege/3));bt.foes=bt.foes.slice(0,bt.foes.length-cut);return bt}return null;
+  }
   if(allied){
-    const rec=settleRecruits(p);text+=' <br><br><b>Ihr seid hier als Verbündete willkommen.</b>';
+    const rec=settleRecruits(p);text+=S.besiegt[p.volk]?' <br><br><b>Das besiegte Volk beugt sich. Manche Krieger folgen jetzt euch.</b>':' <br><br><b>Ihr seid hier als Verbündete willkommen.</b>';
     rec.forEach((m,i)=>{const pr=Math.round(m.price*.9);opts.push({t:`Anwerben: ${m.name}, ${BGS[m.bg].name} (${pr} Gold, Sold ${m.wage})`,ok:S.gold>=pr&&S.roster.length<MAX_ROSTER,run:()=>{S.gold-=pr;rec.splice(i,1);m.deployed=S.roster.filter(x=>x.deployed).length<MAX_DEP;m.bio=[{d:S.day,t:`Schloss sich in ${p.name} der Kompanie an.`}];S.roster.push(m);notes.push(m.name+' schließt sich an.');chron(m.name+' ('+V.name+') schließt sich an.')}})});
-    opts.push({t:'Gastrecht nutzen: rasten, alle +30 Leben',run:()=>{S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+30));advanceHours(8,notes);notes.push('Alle erholen sich.')}});
+    if(S.bund[p.volk])opts.push({t:'Gastrecht nutzen: rasten, alle +30 Leben',run:()=>{S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+30));advanceHours(8,notes);notes.push('Alle erholen sich.')}});
   }else if(!q){
-    text+=`<br><br><b>Bewährungsprobe: ${esc(V.quest.title)}</b><br>${esc(V.quest.text)}<br><span class="muted">Lohn: Bündnis, ein Krieger der ${esc(V.name)} schließt sich an, danach könnt ihr hier anwerben.</span>`;
+    text+=`<br><br><b>Bewährungsprobe: ${esc(V.quest.title)}</b><br>${esc(V.quest.text)}<br><span class="muted">Lohn: Bündnis, ein Krieger der ${esc(V.name)} schließt sich an, danach könnt ihr hier anwerben.</span>${V.feind?`<br><span style="color:#f0a08a">Achtung: Ein Bündnis bedeutet Krieg mit den ${esc(VOELKER[V.feind].name)}, ihren Erzfeinden.${S.bund[V.feind]?` Euer Bündnis mit den ${esc(VOELKER[V.feind].name)} würde zerbrechen!`:''}</span>`:''}`;
     opts.push({t:'Die Probe annehmen',run:()=>{if(startVQuest(p))notes.push(`Das Ziel „${V.quest.place}“ ist auf der Karte markiert (Banner in den Farben der ${V.name}).`);else notes.push('Niemand weiß gerade, wo der Feind steckt. Versucht es später noch einmal.')}});
   }else if(q.stage===1){text+=`<br><br>Die Probe „${esc(q.title)}“ steht noch aus. Das Ziel liegt ${travelLabel(S.party,q.target)} entfernt.`}
   else if(q.stage===2){text+='<br><br>Die Kunde von eurem Sieg ist euch vorausgeeilt. Man erwartet euch.';opts.push({t:'Von der Probe berichten und das Bündnis besiegeln',run:()=>sealBund(p.volk,notes)})}
@@ -3659,7 +3672,7 @@ async function openSettlement(p){
 }
 
 /* Landstrich-Banden */
-function volkBand(v,tier){const V=VOELKER[v];const ok=V.bands.filter(b=>(b.tier||0)<=tier&&(b.always||!S.bund[v]));return ok.length?{tpl:pick(ok),volk:S.bund[v]?null:v}:null}
+function volkBand(v,tier){const V=VOELKER[v];const calm=S.bund[v]||S.besiegt[v];const ok=V.bands.filter(b=>(b.tier||0)<=tier&&(b.always||!calm));return ok.length?{tpl:pick(ok),volk:calm?null:v}:null}
 
 /* Landstrich-Zeichnung auf der Weltkarte */
 function drawSettlement(ctx,p,x,y,HS,now){
@@ -3687,13 +3700,97 @@ function drawVQuests(ctx,now,HS){
     ctx.fillStyle=INK;ctx.font=`700 ${Math.max(9,Math.round(HS*.5))}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',x+HS*.15,y-HS*.68)}
 }
 
+
+/* ================= Kriege zwischen Völkern ================= */
+const allyOf=v=>VKEYS.find(a=>S.bund[a]&&VOELKER[a].feind===v);
+function startWar(ally,notes){
+  const f=VOELKER[ally].feind;if(!f||S.besiegt[f])return;const F=VOELKER[f];
+  if(S.bund[f]){delete S.bund[f];notes.push(`Das Bündnis mit den ${F.name} zerbricht!`);chron(`Das Bündnis mit den ${F.name} zerbricht.`)}
+  if(S.vq[f]&&S.vq[f].stage<3){delete S.vq[f];notes.push(`Die Bewährungsprobe der ${F.name} ist hinfällig.`)}
+  if(!S.krieg[f])S.krieg[f]={since:S.day,siege:0};
+  S.bands.forEach(b=>{if(b.volk===null&&b.tvolk===f)b.volk=f});
+  notes.push(`KRIEG! Die ${F.name} sind die Erzfeinde der ${VOELKER[ally].name}. Ihre Kriegshaufen werden die Kompanie jagen. Jeder Sieg bringt Kopfgeld, und wer ihre ${F.settle} stürmt, beendet den Krieg.`);
+  chron(`Krieg mit den ${F.name}.`);S.news={title:'Krieg mit den '+F.name,text:VOELKER[ally].fehde+` Mit dem Bündnis habt ihr Partei ergriffen. Kriegshaufen der ${F.name} ziehen jetzt gezielt gegen eure Kompanie, auch außerhalb ihres Landes. Ihre ${F.settle} ist auf der Karte markiert.`};
+  const st=(S.pois||[]).filter(p=>p.volk===f).sort((a,b)=>hdist(a.c,a.r,S.party.c,S.party.r)-hdist(b.c,b.r,S.party.c,S.party.r))[0];if(st)reveal(st.c,st.r,2);
+  for(let i=0;i<2;i++)spawnWarBand(f);
+}
+function spawnWarBand(v){
+  const V=VOELKER[v];const p=S.party||S.home;const spot=landNear(p.c,p.r,7,13,(c,r)=>!S.towns.some(t=>hdist(t.c,t.r,c,r)<3));if(!spot)return;
+  const tier=Math.max(2,dangerAt(spot.c,spot.r));const tpl=V.bands.filter(b=>!b.always)[0];const foes=tpl.foes();foes.push(foes[0]);
+  S.bands.push({id:S.nextId++,name:'Kriegshaufen der '+V.name,c:spot.c,r:spot.r,foes,tier,loot:Math.round(R(...tpl.loot)*(1.3+tier*.4)),cool:0,crisis:false,volk:v,war:true});
+}
+function warDay(){for(const v of Object.keys(S.krieg||{})){if(S.besiegt[v]){delete S.krieg[v];continue}if(S.day%2===0&&S.bands.filter(b=>b.war&&b.volk===v).length<2)spawnWarBand(v)}}
+function warVictory(band,notes){const k=S.krieg[band.volk];if(!k)return;k.siege++;const a=allyOf(band.volk);const bounty=100+k.siege*20;S.gold+=bounty;notes.push(`Kopfgeld${a?' der '+VOELKER[a].name:''}: +${bounty} Gold (${k.siege}. Sieg im Krieg gegen die ${VOELKER[band.volk].name}).`);S.renown=(S.renown||0)+2}
+function sturmBattle(p){const V=VOELKER[p.volk],tier=Math.max(3,dangerAt(p.c,p.r));return{title:'Sturm auf '+p.name,place:V.land,reward:Math.round((700+tier*150)/5)*5,foes:V.sturm(),event:true,vwar:p.volk,tier,biome:wtile(p.c,p.r).t}}
+function defeatVolk(v,notes){
+  const V=VOELKER[v],a=allyOf(v);S.besiegt[v]=S.day;delete S.krieg[v];S.bands=S.bands.filter(b=>!(b.volk===v));S.renown=(S.renown||0)+25;
+  notes.push(`Die ${V.name} sind besiegt! Ruhm +25. Ihre Kriegshaufen ziehen sich zurück, und einige ihrer Krieger folgen jetzt dem Stärkeren.`);
+  if(a){S.gold+=500;notes.push(`Die ${VOELKER[a].name} feiern euch als Helden: +500 Gold.`)}giveLegendary(notes);chron(`Die ${V.name} sind besiegt.`);
+}
+
+
+/* ================= Städte: Größen und Gebäude ================= */
+const TSIZE=['','Weiler','Marktflecken','Stadt','Große Stadt','Hauptstadt'];
+const GEB={
+  taverne:{name:'Taverne',icon:'🍺',desc:'Hier heuert ihr Söldner an und hört Gerüchte. Größere Städte, mehr und bessere Leute.'},
+  schmied:{name:'Waffenschmied',icon:'⚒',desc:'Verkauft Waffen. Je größer die Stadt, desto bessere Ware.'},
+  plattner:{name:'Plattner',icon:'⛨',desc:'Verkauft Rüstungen. Je größer die Stadt, desto bessere Ware.'},
+  haendler:{name:'Markt',icon:'⚖',desc:'Beigaben im Angebot. Händler kaufen eure Beute 10 % teurer an.'},
+  bader:{name:'Bader',icon:'✚',desc:'Heilt alle Söldner sofort vollständig, gegen Bezahlung.'},
+  tempel:{name:'Tempel',icon:'✦',desc:'Priester behandeln Verletzungen: 10 Tage Heilung auf einen Schlag.'},
+  fechtschule:{name:'Fechtschule',icon:'⚔',desc:'Ein Fechtmeister drillt die Kompanie: Erfahrung gegen Gold, einmal pro Besuch.'},
+  wagner:{name:'Wagnerei',icon:'⚙',desc:'Nur hier lässt sich der Tross ausbauen.'},
+  gilde:{name:'Söldnergilde',icon:'✠',desc:'Ein Auftrag mehr am Anschlagbrett und 15 % mehr Lohn.'},
+  burg:{name:'Burg',icon:'♜',desc:'Sitz des Adelshauses. Mit Geschenken verbessert ihr euren Ruf.'},
+  arena:{name:'Arena',icon:'☗',desc:'Kämpft vor johlendem Publikum gegen fremde Gladiatoren um Gold und Ruhm.'},
+};
+const TB_CORE={1:['taverne'],2:['taverne','haendler'],3:['taverne','haendler','schmied','plattner'],4:['taverne','haendler','schmied','plattner','wagner','tempel'],5:Object.keys(GEB)};
+const TB_EXTRA={1:[['schmied','bader','haendler'],1],2:[['schmied','plattner','bader','tempel','wagner'],2],3:[['bader','tempel','wagner','fechtschule','gilde'],2],4:[['bader','fechtschule','gilde','burg','arena'],2],5:[[],0]};
+function rollTown(t,size){t.size=size;const ex=TB_EXTRA[size],pool=ex[0].slice(),b=[...TB_CORE[size]];for(let i=0;i<ex[1]&&pool.length;i++)b.push(pool.splice(R(0,pool.length-1),1)[0]);t.geb=Object.keys(GEB).filter(k=>b.includes(k))}
+function rollSize(){const x=Math.random();return x<.28?1:x<.58?2:x<.8?3:x<.94?4:5}
+function ensureTowns(){(S.towns||[]).forEach((t,i)=>{if(!t.size)rollTown(t,i===0?3:rollSize())})}
+const hasG=(T,k)=>!!T&&(T.geb||[]).includes(k);
+const sellRate=T=>.4+lvlU('waffenkammer')*.1+(hasG(T,'haendler')?.1:0);
+const tsz=T=>(T&&T.size)||3;
+function baderCost(){return Math.max(10,Math.round(S.roster.reduce((a,m)=>a+Math.max(0,eff(m).hpMax-m.hp),0)*.6))}
+function tempelCost(){return S.roster.filter(m=>(m.injuries||[]).some(i=>!i.perm)).length*60}
+function drillCost(){return S.roster.filter(m=>m.deployed).length*40}
+function arenaFoes(T){const tier=dangerAt(T.c,T.r)+(tsz(T)>=5?1:0);const ex=[['klanberserker','pardelklinge','orkjung','goblin','hainklinge','schuppenkrieger'],['orkkrieger','klanberserker','sippenwaechter','pardelklinge','glutwaechter']][tier>=3?1:0];
+  const hum=tier>=3?['schwarzer','raubritter','armbruster']:['deserteur','deserteur','dieb','wilderer'];const n=Math.min(5,3+Math.floor(tier/2));return Array.from({length:n},(_,i)=>i<2?pick(ex):pick(hum))}
+function stadtPane(T){
+  const sz=tsz(T);const card=(k,body)=>`<div class="card"><div class="card-row"><h3>${GEB[k].icon} ${GEB[k].name}</h3></div><p class="muted" style="font-size:.88rem">${GEB[k].desc}</p>${body||''}</div>`;
+  const hurt=S.roster.some(m=>m.hp<eff(m).hpMax),inj=tempelCost(),dc=drillCost();
+  const svc={
+    taverne:`<button data-act="tab" data-tab="werber">Zur Taverne</button> <button data-act="rumor" ${S.gold<20?'disabled':''}>Gerüchte hören (20 Gold)</button>`,
+    schmied:`<button data-act="tab" data-tab="zeughaus">Waren ansehen</button>`,plattner:`<button data-act="tab" data-tab="zeughaus">Waren ansehen</button>`,haendler:`<button data-act="tab" data-tab="zeughaus">Zum Markt</button>`,
+    bader:hurt?`<button data-act="bader" ${S.gold<baderCost()?'disabled':''}>Alle heilen (${baderCost()} Gold)</button>`:'<span class="muted">Alle sind bei voller Gesundheit.</span>',
+    tempel:inj?`<button data-act="tempel" ${S.gold<inj?'disabled':''}>Verletzungen behandeln (${inj} Gold)</button>`:'<span class="muted">Niemand hat heilbare Verletzungen.</span>',
+    fechtschule:T.drill===S.day?'<span class="muted">Heute wurde schon gedrillt.</span>':`<button data-act="drill" ${S.gold<dc||!dc?'disabled':''}>Drill: alle im Einsatz +${40+sz*10} Erfahrung (${dc} Gold)</button>`,
+    wagner:`<button data-act="tab" data-tab="lager">Tross ausbauen</button>`,gilde:`<button data-act="tab" data-tab="auftraege">Zum Anschlagbrett</button>`,
+    burg:T.gift===S.day?'<span class="muted">Das Haus hat euer Geschenk heute schon angenommen.</span>':`<button data-act="gift" ${S.gold<200?'disabled':''}>Geschenk an ${esc(house(T.faction).name)} (200 Gold): Ruf +8</button>`,
+    arena:(T.arena||-9)+3>S.day?`<span class="muted">Der nächste Kampftag ist an Tag ${T.arena+3}.</span>`:`<button class="primary" data-act="arena" ${S.roster.some(m=>m.deployed)?'':'disabled'}>In die Arena (Kampf um ${250+dangerAt(T.c,T.r)*150} Gold und Ruhm)</button>`};
+  const missing=Object.keys(GEB).filter(k=>!hasG(T,k));
+  return `<section class="sec"><div class="sec-head"><h2>${esc(TSIZE[sz])} ${esc(T.name)}</h2><span class="muted">Größe ${sz} von 5 · ${(T.geb||[]).length} Gebäude</span></div>
+    <div class="grid-cards">${(T.geb||[]).map(k=>card(k,svc[k])).join('')}</div>
+    ${missing.length?`<p class="hint">Gibt es hier nicht: ${missing.map(k=>GEB[k].name).join(', ')}. Größere Städte haben mehr Gebäude.</p>`:''}</section>`;
+}
+function townAct(act,T){
+  if(!T)return false;
+  if(act==='rumor'){if(S.gold<20)return true;S.gold-=20;reveal(T.c,T.r,14+tsz(T)*2);const near=(S.pois||[]).filter(p=>p.volk&&!wtile(p.c,p.r).v).sort((a,b)=>hdist(a.c,a.r,T.c,T.r)-hdist(b.c,b.r,T.c,T.r))[0];if(near)reveal(near.c,near.r,2);chron(`In der Taverne von ${T.name} Gerüchte gehört.`);return true}
+  if(act==='bader'){const c=baderCost();if(S.gold<c)return true;S.gold-=c;S.roster.forEach(m=>m.hp=eff(m).hpMax);chron(`Der Bader von ${T.name} flickt alle zusammen.`);return true}
+  if(act==='tempel'){const c=tempelCost();if(!c||S.gold<c)return true;S.gold-=c;S.roster.forEach(m=>(m.injuries||[]).forEach(i=>{if(!i.perm)i.days-=10}));healInjuries(0);chron(`Die Priester von ${T.name} behandeln die Verwundeten.`);return true}
+  if(act==='drill'){const c=drillCost();if(!c||S.gold<c||T.drill===S.day)return true;S.gold-=c;T.drill=S.day;const ups=[];S.roster.filter(m=>m.deployed).forEach(m=>gainXp(m,40+tsz(T)*10,ups));chron(`Drill in der Fechtschule von ${T.name}.`);ups.forEach(u=>chron(u));return true}
+  if(act==='gift'){if(S.gold<200||T.gift===S.day)return true;S.gold-=200;T.gift=S.day;changeRep(T.faction,8);chron(`Geschenk an ${house(T.faction).name}.`);return true}
+  return false;
+}
+
 /* ================= Start ================= */
 initTree();
 S=load();if(!S)newGame();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{W.cc.clear();if(B)B.bg=null});
 /* Alte Spielstände auf die wachsende Welt umstellen */
 if(S.ox==null){S.ox=0;S.oy=0;S.world.forEach(row=>row.forEach(t=>{t.v=1;delete t.s}));S.home=S.home||{c:S.towns[0].c,r:S.towns[0].r};S.pois=S.pois||[];syncDims();landRecalc();populate(0,0,WC-1,WR-1,true);delete S.land;save()}
-ensureVoelker();syncDims();landRecalc();checkExpand();
+ensureVoelker();ensureTowns();syncDims();landRecalc();checkExpand();
 function askNewGame(){
   showOverlay(`<span class="label">Neues Spiel</span><h2>Alles neu beginnen?</h2><p>Der aktuelle Spielstand wird gelöscht: Kompanie, Gold, Ruf, Krisen und Chronik. Es wird eine neue Welt erzeugt. Das lässt sich nicht rückgängig machen.</p><div class="dlg-row"><button class="danger" id="ng-yes">Ja, neue Welt erzeugen</button><button id="ng-no">Abbrechen</button></div>`);
   $('ng-no').onclick=closeOverlay;$('ng-no').focus();
@@ -3724,5 +3821,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011649').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011658').catch(()=>{}));</script>
 </body></html>
