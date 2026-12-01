@@ -730,7 +730,12 @@ const CONTRACTS=[
   {title:'Strauchdiebe vertreiben',text:'Eine Bande überfällt Händler auf der Straße nach {ort}.',diff:1,foes:()=>[...rep('dieb',R(2,3)),...(Math.random()<.3?['wilderer']:[])],reward:[260,340],days:[1,2],extra:'dieb'},
   {title:'Wolfsplage',text:'Im Forst bei {ort} reißt ein Rudel das Vieh.',diff:1,foes:()=>rep('wolf',R(2,3)),reward:[280,360],days:[1,2],extra:'wolf'},
   {title:'Wildererbande stellen',text:'Der {herr} will die Wilderer in seinen Wäldern tot oder verjagt sehen.',diff:2,foes:()=>[...rep('dieb',R(1,2)),...rep('wilderer',R(1,2))],reward:[420,520],days:[2,3],extra:'dieb'},
-  {title:'Deserteure jagen',text:'Fahnenflüchtige plündern Gehöfte um {ort}. Ihr Anführer war einmal Hauptmann.',diff:3,foes:()=>[...rep('deserteur',R(2,3)),'hauptmann'],reward:[780,960],days:[2,4],extra:'deserteur'},
+  {title:'Deserteure jagen',text:'Fahnenflüchtige plündern Gehöfte um {ort}. Ihr Anführer war einmal Hauptmann.',diff:3,foes:()=>[...rep('deserteur',R(2,3)),'hauptmann'],reward:[780,960],days:[2,4],extra:'deserteur',minDay:6},
+  {title:'Das Rudel des Altwolfs',text:'Ein riesiger Altwolf führt ein Rudel, das bei {ort} schon Hirten gerissen hat.',diff:4,foes:()=>['rudelfuehrer',...rep('wolf',R(3,4))],reward:[1200,1500],days:[2,3],extra:'wolf',minDay:20},
+  {title:'Raubritter brechen',text:'Ein Raubritter hat sich bei {ort} in einem Burgstall verschanzt und erhebt Wegzoll mit dem Schwert.',diff:4,foes:()=>['raubritter','deserteur','deserteur','armbruster'],reward:[1300,1600],days:[2,4],extra:'deserteur',minDay:20},
+  {title:'Grabschänder',text:'Auf dem Friedhof von {ort} stehen die Toten wieder auf. Der {herr} zahlt, wenn sie wieder liegen bleiben.',diff:4,foes:()=>[...rep('wiedergaenger',3),...rep('knochenschuetze',R(1,2))],reward:[1300,1600],days:[2,4],extra:'wiedergaenger',minDay:25},
+  {title:'Söldnerhaufen zerschlagen',text:'Eine Söldnertruppe ohne Herrn presst die Dörfer um {ort} aus. Sie sind gut ausgerüstet und wissen, was sie tun.',diff:4,foes:()=>['schwarzer','schwarzer','soldat','armbruster'],reward:[1400,1700],days:[2,4],extra:'soldat',minDay:25},
+  {title:'Der Schwarze Bund',text:'Ein Raubritter und eine Rotte schwarzer Söldner haben sich zusammengetan. Der {herr} zahlt jeden Preis, um sie loszuwerden.',diff:5,foes:()=>['raubritter','schwarzer','schwarzer','armbruster','deserteur'],reward:[2200,2700],days:[3,4],extra:'schwarzer',minDay:45},
 ];
 const PLACES=['Brackenfurt','Ostermoor','Hollerbach','Kaltenweiler','Riedhausen','Grauweide','Eschenrode','Dornfeld','Wendelstein','Sumpfbrück'];
 const LORDS=['Vogt von Riedhausen','Schultheiß von Dornfeld','Abt von Eschenrode','Freiherr von Grauweide'];
@@ -1127,7 +1132,7 @@ function refreshTown(t){
   const used=new Set();t.contracts=[];t.stamp=S.day;
   const wantC=1+Math.ceil(tsz(t)/2)+(hasG(t,'gilde')?1:0);let guard=0;
   while(t.contracts.length<wantC&&guard++<40){
-    const i=R(0,CONTRACTS.length-1);if(used.has(i)&&used.size<CONTRACTS.length)continue;used.add(i);
+    const elig=CONTRACTS.map((c,k)=>k).filter(k=>(CONTRACTS[k].minDay||0)<=S.day);const i=pick(elig);if(used.has(i)&&used.size<elig.length)continue;used.add(i);
     const c=CONTRACTS[i];const target=pickTarget(t);if(!target)break;
     t.contracts.push({tpl:i,title:c.title,place:t.name,text:c.text.replace('{ort}',t.name).replace('{herr}',pick(LORDS)),diff:c.diff,
       reward:Math.round(R(...c.reward)*(hasG(t,'gilde')?1.15:1)*(1+S.day*0.01)*(1+dangerAt(target.c,target.r)*.35)/5)*5,target,tier:dangerAt(target.c,target.r),biome:S.world[target.r][target.c].t});
@@ -2052,7 +2057,7 @@ function renderCamp(){
   const roster=barracksHTML(dep);
   const T=townHere();
   const contracts=(T?T.contracts:[]).map((c,i)=>`<div class="card">
-      <div class="card-row"><h3>${esc(c.title)}</h3><span class="skulls" title="Gefahr ${c.diff} von 3">${'✠'.repeat(c.diff)}<span class="muted">${'✠'.repeat(3-c.diff)}</span></span></div>
+      <div class="card-row"><h3>${esc(c.title)}</h3><span class="skulls" title="Gefahr ${c.diff} von 5">${'✠'.repeat(c.diff)}<span class="muted">${'✠'.repeat(Math.max(0,5-c.diff))}</span></span></div>
       <p class="muted">${esc(c.text)}</p>
       <div class="card-row"><span class="num">${Math.round(c.reward*rewMult(T.faction))} Gold · Ziel ${travelLabel(S.party,c.target)} entfernt</span>
       <button class="primary" data-act="contract" data-i="${i}" ${S.active||(S.rep[T.faction]||0)<=-40?'disabled':''}>Annehmen</button></div></div>`).join('')+(S.active?`<p class="hint">Du hast bereits einen Auftrag: ${esc(S.active.title)}. Erledige ihn zuerst.</p>`:'')||'<p class="muted">Keine Aufträge mehr. Schau in ein paar Tagen wieder vorbei.</p>';
@@ -2337,7 +2342,7 @@ function applyDamage(t,D,w){
   else if(t.armor>=need){arm=need;hp=D*w.pen}
   else{const f=t.armor/need;arm=t.armor;hp=D*w.pen*f+D*(1-f)}
   arm=Math.round(arm);hp=Math.max(1,Math.round(hp*bw));
-  if(t.hp-hp<=0&&t.hp>1&&!t.unb&&has(t,'unbeugsam')){hp=t.hp-1;t.unb=1;setTimeout(()=>B&&float(t,'Unbeugsam!','#ffd27a',.9,1),D(300))}
+  if(t.hp-hp<=0&&t.hp>1&&!t.unb&&has(t,'unbeugsam')){hp=t.hp-1;t.unb=1;setTimeout(()=>B&&float(t,'Unbeugsam!','#ffd27a',.9,1),300)}
   t.armor=Math.max(0,t.armor-arm);t.hp-=hp;return{arm,hp};
 }
 function float(u,text,color,size,pop){const[x,y]=center(u.c,u.r);B.floats.push({x,y:y-HS*.4,text,color,t0:performance.now(),size:size||1,pop:pop||0})}
@@ -3612,7 +3617,7 @@ const VOELKER={
   nord:{sturm:()=>['klanjarl','klanberserker','klanberserker','klanmann','klanmann'],feind:'drache',fehde:'Eis gegen Glut: Seit Menschengedenken stoßen die Klans und die Drachenblütigen an den Feuerbergen aneinander.',in:'einer Klanhalle',zur:'zur Klanhalle',pnames:['Hrafnheim', 'Isvald', 'Frostholm', 'Skjaldvik', 'Ulfsgard', 'Weißfjell'],name:'Frostklans',land:'Frostmark',col:'#a9cde0',tint:'rgba(215,235,255,.29)',bias:{h:.05},settle:'Klanhalle',bg:'klankrieger',race:'nord',
     intro:'Rauch steigt aus einer langen Holzhalle. Bärtige Krieger mustern euch mit verschränkten Armen. Fremde, die hier Gastrecht wollen, müssen sich erst beweisen.',
     bands:[{name:'Klanplünderer',foes:()=>[...rep('klanmann',R(2,3)),...(Math.random()<.4?['klanberserker']:[])],loot:[150,260]},{name:'Berserkerhaufen',foes:()=>['klanberserker','klanberserker','klanmann'],loot:[220,340],tier:3}],
-    quest:{title:'Die Blutfehde',text:'Ein abtrünniger Jarl hat die Halle verraten und plündert mit seinen Leuten das Umland. Bringt seinen Kopf, dann trinkt der Klan mit euch.',place:'Lager des Abtrünnigen',foes:()=>['klanjarl','klanberserker','klanmann','klanmann']}},
+    quest:{title:'Die Blutfehde',text:'Ein abtrünniger Jarl hat die Halle verraten und plündert mit seinen Leuten das Umland. Bringt seinen Kopf, dann trinkt der Klan mit euch.',place:'Lager des Abtrünnigen',foes:()=>['klanjarl','klanmann','klanmann','klanmann']}},
   elf:{sturm:()=>['hainklinge','hainklinge','hainlaeufer','hainlaeufer','hainlaeufer'],feind:'ork',fehde:'Die Orks brennen den Wald nieder, um Weiden für ihre Herden zu schaffen. Das Hainvolk vergibt das nicht.',in:'einer Hainstatt',zur:'zur Hainstatt',pnames:['Aelwyn', 'Silberlaub', 'Mondquell', 'Lirathal', 'Taufarn'],name:'Hainvolk',land:'Silberhain',col:'#b7d9a0',tint:'rgba(190,240,200,.22)',bias:{m:.12},settle:'Hainstatt',bg:'elfenschuetze',race:'elf',
     intro:'Zwischen uralten Bäumen hängen Brücken aus Seil und Licht. Bogenschützen zeigen sich erst, als ihr längst umstellt seid.',
     bands:[{name:'Hainwacht',foes:()=>[...rep('hainlaeufer',R(1,2)),'hainklinge'],loot:[160,260]}],
@@ -4026,7 +4031,7 @@ function openClash(x){return new Promise(res=>{const pp=k=>k==='T'?x.A:k==='B'?x
    <div class="list saga-opts">
    ${opt('cl-a','Für '+A.short+' kämpfen',ja||(`Ihre Krieger kämpfen an eurer Seite. +${base} Gold. ${gain(x.a)}.`+clashJoinWarn(x.a,x.b)),ja)}
    ${opt('cl-b','Für '+Bp.short+' kämpfen',jb||(`Ihre Krieger kämpfen an eurer Seite. +${base} Gold. ${gain(x.b)}.`+clashJoinWarn(x.b,x.a)),jb)}
-   ${opt('cl-x','Beide angreifen','Drei Parteien auf einem Feld. Beide Seiten kämpfen auch gegeneinander. +'+Math.round(base*1.8/5)*5+' Gold, Ruhm +8, mehr Beute.')}
+   ${opt('cl-x','Beide angreifen','Sehr gefährlich: Drei Parteien auf einem Feld, beide Seiten kämpfen auch gegeneinander. +'+Math.round(base*1.8/5)*5+' Gold, Ruhm +8, mehr Beute.')}
    ${opt('cl-n','Abwarten und weiterziehen','Das Gefecht bleibt noch ein paar Tage auf der Karte.')}</div></div>`);
   const mk=(mode)=>{closeOverlay();const biome=wtile(x.c,x.r).t;
     if(mode==='x')return res({title:'Gefecht: '+A.short+' gegen '+Bp.short,place:'',reward:Math.round(base*1.8/5)*5,foes:pf(x.a),foesF:pf(x.b),event:true,tier,biome,clash:x.id,clashMode:'x'});
@@ -4171,5 +4176,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011808').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011841').catch(()=>{}));</script>
 </body></html>
