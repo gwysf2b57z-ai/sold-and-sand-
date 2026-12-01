@@ -1019,7 +1019,7 @@ async function quakeAct(u,ab){B.busy=true;float(u,ab.name,'#d4a650',1,1);B.shake
   for(const f of foesOf(u).filter(f=>udist(f,u)===1)){if(!B||B.over)break;await doAttack(u,f,{name:ab.name,ap:0,mult:ab.quake.mult*(ab.pow||1),push:1,daze:ab.quake.daze})}
   if(!B)return;B.busy=false;B.mode='attack';if(checkEnd())return;B.reach=reach(u);renderPanel()}
 async function useOnAlly(u,t,k){
-  const ab=abFor(u,k);if(t.side!==u.side||udist(u,t)>(ab.range||1)||abDisabled(u,k,ab))return false;
+  const ab=abFor(u,k);if(team(t)!==team(u)||udist(u,t)>(ab.range||1)||abDisabled(u,k,ab))return false;
   B.busy=true;u.ap-=ab.ap;
   if(k==='heal'||ab.heal){u.healed=k==='heal'?true:u.healed;const amt=Math.min(t.hpMax-t.hp,ab.amount+(pr(u,'retter')?5:0));t.hp+=amt;jobBump(u,amt,'healed');float(t,'+'+amt,'#a9d47c');addLog(`${u.name} versorgt ${t.name} (${ab.name}): +${amt} Leben.`,'sys')}
   else jobBump(u,1,'ab:'+k);
@@ -1056,7 +1056,7 @@ function statusTurnStart(u){
   u.rallyNow=u.rally||0;u.rally=0;u.frenzy=false;u.spear=false;u.ripost=false;u.taunt=false;u.exposed=0;u.rootedNow=!!u.rooted;u.rooted=false;u.shakeNow=u.shake||0;u.shake=0;
   if(u.apb){u.ap+=u.apb;u.apb=0}
   if(u.regen&&u.hp<u.hpMax){const h=Math.min(u.regen,u.hpMax-u.hp);u.hp+=h;float(u,'+'+h,'#9cc46a',.8)}
-  if(has(u,'erstehilfe'))for(const x of B.units)if(!x.dead&&x!==u&&x.side===u.side&&udist(x,u)===1&&x.hp<x.hpMax){const h=Math.min(4,x.hpMax-x.hp);x.hp+=h;float(x,'+'+h,'#9cc46a',.8)}
+  if(has(u,'erstehilfe'))for(const x of B.units)if(!x.dead&&x!==u&&team(x)===team(u)&&udist(x,u)===1&&x.hp<x.hpMax){const h=Math.min(4,x.hpMax-x.hp);x.hp+=h;float(x,'+'+h,'#9cc46a',.8)}
   if(has(u,'berserker')&&u.hp<u.hpMax*.25){u.ap+=1;float(u,'+1 AP Berserker','#e3b866',.8)}
   tTurn(u);
   if(u.daze){u.ap=Math.max(0,u.ap-u.daze);float(u,'−'+u.daze+' AP','#c9c3b4',.8);u.daze=0}
@@ -1240,15 +1240,15 @@ function tatenCheck(u,win,notes){const m=u.ref;if(!m)return;m.deeds=m.deeds||{};
     if(ok){m.deeds[t.id]=S.day;m.tp=(m.tp||0)+1;bioAdd(m,'Tat: '+t.name+' ('+t.desc+').');notes.push(`${m.name} vollbringt eine Tat: ${t.name} (${t.desc}). +1 Talentpunkt.`)}}}
 function tatenHTML(m){const d=m.deeds||{},nx=FIGHT_TP.find(n=>(m.fights||0)<n);return `<p class="hint">Talentpunkte gibt es nur im Kampf: <b>${tpEarned(m)} von ${TP_MAX}</b> verdient. ${m.fights||0} Kämpfe bestanden (mit eigenem Angriff)${nx?`, nächster Punkt bei ${nx}`:''}. Dazu je 1 Punkt pro Tat.</p><div class="taten">${TATEN.map(t=>`<div class="tat ${d[t.id]?'done':''}"><b>${d[t.id]?'✓':'○'} ${t.name}</b><small>${t.desc}${d[t.id]?' · Tag '+d[t.id]:''}</small></div>`).join('')}</div>`}
 const duelOf=u=>foesOf(u).filter(f=>udist(f,u)===1).length===1;
-const allyNear=(u,id,d)=>!!B&&B.units.some(x=>!x.dead&&x!==u&&x.side===u.side&&has(x,id)&&udist(x,u)<=d);
+const allyNear=(u,id,d)=>!!B&&B.units.some(x=>!x.dead&&x!==u&&team(x)===team(u)&&has(x,id)&&udist(x,u)<=d);
 function talHit(a,t,w){const o=[],mel=!w.ranged;
   if(mel&&w.range>1&&has(a,'lanzenmeister'))o.push(['Lanzenmeister',10]);
-  if(mel&&has(a,'schwachstelle')&&B.units.some(x=>!x.dead&&x!==a&&x.side===a.side&&udist(x,t)===1))o.push(['Schwachstelle',10]);
+  if(mel&&has(a,'schwachstelle')&&B.units.some(x=>!x.dead&&x!==a&&team(x)===team(a)&&udist(x,t)===1))o.push(['Schwachstelle',10]);
   if(a.gw)o.push(['Gegenwehr',a.gw]);if(a.zorn)o.push(['Zorn',a.zorn]);
   if(allyNear(a,'beistand',1))o.push(['Beistand',5]);
   if(has(a,'feldherr')||allyNear(a,'feldherr',2))o.push(['Feldherr',5]);
   if(mel&&has(a,'fussarbeit')&&duelOf(a))o.push(['Fußarbeit',5]);
-  if(mel&&has(t,'schulterschluss')){const n=Math.min(3,B.units.filter(x=>!x.dead&&x!==t&&x.side===t.side&&udist(x,t)===1).length);if(n)o.push(['Schulterschluss (Ziel)',-5*n])}
+  if(mel&&has(t,'schulterschluss')){const n=Math.min(3,B.units.filter(x=>!x.dead&&x!==t&&team(x)===team(t)&&udist(x,t)===1).length);if(n)o.push(['Schulterschluss (Ziel)',-5*n])}
   if(has(t,'feldherr')||allyNear(t,'feldherr',2))o.push(['Feldherr (Ziel)',-5]);
   if(mel&&has(t,'klingentanz')&&duelOf(t))o.push(['Klingentanz (Ziel)',-10]);
   o.push(...tHit(a,t,w));return o}
@@ -1269,12 +1269,12 @@ const TCOND={
   forest:['steht im Wald',me=>tileAt(me.c,me.r).t==='wald'],
   swamp:['steht im Morast',me=>tileAt(me.c,me.r).t==='sumpf'],
   foeForest:['der Gegner steht im Wald',(me,fo)=>tileAt(fo.c,fo.r).t==='wald'],
-  flank:['der Gegner ist flankiert',(me,fo)=>B.units.some(x=>!x.dead&&x!==me&&x.side===me.side&&udist(x,fo)===1)],
+  flank:['der Gegner ist flankiert',(me,fo)=>B.units.some(x=>!x.dead&&x!==me&&team(x)===team(me)&&udist(x,fo)===1)],
   flanked:['mindestens 2 Feinde stehen neben ihm',me=>foesOf(me).filter(f=>udist(f,me)===1).length>=2],
   surrounded:['3 oder mehr Feinde stehen neben ihm',me=>foesOf(me).filter(f=>udist(f,me)===1).length>=3],
   duel:['im Zweikampf',me=>duelOf(me)],
-  alone:['kein Verbündeter steht in 2 Feldern Nähe',me=>!B.units.some(x=>!x.dead&&x!==me&&x.side===me.side&&udist(x,me)<=2)],
-  pack:['mindestens 2 Verbündete stehen neben ihm',me=>B.units.filter(x=>!x.dead&&x!==me&&x.side===me.side&&udist(x,me)===1).length>=2],
+  alone:['kein Verbündeter steht in 2 Feldern Nähe',me=>!B.units.some(x=>!x.dead&&x!==me&&team(x)===team(me)&&udist(x,me)<=2)],
+  pack:['mindestens 2 Verbündete stehen neben ihm',me=>B.units.filter(x=>!x.dead&&x!==me&&team(x)===team(me)&&udist(x,me)===1).length>=2],
   r1:['in der ersten Runde',()=>B.round===1],
   late:['ab Runde 4',()=>B.round>=4],
   still:['hat sich in diesem Zug nicht bewegt',me=>!me.moved],
@@ -1729,8 +1729,8 @@ const friendsOf=m=>Object.entries(m.rel||{}).filter(([id,v])=>v>=40).map(([id])=
 const rivalsOf=m=>Object.entries(m.rel||{}).filter(([id,v])=>v<=-30).map(([id])=>+id);
 function onFall(t,a){
   for(const x of B.units){if(x.dead||x===t)continue;
-    if(x.side===t.side&&udist(x,t)<=3){let d=t.downed?-10:-15;if(x.ref&&t.ref&&friendsOf(x.ref).includes(t.ref.id)){d-=20}if(x.ref&&allTraits(x.ref).includes('blutdurstig'))d+=5;changeMorale(x,d,t.name+' fällt')}
-    if(x.side!==t.side&&udist(x,t)<=4){let d=8;if(x.ref&&allTraits(x.ref).includes('blutdurstig'))d+=6;changeMorale(x,d)}}
+    if(team(x)===team(t)&&udist(x,t)<=3){let d=t.downed?-10:-15;if(x.ref&&t.ref&&friendsOf(x.ref).includes(t.ref.id)){d-=20}if(x.ref&&allTraits(x.ref).includes('blutdurstig'))d+=5;changeMorale(x,d,t.name+' fällt')}
+    if(team(x)!==team(t)&&udist(x,t)<=4){let d=8;if(x.ref&&allTraits(x.ref).includes('blutdurstig'))d+=6;changeMorale(x,d)}}
 }
 function moraleTurnStart(u){
   const adj=foesOf(u).filter(f=>udist(f,u)===1).length;
@@ -1741,13 +1741,13 @@ function moraleTurnStart(u){
 async function fleeTurn(u){
   B.busy=true;renderPanel();await sleep(D(350));if(!B)return;
   const rm=reach(u),foes=foesOf(u);let best=null,bs=-1e9;
-  for(const[k,v]of rm){const[c,r]=unkey(k);const md=Math.min(...foes.map(f=>hdist(f.c,f.r,c,r)));const edge=u.side==='e'?c:(COLS-1-c);const s=md*3+edge*(u.side==='e'?1:0)-v.cost*.1+(u.side==='e'?c*1.5:-c*1.5);if(s>bs){bs=s;best=k}}
+  for(const[k,v]of rm){const[c,r]=unkey(k);const md=Math.min(...foes.map(f=>hdist(f.c,f.r,c,r)));const edge=team(u)!=='p'?c:(COLS-1-c);const s=md*3+edge*(team(u)!=='p'?1:0)-v.cost*.1+(team(u)!=='p'?c*1.5:-c*1.5);if(s>bs){bs=s;best=k}}
   if(best&&rm.get(best).prev){
     const eng=foes.filter(f=>!f.dead&&udist(f,u)===1&&!WEAPONS[f.weapon].ranged);
     for(const f of eng){if(u.dead||!B||B.over)break;addLog(`${f.name} schlägt dem fliehenden ${u.name} nach.`,'hit');float(f,'Nachsetzen!','#e3b866',.8,1);const ap=f.ap;f.fleeAtk=1;await doAttack(f,u,null);f.fleeAtk=0;f.ap=ap;if(!B)return}
     if(!B||B.over)return;if(u.dead){B.busy=false;if(checkEnd())return;endTurn();return}
     await moveAlong(u,pathTo(rm,best),rm.get(best).cost)}
-  if(u.side==='e'&&(u.c===COLS-1||u.c===0)&&!foesOf(u).some(f=>udist(f,u)===1)){u.dead=true;u.fled=true;addLog(u.name+' flieht vom Schlachtfeld.','kill')}
+  if(team(u)!=='p'&&(u.c===COLS-1||u.c===0)&&!foesOf(u).some(f=>udist(f,u)===1)){u.dead=true;u.fled=true;addLog(u.name+' flieht vom Schlachtfeld.','kill')}
   else addLog(u.name+' weicht in Panik zurück.','sys');
   B.busy=false;await sleep(D(200));if(B&&!B.over){if(checkEnd())return;endTurn()}
 }
@@ -2175,7 +2175,8 @@ function genMap(biome){
 const tileAt=(c,r)=>B.tiles[r]&&B.tiles[r][c];
 const unitAt=(c,r)=>B.units.find(u=>!u.dead&&u.c===c&&u.r===r);
 const alive=s=>B.units.filter(u=>!u.dead&&u.side===s);
-const foesOf=u=>alive(u.side==='p'?'e':'p');
+const team=x=>x.side==='a'?'p':x.side;
+const foesOf=u=>B.units.filter(x=>!x.dead&&team(x)!==team(u));
 const inZOC=(u,c,r)=>foesOf(u).some(f=>hdist(f.c,f.r,c,r)===1);
 
 function unitFromMerc(m){const e=eff(m);return applyRace({morale:baseMorale(m),ref:m,tal:new Set(m.talents),side:'p',name:m.name,short:crest(m.name),hp:m.hp,hpMax:e.hpMax,armor:e.armor,armorMax:e.armor,ms:e.ms,rs:e.rs,md:e.md,rd:e.rd,init:e.init,weapon:m.weapon,armorKey:m.armor,apMax:e.ap,ap:e.ap,job:m.job,lvl:m.lvl,guard:0,healed:false},raceOfBg(m.bg))}
@@ -2197,6 +2198,8 @@ function startBattle(contract){
     let i=0;for(const u of list){while(i<slots.length&&(tileAt(...slots[i]).t==='fels'||unitAt(...slots[i])))i++;[u.c,u.r]=slots[i++];B.units.push(u)}};
   for(const c of [0,1,COLS-2,COLS-1])for(let r=0;r<ROWS;r++){B.tiles[r][c].t=Math.random()<.15?'wald':'gras';B.tiles[r][c].h=0}
   place(players,[1,0]);place(foes.map(unitFromFoe),[COLS-2,COLS-1]);
+  if(contract.foesF)place(contract.foesF.map(k=>{const u=unitFromFoe(k);u.side='f';return u}),[COLS-4,COLS-3]);
+  if(contract.allies)place(contract.allies.map(k=>{const u=unitFromFoe(k);u.side='a';u.name='Verbündet: '+u.name;return u}),[COLS-4,COLS-3]);
   showView('battle');
   $('b-title').textContent=contract.title+(contract.place?' bei '+contract.place:'');
   {const bi=BIOMES[B.biome];$('b-biome').innerHTML=`<span class="biome-ico">${bi.icon}</span><strong>${bi.name}</strong><span class="muted">${bi.hint}</span>`;
@@ -2246,7 +2249,7 @@ function beginTurn(u){
   moraleTurnStart(u);B.reach=reach(u);
   renderPanel();
   if(u.morale<25){if(u.side==='p')bsOf(u).fled=1;fleeTurn(u);return}
-  if(u.side==='e')runAI(u);
+  if(u.side!=='p')runAI(u);
 }
 function advance(){
   if(checkEnd())return;
@@ -2300,7 +2303,7 @@ function hitChance(a,t,abil){
   }else{
     v=a.ms;mods.push(['Nahkampf',a.ms]);
     const def=t.md+(tw.mdef||0)+t.guard;mods.push(['Nahkampfabwehr Ziel',-def]);v-=def;
-    const flPer=pr(a,'rudel')?5:0;const fl=(isJob(t,'schildtraeger')||has(t,'unerschuetterlich'))?0:B.units.filter(x=>!x.dead&&x!==a&&x.side===a.side&&udist(x,t)===1).length;if(isJob(t,'schildtraeger')&&B.units.some(x=>!x.dead&&x!==a&&x.side===a.side&&udist(x,t)===1))mods.push(['Standfest (keine Flanke)',0]);if(fl){const per=(has(a,'gemeinsam')?10:5)+flPer;mods.push(['Flanke',fl*per]);v+=fl*per}
+    const flPer=pr(a,'rudel')?5:0;const fl=(isJob(t,'schildtraeger')||has(t,'unerschuetterlich'))?0:B.units.filter(x=>!x.dead&&x!==a&&team(x)===team(a)&&udist(x,t)===1).length;if(isJob(t,'schildtraeger')&&B.units.some(x=>!x.dead&&x!==a&&team(x)===team(a)&&udist(x,t)===1))mods.push(['Standfest (keine Flanke)',0]);if(fl){const per=(has(a,'gemeinsam')?10:5)+flPer;mods.push(['Flanke',fl*per]);v+=fl*per}
     if(udist(a,t)===2&&has(a,'langerarm')){mods.push(['Langer Arm',10]);v+=10}
   }
   if(w.hit){mods.push([w.name,w.hit]);v+=w.hit}
@@ -2317,7 +2320,7 @@ function hitChance(a,t,abil){
   {const rk=jobRank(a,isJob(a,'haudegen')?'haudegen':'schuetze'),adj=foesOf(a).filter(f=>udist(f,a)===1).length;
    if(isJob(a,'haudegen')&&!w.ranged&&adj>=2){const b=rk>=3?10:5;mods.push(['Kampfeslust',b]);v+=b}
    if(isJob(a,'schuetze')&&w.ranged&&!a.moved){const b=[5,8,8,12][rk];mods.push(['Anlegen',b]);v+=b}
-   if(w.ranged){const cov=B.units.filter(x=>!x.dead&&x!==t&&x.side===t.side&&udist(x,t)===1&&isJob(x,'schildtraeger')&&jobRank(x,'schildtraeger')>=1);if(cov.length){const b=Math.max(...cov.map(x=>jobRank(x,'schildtraeger')))*5;mods.push(['Deckung durch Schildträger',-b]);v-=b}}
+   if(w.ranged){const cov=B.units.filter(x=>!x.dead&&x!==t&&team(x)===team(t)&&udist(x,t)===1&&isJob(x,'schildtraeger')&&jobRank(x,'schildtraeger')>=1);if(cov.length){const b=Math.max(...cov.map(x=>jobRank(x,'schildtraeger')))*5;mods.push(['Deckung durch Schildträger',-b]);v-=b}}
    if(a.fleeAtk&&isJob(t,'schildtraeger')&&jobRank(t,'schildtraeger')>=3){mods.push(['Schildträger deckt sich',-15]);v-=15}}
   if(a.rallyNow){mods.push(['Angefeuert',a.rallyNow]);v+=a.rallyNow}
   if(a.shakeNow){mods.push(['Abgelenkt',-a.shakeNow]);v-=a.shakeNow}if(t.exposed){mods.push(['Ziel am Boden',t.exposed]);v+=t.exposed}
@@ -2346,7 +2349,7 @@ async function doAttack(a,t,abil){
   const w0=WEAPONS[a.weapon];const w={...w0};
   a.ap-=apCost(a,abil);
   const{chance}=hitChance(a,t,abil);const roll=R(1,100);a.gw=0;a.zorn=0;
-  const dd=udist(a,t),flanked=B.units.some(x=>!x.dead&&x!==a&&x.side===a.side&&udist(x,t)===1);
+  const dd=udist(a,t),flanked=B.units.some(x=>!x.dead&&x!==a&&team(x)===team(a)&&udist(x,t)===1);
   let mult=abil&&abil.mult||1;const ta0=tileAt(a.c,a.r).t;
   if(!w.ranged&&dd===2&&has(a,'schulter'))mult*=1.2;
   if(w.ranged&&dd>=5&&has(a,'sniper'))mult*=1.25;
@@ -2390,13 +2393,13 @@ async function doAttack(a,t,abil){
 async function moveAlong(u,path,cost){
   B.busy=true;u.ap-=cost;u.moved=true;habit(u,'moveAp',cost);jobBump(u,cost,'moveAp');let prev=[u.c,u.r];
   for(const k of path){const[c,r]=unkey(k);u.anim={from:center(...prev),to:center(c,r),t0:performance.now(),dur:D(120)};u.c=c;u.r=r;prev=[c,r];await sleep(D(125));
-    const sp=B&&B.units.find(x=>!x.dead&&x.spear&&x.side!==u.side&&udist(x,u)===1&&!WEAPONS[x.weapon].ranged);
+    const sp=B&&B.units.find(x=>!x.dead&&x.spear&&team(x)!==team(u)&&udist(x,u)===1&&!WEAPONS[x.weapon].ranged);
     if(sp){sp.spear=false;u.anim=null;float(sp,'Speerwall!','#e3b866',1,1);addLog(`${sp.name} fängt ${u.name} mit dem Speerwall ab.`,'hit');const ap=sp.ap,ab=abFor(sp,'spearwall');await doAttack(sp,u,{name:'Speerwall',ap:0,mult:1.2*(ab.pow||1)});sp.ap=ap;jobBump(sp,1,'spear');if(!B||u.dead)break}}
   u.anim=null;
 }
 function checkEnd(){
   if(B.over)return true;
-  if(!alive('e').length){finishBattle('win');return true}
+  if(!B.units.some(x=>!x.dead&&team(x)!=='p')){finishBattle('win');return true}
   if(!alive('p').length){finishBattle('loss');return true}
   return false;
 }
@@ -2408,8 +2411,8 @@ async function playerAct(k){
   const[c,r]=unkey(k);const t=unitAt(c,r);
   const ab=B.mode!=='attack'?abFor(u,B.mode):null;
   if(ab&&ab.target==='ally'){if(!t||!(await useOnAlly(u,t,B.mode)))return;return afterPlayerAction(u)}
-  if(ab&&t&&t.side==='e'){if(!(await useOnEnemy(u,t,B.mode)))return;return afterPlayerAction(u)}
-  if(t&&t.side==='e'){
+  if(ab&&t&&team(t)!=='p'){if(!(await useOnEnemy(u,t,B.mode)))return;return afterPlayerAction(u)}
+  if(t&&team(t)!=='p'){
     const cost=apCost(u,ab);
     if(!canHit(u,u.c,u.r,t,ab)||u.ap<cost)return;
     B.busy=true;B.preview=null;renderPanel();await doAttack(u,t,ab);B.mode='attack';return afterPlayerAction(u);
@@ -2430,8 +2433,8 @@ function setPreview(k){
   let p=null;
   const mab=B.mode!=='attack'?abFor(u,B.mode):null;
   if(mab&&mab.target==='ally'){if(t&&t.side==='p'&&udist(u,t)<=(mab.range||1))p={type:'heal',t}}
-  else if(mab&&mab.nohit&&t&&t.side==='e'){p={type:'fx',t,ok:hdist(u.c,u.r,t.c,t.r)<=mab.range}}
-  else if(t&&t.side==='e'){const ab=mab;p={type:'attack',t,ok:canHit(u,u.c,u.r,t,ab)&&u.ap>=apCost(u,ab),hc:hitChance(u,t,ab),ab}}
+  else if(mab&&mab.nohit&&t&&team(t)!=='p'){p={type:'fx',t,ok:hdist(u.c,u.r,t.c,t.r)<=mab.range}}
+  else if(t&&team(t)!=='p'){const ab=mab;p={type:'attack',t,ok:canHit(u,u.c,u.r,t,ab)&&u.ap>=apCost(u,ab),hc:hitChance(u,t,ab),ab}}
   else{const info=B.reach.get(k);if(info&&info.prev)p={type:'move',k,cost:info.cost,path:pathTo(B.reach,k),zoc:inZOC(u,c,r)}}
   const changed=JSON.stringify(B.preview&&[B.preview.type,B.preview.k,B.preview.t&&B.preview.t.c,B.preview.t&&B.preview.t.r])!==JSON.stringify(p&&[p.type,p.k,p.t&&p.t.c,p.t&&p.t.r]);
   B.preview=p;if(changed)renderPanel();
@@ -2483,7 +2486,7 @@ async function runAI(u){
       let s;
       if(att.length){s=-1000-Math.max(...att.map(f=>targetValue(u,f)))+v.cost*.5;
         if(w.ranged){if(foes.some(f=>hdist(f.c,f.r,c,r)===1))s+=600;const tt=tileAt(c,r).t;if(tt!=='gras')s-=8}
-        else{s-=B.units.filter(x=>!x.dead&&x.side===u.side&&att.some(f=>udist(x,f)===1)).length*2}}
+        else{s-=B.units.filter(x=>!x.dead&&team(x)===team(u)&&att.some(f=>udist(x,f)===1)).length*2}}
       else{s=(field.get(k)??999)+v.cost*.05;if(w.ranged&&foes.some(f=>hdist(f.c,f.r,c,r)<=1))s+=50}
       if(s<bs){bs=s;best=k}}
     if(!best)break;
@@ -2559,13 +2562,14 @@ function finishBattle(outcome){
     if(c.arena){S.renown=(S.renown||0)+5;notes.push('Das Publikum tobt. Ruhm +5.')}
     if(c.pq&&S.pq)pqWin(notes);
     if(c.story&&S.story)storyWin(notes);
+    if(c.clash)clashWin(c,notes);
     if(c.vquest&&S.vq[c.vquest]&&S.vq[c.vquest].stage===1){S.vq[c.vquest].stage=2;notes.push(`Bewährungsprobe „${S.vq[c.vquest].title}“ bestanden! Kehrt ${VOELKER[c.vquest].zur} der ${VOELKER[c.vquest].name} zurück.`);chron(`Probe „${S.vq[c.vquest].title}“ bestanden.`)}
     {const tier=FOE_TIER;if(c.poi){const p=(S.pois||[]).find(x=>x.id===c.poi);if(p){p.used=true;chron(p.name+' wurde geräumt.');if(p.type==='lager')S.bands=S.bands.filter(b=>b.crisis||hdist(b.c,b.r,p.c,p.r)>6)}const it=lootItem(tier+1);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
       else if(tier>=1&&Math.random()<.2+tier*.08){const it=lootItem(tier);if(it){S.stash.push(it);loot.push('★ '+itemName(it))}}
       if(tier>=4&&Math.random()<.06)giveLegendary(notes)}
     if(c.faction&&c.diff>=3&&Math.random()<.15)giveLegendary(notes);if(c.bandId&&Math.random()<.05)giveLegendary(notes);
     if(c.bandId){S.bands=S.bands.filter(b=>b.id!==c.bandId);changeRep(nearestTown().faction,3,notes);S.renown+=2}else if(c.faction){S.active=null;changeRep(c.faction,12,notes);const rv=house(c.faction).rival;changeRep(rv,-4,notes);S.renown+=c.diff*5}else if(!c.event)S.active=null;
-    for(const u of B.units.filter(u=>u.side==='e')){if(!WEAPONS[u.weapon].natural&&Math.random()<.25+lvlU('waffenkammer')*.1){S.stash.push({t:'w',k:u.weapon});loot.push(WEAPONS[u.weapon].name)}}
+    for(const u of B.units.filter(u=>u.side==='e'||u.side==='f')){if(!WEAPONS[u.weapon].natural&&Math.random()<.25+lvlU('waffenkammer')*.1){S.stash.push({t:'w',k:u.weapon});loot.push(WEAPONS[u.weapon].name)}}
     chron(c.bandId?`${c.title} zerschlagen.`:`Auftrag „${c.title}“ für ${c.place} erfüllt. +${c.reward} Gold.`);
     if(S.bands.length<4)spawnBand();
   }else if(outcome==='retreat'){chron(`Rückzug vor ${c.title}.`);if(c.bandId){const bd=S.bands.find(b=>b.id===c.bandId);if(bd)bd.cool=6}else if(S.active&&!c.event)S.active.cool=1}
@@ -2605,7 +2609,7 @@ let retreatArm=false;
 function apPips(u,cost){let s='';for(let i=0;i<Math.max(u.apMax,u.ap);i++){const on=i<u.ap;const c=on&&cost&&i>=u.ap-cost;s+=`<i class="${c?'cost':on?'on':''}"></i>`}return s}
 function unitCard(u,cost){
   const w=WEAPONS[u.weapon],jb=u.side==='p'?JOBS[u.job]:null;
-  return `<div class="unitcard ${u.side==='e'?'enemy':''}">
+  return `<div class="unitcard ${team(u)!=='p'?'enemy':''}">
     <div class="merc-head"><span class="fig small">${figureSVG(u.ref?figOf(u.ref):{side:u.side,job:u.job,weapon:u.weapon,armor:u.armorKey,race:u.foe&&FOES[u.foe].race})}</span><div class="who"><h3>${esc(u.name)}</h3><p class="sub">${u.side==='p'?(jb.name+' · Stufe '+u.lvl):'Feind · '+ARMORS[u.armorKey].name}</p></div></div>
     <div class="bars">${bar('hp','Leben',Math.round(u.hp),u.hpMax)}${bar('ar','Rüstung',Math.round(u.armor),u.armorMax)}</div>${u.ref?injChips(u.ref):''}
     <div class="card-row"><span class="label">Moral</span><span class="num" style="color:${mstate(u)[2]}">${Math.round(u.morale)} · ${mstate(u)[1]}</span></div>
@@ -2636,7 +2640,7 @@ function renderPanel(){
     ${unitCard(u,cost)}
     ${mine?`<div class="actions">${abBtn}<button id="b-wait" ${u.waited||u.ap<u.apMax||B.idx>=B.order.length-1?'disabled':''}>Warten</button><button id="b-end" class="primary">Zug beenden</button></div>
       <p class="hint">${B.mode==='attack'?(matchMedia('(pointer:coarse)').matches?'Tippe ein Feld oder einen Feind zur Vorschau, tippe erneut zum Ausführen.':'Klicke ein Feld zum Bewegen, einen Feind zum Angreifen. Leertaste beendet den Zug.'):ab?(ab.target==='ally'?'Wähle einen Verbündeten für '+ab.name+'. Esc bricht ab.':'Wähle ein Ziel für '+ab.name+'. Esc bricht ab.'):''}</p>`
-      :`<p class="hint">${u.side==='e'?esc(u.name)+' ist am Zug …':'…'}</p>`}
+      :`<p class="hint">${u.side!=='p'?esc(u.name)+' ist am Zug …':'…'}</p>`}
     ${tgt}
     <div><span class="label">Zugfolge</span><div class="order">${B.order.map((x,i)=>`<span class="${x.side} ${i===B.idx?'now':''} ${i<B.idx||x.dead?'done':''}">${esc(x.side==='p'?x.name.split(' ')[0]:x.name)}</span>`).join('')}</div></div>
     <div class="log">${B.log.slice(0,14).map(l=>`<span class="${l.cls}">${esc(l.t)}</span>`).join('')}</div>
@@ -2814,14 +2818,14 @@ function draw(now){
   const live=B.units.filter(x=>!x.dead).map(v=>[v,unitPos(v,now)]).sort((a,b)=>a[1][1]-b[1][1]);
   for(const[v,[x,y0]]of live){
     const bob=v.anim?0:Math.sin(now/600+v.c*1.7+v.r)*HS*.02,y=y0,gy=y+HS*.42;
-    const sc=v.side==='p'?'#80a8bf':'#c44b31';
+    const sc={p:'#80a8bf',a:'#7fc46a',e:'#c44b31',f:'#b07ad8'}[v.side];
     if(v===u){const pulse=.5+.5*Math.sin(now/260);ctx.save();ctx.strokeStyle=`rgba(240,192,96,${.18+pulse*.17})`;ctx.lineWidth=7+pulse*4;ctx.beginPath();ctx.ellipse(x,gy,HS*.62,HS*.25,0,0,7);ctx.stroke();ctx.strokeStyle='#e8b85a';ctx.lineWidth=2.5;ctx.stroke();ctx.restore()}
     else{ctx.strokeStyle=sc;ctx.globalAlpha=.85;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.stroke();ctx.globalAlpha=1}
-    ctx.fillStyle=v.side==='p'?'rgba(60,110,140,.22)':'rgba(170,50,30,.22)';ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.fill();
+    ctx.fillStyle={p:'rgba(60,110,140,.22)',a:'rgba(80,150,60,.25)',e:'rgba(170,50,30,.22)',f:'rgba(130,70,170,.25)'}[v.side];ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.fill();
     const fl=v.flash&&now-v.flash<200;
     const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.22:1);
-    const img=figBmp(v.ref?figOf(v.ref):{side:v.side,job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race},true,fw,fl?'flash':'',true);
-    if(img){ctx.save();ctx.translate(x,gy+HS*.03+bob);if(v.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);ctx.restore()}
+    const img=figBmp(v.ref?figOf(v.ref):{side:v.side==='p'?'p':'e',job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race},true,fw,fl?'flash':'',true);
+    if(img){ctx.save();ctx.translate(x,gy+HS*.03+bob);if(team(v)!=='p')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);ctx.restore()}
     if(v.guard){ctx.strokeStyle='rgba(230,190,100,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,gy-fw*.45,fw*.5,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
     const bw=HS*1.05,bx=x-bw/2,by=gy+HS*.3;
     ctx.fillStyle='rgba(8,10,12,.85)';ctx.fillRect(bx-1.5,by-1.5,bw+3,10);
@@ -3176,7 +3180,7 @@ function advanceHours(h,notes){
   S.hours+=h;while(S.hours>=24){S.hours-=24;S.day++;payWages(1,notes);healInjuries(1);if(S.roster.some(m=>isJob(m,'feldscher')&&jobRank(m,'feldscher')>=3))healInjuries(1);S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+15+lvlU('lazarett')*5));
     S.bands=S.bands.filter(b=>b.crisis||b.war||hdist(b.c,b.r,S.party.c,S.party.r)<=30);
     if(S.day%4===0&&S.bands.length<6)spawnBand();
-    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();
+    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();clashDay();
     S.towns.forEach(t=>{if(S.day-t.stamp>=5&&!(t.c===S.party.c&&t.r===S.party.r)&&hdist(t.c,t.r,S.party.c,S.party.r)<=25)refreshTown(t)})}
 }
 function moveBands(){
@@ -3293,6 +3297,7 @@ async function travelInner(k){
     else if(S.day>dayBefore&&S.roster.length&&!townHere()&&Math.random()<.3){W.anim=null;const bt=await runEvent();if(bt){W.moving=false;checkExpand();save();startBattle(bt);return}renderWorld()}
     if(S.active&&S.active.cool){S.active.cool=0}
     else if(S.active&&S.active.target.c===nc&&S.active.target.r===nr){W.moving=false;W.anim=null;checkExpand();save();startBattle(S.active);return}
+    {const cx=clashAt(nc,nr);if(cx&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();const bt=await openClash(cx);if(bt){startBattle(bt);return}renderWorld();return}}
     if(S.story&&S.story.target&&S.story.target.c===nc&&S.story.target.r===nr&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();startBattle(storyBattle());return}
     if(S.pq&&S.pq.target.c===nc&&S.pq.target.r===nr&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();startBattle(pqBattle());return}
     {const vq=vquestAt(nc,nr);if(vq&&S.roster.length){W.moving=false;W.anim=null;checkExpand();save();startBattle(vquestBattle(vq[0]));return}}
@@ -3460,7 +3465,7 @@ function drawWorld(now){
     const pr=.5+.5*Math.sin(now/400);ctx.strokeStyle=`rgba(220,70,40,${.3+pr*.4})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*(.5+pr*.3),HS*(.2+pr*.12),0,0,7);ctx.stroke();
     ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-HS*.2,y+HS*.45);ctx.lineTo(x-HS*.2,y-HS*.95);ctx.stroke();
     ctx.fillStyle='#c13f28';ctx.beginPath();ctx.moveTo(x-HS*.2,y-HS*.95);ctx.quadraticCurveTo(x+HS*.3,y-HS*.95+wave,x+HS*.7,y-HS*.7+wave);ctx.lineTo(x-HS*.2,y-HS*.35);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke()}
-  drawVQuests(ctx,now,HS);drawPQ(ctx,now,HS);drawStory(ctx,now,HS);
+  drawVQuests(ctx,now,HS);drawPQ(ctx,now,HS);drawStory(ctx,now,HS);drawClash(ctx,now,HS);
   if(S.crisis){const[x,y]=wcenter(S.crisis.lair.c,S.crisis.lair.r),s=HS*.5;const pr=.5+.5*Math.sin(now/350);
     rr(ctx,x,y,HS*1.6,HS*1.1,`rgba(160,20,10,${.25+pr*.2})`,'rgba(160,20,10,0)',0,0);
     ctx.fillStyle='#24201e';ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-s*.8,y+s*.8);ctx.lineTo(x-s*.55,y-s*1.6);ctx.lineTo(x+s*.55,y-s*1.6);ctx.lineTo(x+s*.8,y+s*.8);ctx.closePath();ctx.fill();ctx.stroke();
@@ -3988,6 +3993,59 @@ function drawStory(ctx,now,HS){const st=S.story;if(!st||!st.target)return;const[
   ctx.fillStyle='#c23a26';ctx.beginPath();ctx.arc(x+s*.1,y-s*.75,s*.13,0,7);ctx.fill()}
 (function(){const _ar=applyRace;applyRace=function(u,race){const o=_ar(u,race);if(o&&o.side==='p'&&S.story&&S.story.banner)o.morale=Math.min(100,(o.morale||0)+5);return o}})();
 
+/* ================= Fehden: verfeindete Parteien kämpfen gegeneinander ================= */
+function clashParty(k){if(k.startsWith('h:')){const h=house(k.slice(2));return{k,name:'Truppen von '+h.name,short:h.name,col:h.col}}
+  const V=VOELKER[k];return{k,name:V.name,short:V.name,col:V.col}}
+function clashFoes(k){if(k.startsWith('h:'))return['soldat','soldat','armbruster',...(Math.random()<.5?['hauptmann']:['soldat'])];
+  const V=VOELKER[k];const b=V.bands.filter(x=>!x.always)[0]||V.bands[0];const a=b.foes();while(a.length<3)a.push(a[0]);return a.slice(0,4)}
+function clashPairs(){const out=[];
+  const seen=new Set();for(const[k,V]of Object.entries(VOELKER)){const f=V.feind;if(!f||(S.besiegt||{})[k]||(S.besiegt||{})[f])continue;const id=[k,f].sort().join();if(seen.has(id))continue;seen.add(id);out.push([k,f])}
+  const nh=Object.keys(VOELKER).filter(k=>!VOELKER[k].hostile&&!(S.besiegt&&S.besiegt[k]));if(VOELKER.untot&&nh.length)out.push(['untot',pick(nh)]);
+  HOUSES.forEach(h=>{if(!h.rival)return;const id=[h.id,h.rival].sort().join();if(seen.has(id))return;seen.add(id);out.push(['h:'+h.id,'h:'+h.rival])});
+  return out}
+function clashDay(){S.clash=(S.clash||[]).filter(x=>S.day-x.day0<5);
+  if(S.clash.length>=2||S.day<6||Math.random()>.22)return;
+  const pr=clashPairs();if(!pr.length)return;const[a,b]=pick(pr);
+  const t=landNear(S.party.c,S.party.r,5,11,(c,r)=>!S.towns.some(x=>hdist(x.c,x.r,c,r)<2)&&!poiAt(c,r));if(!t)return;
+  const A=clashParty(a),Bp=clashParty(b);
+  S.clash.push({id:S.nextId++,c:t.c,r:t.r,a,b,day0:S.day});reveal(t.c,t.r,2);
+  S.news={title:'Gefecht: '+A.short+' gegen '+Bp.short,text:`Späher melden ein Gefecht ganz in der Nähe: ${A.name} gegen ${Bp.name}. Das Schlachtfeld ist mit gekreuzten Schwertern markiert. Wer rechtzeitig dazukommt, kann eine Seite unterstützen oder beide angreifen. In fünf Tagen ist alles vorbei.`};
+  chron(`Gefecht zwischen ${A.short} und ${Bp.short} gemeldet.`)}
+const clashAt=(c,r)=>(S.clash||[]).find(x=>x.c===c&&x.r===r);
+function clashCanJoin(k){if(k==='untot')return'Mit den Toten paktiert niemand.';if(!k.startsWith('h:')&&S.krieg&&S.krieg[k])return'Ihr liegt mit ihnen im Krieg.';return''}
+function clashJoinWarn(k,other){if(!other.startsWith('h:')&&S.bund&&S.bund[other])return` Achtung: Ihr seid mit den ${VOELKER[other].name} verbündet. Das Bündnis zerbricht.`;return''}
+function openClash(x){return new Promise(res=>{const A=clashParty(x.a),Bp=clashParty(x.b),tier=Math.max(1,dangerAt(x.c,x.r)),base=Math.round((180+tier*70)/5)*5;
+  const opt=(id,t,sub,dis)=>`<button class="saga-opt" id="${id}" ${dis?'disabled':''}><b>${esc(t)}</b><small>${esc(sub)}</small></button>`;
+  const ja=clashCanJoin(x.a),jb=clashCanJoin(x.b);
+  const gain=k=>k.startsWith('h:')?`Ruf bei ${house(k.slice(2)).name} steigt`:VOELKER[k]&&!S.bund[k]&&!VOELKER[k].hostile?`Zählt bei ${VOELKER[k].name} als Bewährungsprobe`:'Ihr Dank ist euch sicher';
+  showOverlay(`<div class="saga"><span class="label">Gefecht · Tag ${S.day}</span><h2>${esc(A.short)} gegen ${esc(Bp.short)}</h2>
+   <p class="saga-text">Vor euch tobt der Kampf: ${esc(A.name)} gegen ${esc(Bp.name)}. Noch hat euch niemand bemerkt.</p>
+   <div class="list saga-opts">
+   ${opt('cl-a','Für '+A.short+' kämpfen',ja||(`Ihre Krieger kämpfen an eurer Seite. +${base} Gold. ${gain(x.a)}.`+clashJoinWarn(x.a,x.b)),ja)}
+   ${opt('cl-b','Für '+Bp.short+' kämpfen',jb||(`Ihre Krieger kämpfen an eurer Seite. +${base} Gold. ${gain(x.b)}.`+clashJoinWarn(x.b,x.a)),jb)}
+   ${opt('cl-x','Beide angreifen','Drei Parteien auf einem Feld. Beide Seiten kämpfen auch gegeneinander. +'+Math.round(base*1.8/5)*5+' Gold, Ruhm +8, mehr Beute.')}
+   ${opt('cl-n','Abwarten und weiterziehen','Das Gefecht bleibt noch ein paar Tage auf der Karte.')}</div></div>`);
+  const mk=(mode)=>{closeOverlay();const biome=wtile(x.c,x.r).t;
+    if(mode==='x')return res({title:'Gefecht: '+A.short+' gegen '+Bp.short,place:'',reward:Math.round(base*1.8/5)*5,foes:clashFoes(x.a),foesF:clashFoes(x.b),event:true,tier,biome,clash:x.id,clashMode:'x'});
+    const me=mode==='a'?x.a:x.b,them=mode==='a'?x.b:x.a;const ef=clashFoes(them);ef.push(ef[0]);
+    res({title:'Gefecht an der Seite: '+clashParty(me).short,place:'',reward:base,foes:ef,allies:clashFoes(me).slice(0,3),event:true,tier,biome,clash:x.id,clashMode:mode})};
+  $('cl-a').onclick=()=>mk('a');$('cl-b').onclick=()=>mk('b');$('cl-x').onclick=()=>mk('x');$('cl-n').onclick=()=>{closeOverlay();res(null)}})}
+function clashWin(c,notes){const x=(S.clash||[]).find(y=>y.id===c.clash);S.clash=(S.clash||[]).filter(y=>y.id!==c.clash);if(!x)return;
+  if(c.clashMode==='x'){S.renown=(S.renown||0)+8;notes.push('Beide Parteien geschlagen. Ruhm +8.');
+    for(const k of[x.a,x.b])if(k.startsWith('h:'))changeRep(k.slice(2),-5,notes);const it=lootItem(Math.min(4,c.tier+1));if(it){S.stash.push(it);notes.push('Beute: '+itemName(it))}
+    chron('Die Kompanie hat beide Parteien eines Gefechts zerschlagen.');return}
+  const me=c.clashMode==='a'?x.a:x.b,them=c.clashMode==='a'?x.b:x.a;
+  if(me.startsWith('h:')){changeRep(me.slice(2),12,notes);if(them.startsWith('h:'))changeRep(them.slice(2),-8,notes)}
+  else{const V=VOELKER[me];
+    if(!them.startsWith('h:')&&S.bund[them]){delete S.bund[them];notes.push(`Das Bündnis mit den ${VOELKER[them].name} ist zerbrochen.`);chron(`Bündnis mit den ${VOELKER[them].name} zerbrochen.`)}
+    if(!S.bund[me]){const q=S.vq[me];if(!q||q.stage<2){S.vq[me]={...(q||{}),stage:2};delete S.vq[me].target;notes.push(`${V.name}: Das zählt als bestandene Bewährungsprobe. In ${V.in} könnt ihr das Bündnis besiegeln.`)}}
+    else notes.push(`${V.name}: Dank für die Waffenhilfe.`)}
+  chron(`Die Kompanie hat im Gefecht für ${clashParty(me).short} gekämpft.`)}
+function drawClash(ctx,now,HS){for(const x of S.clash||[]){const[px,py]=wcenter(x.c,x.r);const pr=.5+.5*Math.sin(now/280+x.id),s=HS*.55;
+  ctx.fillStyle=`rgba(230,160,60,${.16+pr*.2})`;ctx.beginPath();ctx.arc(px,py,HS*1.0,0,7);ctx.fill();
+  ctx.lineCap='round';for(const d of[-1,1]){ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(px-s*d,py-s*.2+s*.6);ctx.lineTo(px+s*d,py-s*.2-s*.6);ctx.stroke();
+    ctx.strokeStyle=d<0?clashParty(x.a).col:clashParty(x.b).col;ctx.lineWidth=3;ctx.stroke()}ctx.lineCap='butt'}}
+
 /* ================= Start ================= */
 initTree();
 S=load();if(!S)newGame();
@@ -4025,5 +4083,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011724').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011802').catch(()=>{}));</script>
 </body></html>
