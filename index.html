@@ -550,7 +550,7 @@ button.wide{width:100%}
   </section>
   <section id="view-camp" hidden></section>
   <section id="view-battle" hidden>
-    <div class="bhead"><div class="bhead-l"><h2 id="b-title"></h2><div id="b-biome" class="biome"></div></div><span class="muted" id="b-round"></span></div>
+    <div class="bhead"><div class="bhead-l"><h2 id="b-title"></h2><div id="b-biome" class="biome"></div></div><span style="display:flex;gap:.4rem;align-items:center"><button class="small" id="b-speed" type="button" title="Kampftempo">Tempo 1×</button><span class="muted" id="b-round"></span></span></div>
     <div class="battle">
       <div class="map-col"><div class="map-wrap" id="map-wrap"><canvas id="map"></canvas></div><div id="b-legend" class="injs" style="margin-top:.5rem"></div></div>
       <aside class="panel" id="panel"></aside>
@@ -566,7 +566,8 @@ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const D=ms=>RM?Math.round(ms*0.35):ms;
+let SPEED=1;try{SPEED=+localStorage.getItem('soldundstahl-speed')||1}catch(e){}
+const D=ms=>Math.round(ms*(RM?.35:1)/SPEED);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -745,8 +746,12 @@ const LAST=['Brandt','Kessler','Hollmann','Rauch','Feldner','Stahlhut','Grimm','
 /* ================= Spielstand ================= */
 const SAVE_KEY='soldundstahl-v2';
 let S=null;
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const t=localStorage.getItem(SAVE_KEY);if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
+let SLOT=1;try{SLOT=+localStorage.getItem('soldundstahl-slot')||1}catch(e){}
+const slotKey=n=>n===1?SAVE_KEY:SAVE_KEY+'-s'+n;
+function slotMeta(){try{return JSON.parse(localStorage.getItem('soldundstahl-meta')||'{}')}catch(e){return{}}}
+function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
+function backupDay(){try{localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
+function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
 
 function makeMerc(bgKey,opt={}){
   const b=BGS[bgKey];
@@ -2069,7 +2074,7 @@ function renderCamp(){
   const stock=T?shopStock(T,shopTier):[];
   const buyCard=it=>{const p=px(itemDef(it).price,T);return itemCard(it,p,`<button data-act="buy" data-t="${it.t}" data-k="${it.k}" ${S.gold<p?'disabled':''}>Kaufen</button>`)};
   const shopW=stock.filter(i=>i.t==='w').map(buyCard).join(''),shopA=stock.filter(i=>i.t==='a').map(buyCard).join(''),shopT=stock.filter(i=>i.t==='t').map(buyCard).join('');
-  const stash=S.stash.map((it,i)=>itemCard(it,Math.floor(itemDef(it).price*sellRate(T)),`<button data-act="sell" data-i="${i}" ${T?'':'disabled'}>Verkaufen</button>`)).join('');
+  const stash=S.stash.map((it,i)=>itemCard(it,Math.floor(itemDef(it).price*sellRate(T)),`<button data-act="keep" data-i="${i}" title="Sperren">${it.keep?'🔒':'🔓'}</button><button data-act="sell" data-i="${i}" ${T&&!it.keep?'':'disabled'}>Verkaufen</button>`)).join('');
   const nPts=S.roster.reduce((a,m)=>a+(m.points||0)+(m.tp&&availableCount(m)?1:0),0);
   const TABS=[['kompanie','Kompanie',nPts],...(T?[['stadt','Stadt',0]]:[]),['auftraege','Anschlagbrett',T&&!S.active?T.contracts.length:0],['werber',T&&hasG(T,'taverne')?'Taverne':'Werber',T?T.recruits.length:0],['zeughaus',T?'Zeughaus':'Tross',0],['lager','Lager & Ausbau',0],['chronik','Chronik',0]];
   if(!TABS.some(x=>x[0]===campTab))campTab='kompanie';
@@ -2084,7 +2089,7 @@ function renderCamp(){
     stadt:T?stadtPane(T):away,
     werber:T&&!hasG(T,'taverne')?`<section class="sec"><h2>Keine Taverne</h2><p class="muted">In diesem ${esc(TSIZE[tsz(T)])} gibt es keine Taverne. Hier lässt sich niemand anwerben.</p></section>`:T?`<section class="sec"><div class="sec-head"><h2>Taverne</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Plätze belegt</span></div><div class="grid-cards">${recruits||'<p class="muted">Heute sucht niemand Arbeit.</p>'}</div></section>`:away,
     zeughaus:`<section class="sec"><div class="sec-head"><h2>${T?'Zeughaus':'Tross'}</h2><span class="muted num">${S.gold} Gold</span></div><div class="ishop">${T?`${hasG(T,'schmied')?`<span class="label h">Waffen · Waffenschmied</span>${shopW}`:'<span class="muted h">Kein Waffenschmied in diesem Ort.</span>'}${hasG(T,'plattner')?`<span class="label h">Rüstungen · Plattner</span>${shopA}`:'<span class="muted h">Kein Plattner in diesem Ort.</span>'}${hasG(T,'haendler')?`<span class="label h">Beigaben · Markt</span>${shopT||'<span class="muted h">Heute keine Beigaben im Angebot.</span>'}`:''}`:''}
-        <span class="label h">Lager (Verkauf zu ${Math.round(sellRate(T)*100)} %)</span>${stash||'<span class="muted h">Leer</span>'}</div></section>`,
+        <span class="label h">Lager (Verkauf zu ${Math.round(sellRate(T)*100)} %)</span>${T&&(S.stash.length||S.autoSell)?`<div class="h card-row"><button data-act="sellall">Alles verkaufen (${sellAllValue(T)} Gold)</button><button data-act="autosell" class="${S.autoSell?'primary':''}">Auto-Verkauf: ${S.autoSell?'an':'aus'}</button></div><p class="hint h">Legendäre und mit 🔒 gesperrte Stücke werden nie verkauft.</p>`:''}${stash||'<span class="muted h">Leer</span>'}</div></section>`,
     lager:T&&!hasG(T,'wagner')?'<section class="sec"><h2>Tross ausbauen</h2><p class="muted">Hier gibt es keine Wagnerei. Ausbauen geht nur in Orten mit Wagnerei.</p></section>':campSection(T)||`<section class="sec"><p class="muted">Ausbauten gibt es nur in Städten.</p></section>`,
     chronik:`<section class="sec"><h2>Chronik</h2><div class="chron long">${S.log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></section>
       <details class="help" open><summary>So spielst du</summary><ul>
@@ -2126,6 +2131,9 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='map'){showView('world');return}
   if(act==='hire'){if(!T||S.roster.length>=MAX_ROSTER)return;const m=T.recruits[+b.dataset.i];const pr=px(m.price,T);if(S.gold<pr)return;S.gold-=pr;m.deployed=S.roster.filter(x=>x.deployed).length<MAX_DEP;S.roster.push(m);m.bio=[{d:S.day,t:'Ließ sich in '+T.name+' für die Kompanie anwerben.'}];T.recruits.splice(+b.dataset.i,1);chron(m.name+' ('+BGS[m.bg].name+') schließt sich an.')}
   if(act==='buy'){const d=itemDef({t:b.dataset.t,k:b.dataset.k});const pr=px(d.price,T);if(S.gold<pr)return;S.gold-=pr;S.stash.push({t:b.dataset.t,k:b.dataset.k})}
+  if(act==='keep'){const it=S.stash[+b.dataset.i];if(it)it.keep=!it.keep}
+  if(act==='sellall'){if(T){const n=sellAll(T);if(n.c)chron(`${n.c} Stücke für ${n.g} Gold verkauft.`)}}
+  if(act==='autosell'){S.autoSell=!S.autoSell}
   if(act==='sell'){if(!T)return;const it=S.stash.splice(+b.dataset.i,1)[0];const d=itemDef(it);S.gold+=Math.floor(d.price*sellRate(T))}
   if(act==='dismiss'){const id=+b.dataset.id;if(dismissArm!==id){dismissArm=id}else{const m=S.roster.find(x=>x.id===id);S.roster=S.roster.filter(x=>x.id!==id);if(m&&m.trinket)S.stash.push({t:'t',k:m.trinket});chron(m.name+' wurde entlassen.');dismissArm=null}}
   if(act==='reset'){if(dismissArm!=='reset'){dismissArm='reset'}else{dismissArm=null;newGame();showView('world');return}}
@@ -3013,6 +3021,9 @@ function shopStock(T,tier){
   const t=Object.entries(TRINKETS).filter(([k,d])=>d.tier<=tier).map(([k])=>({t:'t',k})).sort((x,y)=>h(x.k+T.name+S.day)-h(y.k+T.name+S.day)).slice(0,3+Math.floor(tier/2));
   const byP=(x,y)=>itemDef(x).price-itemDef(y).price;return[...w.sort(byP),...a.sort(byP),...t.sort(byP)];
 }
+const sellable=it=>!it.keep&&!itemDef(it).legendary;
+function sellAllValue(T){return S.stash.filter(sellable).reduce((a,it)=>a+Math.floor(itemDef(it).price*sellRate(T)),0)}
+function sellAll(T){let g=0,c=0;S.stash=S.stash.filter(it=>{if(!sellable(it))return true;g+=Math.floor(itemDef(it).price*sellRate(T));c++;return false});S.gold+=g;return{g,c}}
 function itemCard(it,price,btn){const d=itemDef(it);
   return `<div class="icard t${itemTier(it)}">${itemIcon(it)}<div class="icard-b"><span class="iname">${d.legendary?'★ ':''}${esc(d.name)}</span><span class="istat">${esc(itemStats(it))}</span></div><div class="icard-p"><span class="num">${price}</span>${btn}</div></div>`}
 
@@ -3186,7 +3197,7 @@ function advanceHours(h,notes){
   S.hours+=h;while(S.hours>=24){S.hours-=24;S.day++;payWages(1,notes);healInjuries(1);if(S.roster.some(m=>isJob(m,'feldscher')&&jobRank(m,'feldscher')>=3))healInjuries(1);S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+15+lvlU('lazarett')*5));
     S.bands=S.bands.filter(b=>b.crisis||b.war||hdist(b.c,b.r,S.party.c,S.party.r)<=30);
     if(S.day%4===0&&S.bands.length<6)spawnBand();
-    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();clashDay();travSpawn();
+    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();clashDay();travSpawn();backupDay();
     S.towns.forEach(t=>{if(S.day-t.stamp>=5&&!(t.c===S.party.c&&t.r===S.party.r)&&hdist(t.c,t.r,S.party.c,S.party.r)<=25)refreshTown(t)})}
 }
 function moveBands(){
@@ -3315,7 +3326,7 @@ async function travelInner(k){
     if(!S.roster.length)break;
   }
   W.moving=false;W.anim=null;W.path=null;checkExpand();save();
-  const T=townHere();if(T){if(S.day-T.stamp>=5)refreshTown(T);chron('Ankunft in '+T.name+'.');save();showView('camp');return}
+  const T=townHere();if(T){if(S.day-T.stamp>=5)refreshTown(T);chron('Ankunft in '+T.name+'.');if(S.autoSell){const n=sellAll(T);if(n.c)chron(`Automatisch verkauft: ${n.c} Stücke für ${n.g} Gold.`)}save();showView('camp');return}
   const P=poiHere();if(P&&!(P.used&&P.type!=='dorf'&&P.type!=='schrein')){const bt=await openPoi(P);if(bt){save();startBattle(bt);return}}
   renderWorld();
 }
@@ -4155,7 +4166,7 @@ $('btn-new').onclick=askNewGame;
 function saveCode(){save();return 'SUS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
 function readCode(t){t=(t||'').trim();if(t.startsWith('SUS1:'))t=decodeURIComponent(escape(atob(t.slice(5).replace(/\s+/g,''))));const o=JSON.parse(t);if(!o||!o.roster||!o.world)throw new Error('kein Spielstand');return o}
 function openSaveDlg(){const code=saveCode();
-  showOverlay(`<span class="label">Spielstand</span><h2>Mitnehmen oder laden</h2>
+  showOverlay(`<span class="label">Spielstand</span><h2>Spielstände</h2>${slotsHTML()}<span class="label">Mitnehmen</span>
     <p>Mit diesem Code kannst du deine Kompanie auf ein anderes Gerät oder in die Handy-App mitnehmen. Kopieren, dort einfügen, fertig.</p>
     <div class="dlg-row"><button class="primary" id="sv-copy">Code kopieren</button>${window.self===window.top?'<button id="sv-file">Als Datei speichern</button>':''}</div>
     <textarea id="sv-out" readonly rows="3" style="width:100%;font-size:.7rem">${code}</textarea>
@@ -4164,17 +4175,28 @@ function openSaveDlg(){const code=saveCode();
     <div class="dlg-row"><button id="sv-load">Code laden</button><label class="btn-like"><input type="file" id="sv-pick" accept=".txt,.json,text/plain,application/json" hidden>Datei wählen</label><button id="sv-close">Schließen</button></div><p class="hint" id="sv-msg"></p>`);
   const msg=t=>$('sv-msg').textContent=t;
   $('sv-close').onclick=closeOverlay;
+  slotsWire();
   $('sv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(code);msg('Kopiert.')}catch(e){$('sv-out').select();msg('Bitte den markierten Text von Hand kopieren.')}};
   if($('sv-file'))$('sv-file').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='sold-und-stahl-tag'+S.day+'.txt';document.body.appendChild(a);a.click();a.remove();msg('Datei wird gespeichert.')}catch(e){msg('Speichern geht hier nicht. Nutze Code kopieren.')}};
-  const apply=t=>{try{const o=readCode(t);localStorage.setItem(SAVE_KEY,JSON.stringify(o));msg('Geladen. Das Spiel startet neu …');setTimeout(()=>location.reload(),400)}catch(e){msg('Das ist kein gültiger Spielstand.')}};
+  const apply=t=>{try{const o=readCode(t);localStorage.setItem(slotKey(SLOT),JSON.stringify(o));msg('Geladen. Das Spiel startet neu …');setTimeout(()=>location.reload(),400)}catch(e){msg('Das ist kein gültiger Spielstand.')}};
   $('sv-load').onclick=()=>apply($('sv-in').value);
   $('sv-pick').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>apply(r.result);r.readAsText(f)};
 }
 $('btn-save').onclick=openSaveDlg;
+function slotsHTML(){const m=slotMeta();let bak=null;try{const b=JSON.parse(localStorage.getItem('soldundstahl-bak')||'null');if(b)bak={slot:b.slot,day:b.day}}catch(e){}
+  const rows=[1,2,3].map(n=>{const has=n===SLOT||!!localStorage.getItem(slotKey(n));const i=m[n];const info=has&&i?`Tag ${i.day} · ${i.gold} Gold · ${i.n} Leute · Ruhm ${i.renown}`:has?'Spielstand vorhanden':'leer';
+    return `<div class="card-row" style="margin:.3rem 0"><span><b>Platz ${n}</b>${n===SLOT?' <span class="chip">aktiv</span>':''}<br><small class="muted">${esc(info)}</small></span>${n===SLOT?'':has?`<span style="display:flex;gap:.3rem"><button class="small" data-sl="${n}">Laden</button><button class="small danger" data-sd="${n}">Löschen</button></span>`:`<button class="small" data-sn="${n}">Neues Spiel hier</button>`}</div>`}).join('');
+  return `<p class="hint">Gespeichert wird automatisch nach jedem Schritt. Zusätzlich gibt es jeden Morgen eine Sicherung.</p>${rows}${bak?`<div class="card-row"><span class="muted">Sicherung vom Morgen des ${bak.day}. Tages (Platz ${bak.slot})</span><button class="small" id="sv-bak">Sicherung laden</button></div>`:''}`}
+function slotsWire(){const root=$('overlay-root');
+  root.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sl);location.reload()});
+  root.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sn);localStorage.removeItem(slotKey(+b.dataset.sn));location.reload()});
+  root.querySelectorAll('[data-sd]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='Wirklich löschen?';return}const n=+b.dataset.sd;localStorage.removeItem(slotKey(n));const m=slotMeta();delete m[n];localStorage.setItem('soldundstahl-meta',JSON.stringify(m));openSaveDlg()}});
+  if($('sv-bak'))$('sv-bak').onclick=()=>{try{const b=JSON.parse(localStorage.getItem('soldundstahl-bak'));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){}}}
+$('b-speed').onclick=()=>{SPEED=SPEED===1?2:SPEED===2?4:1;try{localStorage.setItem('soldundstahl-speed',SPEED)}catch(e){}$('b-speed').textContent='Tempo '+SPEED+'×'};$('b-speed').textContent='Tempo '+SPEED+'×';
 ensureFactions();S.roster.forEach(ensureMerc);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(ensureMerc));
 showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011841').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011859').catch(()=>{}));</script>
 </body></html>
