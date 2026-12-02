@@ -641,6 +641,16 @@ button.wide{width:100%}
   .dk-log.open{white-space:normal;max-height:9em;overflow-y:auto;display:flex;flex-direction:column}
   body.in-battle .map-wrap,body.in-battle .map-wrap canvas{touch-action:pan-x pan-y!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   body.in-battle #map-sizer canvas{margin:0!important}
+  .dk-acts button.tile:disabled{opacity:1!important;filter:grayscale(1) brightness(.55);box-shadow:none!important;background:#1a1614!important}
+  .dk-acts button.tile:disabled .c{color:#c05a4a;text-decoration:line-through}
+  .dk-acts button.end.pulse{animation:dkPulse 1.4s ease-in-out infinite}
+  @keyframes dkPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,150,80,.0)}50%{box-shadow:0 0 0 4px rgba(255,150,80,.55)}}
+  .dk-acts{min-height:60px;box-sizing:border-box}
+  .dk-wait{min-height:60px;box-sizing:border-box;display:flex;align-items:center;padding:0 .4rem}
+  body.in-battle .map-col{position:relative}
+  #dk-float{position:absolute;left:4px;right:4px;bottom:6px;z-index:3;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+  #dk-float>*{pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.6);background-color:rgba(24,16,13,.94)}
+  #dk-float:empty{display:none}
   .dk-log span.hit{color:#e8a090}.dk-log span.sys{color:#c9b98a}
 }
 
@@ -926,7 +936,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=48;
+const BUILD=49;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -5055,7 +5065,6 @@ function abGlyph(a){return a.ranged?'➶':a.target==='self'?'⛨':a.target==='al
 function phoneShort(n){return n.length>13?n.split(' ').map((w,i,arr)=>i===arr.length-1?w:w[0]+'.').join(' '):n}
 function phonePanel(){
   const u=active();if(!u)return;$('b-round').textContent='R'+B.round;
-  if(PH.cur!==u){PH.cur=u;requestAnimationFrame(()=>setTimeout(()=>phoneCenter(u),30))}
   const p=B.preview,mine=u.side==='p'&&!B.busy,w=WEAPONS[u.weapon];
   let ob=$('b-order');if(!ob){ob=document.createElement('div');ob.id='b-order';$('map-wrap').before(ob)}
   ob.innerHTML=B.order.map((x,i)=>`<span class="${x.side} ${i===B.idx?'now':''} ${i<B.idx||x.dead?'done':''}">${esc(x.side==='p'?x.name.split(' ')[0]:x.name.split(' ')[0])}</span>`).join('');
@@ -5078,12 +5087,14 @@ function phonePanel(){
   if(mine&&selAb){const isSelf=selAb.target==='self';sel=`<div class="dk-sel"><span><b>${esc(selAb.name)}</b> (${selAb.ap} AP): ${esc(selAb.desc)}<br>${isSelf?'':selAb.target==='ally'?'Tippe einen Verbündeten an.':'Tippe ein Ziel an.'}</span>${isSelf?'<button class="primary" id="dk-use">Einsetzen</button>':''}<button id="dk-cancel">✕</button></div>`}
   let acts='';
   if(mine){const aks=mercAbils(u);
-    acts=`<div class="dk-acts"><button class="tile ${B.mode==='attack'&&!PH.self?'active':''}" data-pabil="attack"><span class="c">${apCost(u)}</span><span class="g">${w.ranged?'➶':'⚔'}</span>Angriff</button>`+
-      aks.map(k=>{const a=abFor(u,k);const on=B.mode===k||PH.self===k;return `<button class="tile ${on?'active':''}" data-pabil="${k}" ${abDisabled(u,k,a)?'disabled':''} title="${esc(a.desc)}"><span class="c">${a.ap}</span><span class="g">${abGlyph(a)}</span>${esc(phoneShort(a.name))}</button>`}).join('')+
-      `<button class="tile" id="b-wait" ${u.waited||u.ap<u.apMax||B.idx>=B.order.length-1?'disabled':''}><span class="g">⏳</span>Warten</button><button class="tile end primary" id="b-end">Zug<br>beenden</button></div>`}
-  else acts=`<p class="hint" style="margin:0;font-size:.75rem">${u.side!=='p'?esc(u.name)+' ist am Zug …':'…'}</p>`;
+    const atkNo=u.ap<apCost(u);const canAny=!atkNo||aks.some(k=>!abDisabled(u,k,abFor(u,k)));
+    acts=`<div class="dk-acts"><button class="tile ${B.mode==='attack'&&!PH.self&&!atkNo?'active':''}" data-pabil="attack" ${atkNo?'disabled':''}><span class="c">${apCost(u)}</span><span class="g">${w.ranged?'➶':'⚔'}</span>Angriff</button>`+
+      aks.map(k=>{const a=abFor(u,k);const on=B.mode===k||PH.self===k;const dis=abDisabled(u,k,a);return `<button class="tile ${on&&!dis?'active':''}" data-pabil="${k}" ${dis?'disabled':''} title="${esc(a.desc)}"><span class="c">${a.ap}</span><span class="g">${abGlyph(a)}</span>${esc(phoneShort(a.name))}</button>`}).join('')+
+      `<button class="tile" id="b-wait" ${u.waited||u.ap<u.apMax||B.idx>=B.order.length-1?'disabled':''}><span class="g">⏳</span>Warten</button><button class="tile end primary ${canAny?'':'pulse'}" id="b-end">${canAny?'Zug<br>beenden':'Keine AP mehr<br>Zug beenden'}</button></div>`}
+  else acts=`<p class="hint dk-wait" style="margin:0;font-size:.75rem">${u.side!=='p'?esc(u.name)+' ist am Zug …':'…'}</p>`;
   const lg=B.log.slice(0,PH.log?14:1).map(l=>`<span class="${l.cls}">${esc(l.t)}</span>`).join('');
-  $('panel').innerHTML=card+(PH.det?unitCard(u,cost):'')+tgt+sel+acts+`<div class="dk-log ${PH.log?'open':''}" id="dk-log">${PH.log?'':'▸ '}${lg}</div>`;
+  {let fl=$('dk-float');if(!fl){fl=document.createElement('div');fl.id='dk-float';$('map-wrap').after(fl)}fl.innerHTML=tgt+sel}
+  $('panel').innerHTML=card+(PH.det?unitCard(u,cost):'')+acts+`<div class="dk-log ${PH.log?'open':''}" id="dk-log">${PH.log?'':'▸ '}${lg}</div>`;
   const q=id=>$(id);
   q('dk-unit').onclick=()=>{PH.det=!PH.det;phonePanel()};
   q('dk-log').onclick=()=>{PH.log=!PH.log;phonePanel()};
@@ -5097,8 +5108,8 @@ function phonePanel(){
     PH.self=null;B.mode=B.mode===k?'attack':k;renderPanel()});
   const fl=q('b-flee');if(fl){fl.disabled=!mine;fl.classList.toggle('arm',!!retreatArm);fl.textContent=retreatArm?'Wirklich fliehen?':'⚑ Rückzug'}
 }
-{const _rp=renderPanel;renderPanel=function(){if(B&&!B.setup&&phoneB())return phonePanel();const ob=$('b-order');if(ob)ob.innerHTML='';return _rp.apply(this,arguments)}}
-{const _bt=beginTurn;beginTurn=function(u){PH.self=null;const r=_bt.apply(this,arguments);if(u&&!u.dead&&B&&!B.over)setTimeout(()=>phoneCenter(u),60);return r}}
+{const _rp=renderPanel;renderPanel=function(){if(B&&!B.setup&&phoneB())return phonePanel();const ob=$('b-order');if(ob)ob.innerHTML='';const fl=$('dk-float');if(fl)fl.innerHTML='';return _rp.apply(this,arguments)}}
+{const _bt=beginTurn;beginTurn=function(u){PH.self=null;const r=_bt.apply(this,arguments);if(u&&!u.dead&&u.side==='p'&&B&&!B.over)setTimeout(()=>phoneReveal(u),80);return r}}
 (function(){const h=document.querySelector('#view-battle .bhead > span');if(!h)return;
   const z=document.createElement('button');z.className='small';z.id='b-zoom';z.type='button';
   const lab=()=>z.textContent=PH.zoom==='fit'?'⊕ Nah':'⊖ Alles';lab();
@@ -5125,7 +5136,7 @@ function phApplyZoom(z,ax,ay){const w=$('map-wrap'),s=phSizer();if(!phoneB()){s.
 function phSaveZ(){try{localStorage.setItem('soldundstahl-z',String(PH.z))}catch(e){}}
 /* Grundgröße fürs Handy: immer die „Nah“-Größe rendern, Zoom passiert per Skalierung */
 phoneHS=function(wrap,avail){const ah=Math.max(160,window.innerHeight-262);const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1));return Math.max(16,Math.min(hsH,48))};
-{const _rs=resize;resize=function(){_rs.apply(this,arguments);if(phoneB())phApplyZoom(PH.z);else phApplyZoom(1)}}
+{const _rs=resize;resize=function(){_rs.apply(this,arguments);if(phoneB()){const r=$('map-wrap').getBoundingClientRect();phApplyZoom(PH.z,r.left+(PH.offX||0),r.top+(PH.offY||0))}else phApplyZoom(1)}}
 phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w)return;const[x,y]=center(u.c,u.r),z=PH.za||1;
   const L=x*z+(PH.offX||0)-w.clientWidth/2,T=y*z+(PH.offY||0)-w.clientHeight/2;try{w.scrollTo({left:L,top:T,behavior:RM?'auto':'smooth'})}catch(e){w.scrollLeft=L;w.scrollTop=T}};
 (function(){
@@ -5154,12 +5165,15 @@ function phFitUnits(){if(!phoneB()||!B||!B.units)return;const w=$('map-wrap');co
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const u of us){const[x,y]=center(u.c,u.r);x0=Math.min(x0,x-HS*1.2);x1=Math.max(x1,x+HS*1.2);y0=Math.min(y0,y-HS*2.6);y1=Math.max(y1,y+HS*.9)}
   const z=Math.min(1,(w.clientWidth-6)/(x1-x0),(w.clientHeight-6)/(y1-y0));phApplyZoom(z);
   const zz=PH.za;w.scrollLeft=((x0+x1)/2)*zz+(PH.offX||0)-w.clientWidth/2;w.scrollTop=((y0+y1)/2)*zz+(PH.offY||0)-w.clientHeight/2;PH.noCenter=performance.now()}
-{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);PH.fitT=performance.now();[120,400,900].forEach(t=>setTimeout(phFitUnits,t));return r}}
+{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);PH.fitT=performance.now();setTimeout(phFitUnits,150);return r}}
 {const _bf=beginFight;beginFight=function(){const r=_bf.apply(this,arguments);setTimeout(phFitUnits,60);return r}}
 {const _pc=phoneCenter;phoneCenter=function(u){if(PH.noCenter&&B&&B.round<=1&&performance.now()-PH.noCenter<4000)return;return _pc(u)}}
 
+function phoneReveal(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap'),r=w.getBoundingClientRect(),cr=cv.getBoundingClientRect(),z=cr.width/(cv.clientWidth||1);const[x,y]=center(u.c,u.r);
+  const X=cr.left+x*z,Y=cr.top+y*z,m=HS*z;if(X>r.left+m*.5&&X<r.right-m*.5&&Y-m*1.6>r.top&&Y<r.bottom-m*.3)return;
+  try{w.scrollBy({left:X<r.left+m?X-r.left-m*1.5:X>r.right-m?X-r.right+m*1.5:0,top:Y-m*1.6<r.top?Y-m*2.2-r.top:Y>r.bottom-m*.3?Y-r.bottom+m:0,behavior:RM?'auto':'smooth'})}catch(e){}}
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021412').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021419').catch(()=>{}));</script>
 </body></html>
