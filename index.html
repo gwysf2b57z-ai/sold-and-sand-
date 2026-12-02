@@ -759,7 +759,7 @@ Object.assign(ARMORS,{
   nachtharnisch:{name:'Nachtharnisch',look:'kette',val:185,init:-5,price:4000,legendary:true,lore:'Geschwärzte Ringe, leicht wie Leder.'},
   lindwurm:{name:'Lindwurmschuppen',look:'platte',val:250,init:-10,price:5200,legendary:true,lore:'Aus den Schuppen einer Bestie, die keiner gesehen haben will.'},
 });
-const LEGENDARY=[...Object.keys(WEAPONS).filter(k=>WEAPONS[k].legendary).map(k=>({t:'w',k})),...Object.keys(ARMORS).filter(k=>ARMORS[k].legendary).map(k=>({t:'a',k}))];
+let LEGENDARY=[...Object.keys(WEAPONS).filter(k=>WEAPONS[k].legendary).map(k=>({t:'w',k})),...Object.keys(ARMORS).filter(k=>ARMORS[k].legendary).map(k=>({t:'a',k}))];
 function giveLegendary(notes){
   S.legOwned=S.legOwned||[];const pool=LEGENDARY.filter(x=>!S.legOwned.includes(x.k));if(!pool.length)return;
   const it=pick(pool);S.legOwned.push(it.k);S.stash.push(it);const d=itemDef(it);
@@ -865,7 +865,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=41;
+const BUILD=42;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -1263,7 +1263,7 @@ function refreshTown(t){
 const townHere=()=>S.towns.find(t=>t.c===S.party.c&&t.r===S.party.r);
 const fameWage=()=>{const r=S.renown||0;return r>=500?.3:r>=250?.2:r>=100?.1:0};
 const wagesPerDay=()=>Math.round(S.roster.reduce((a,m)=>a+m.wage,0)*(1+fameWage())*(1-lvlU('quartier')*.05)*(S.fest?.9:1));
-const eff=m=>{const b=lineBonus(m),dr=drift(m),pg=m.praeg||[];for(const k of['ms','rs','md','rd','init'])b[k]=(b[k]||0)+tfx(m,k);b.hp=(b.hp||0)+tfx(m,'hp')+(dr.hpMax||0)+(pg.includes('dick')?10:0);b.ms=(b.ms||0)+(dr.ms||0);b.rs=(b.rs||0)+(dr.rs||0);b.md=(b.md||0)+(dr.md||0)+(pg.includes('konter')?5:0);b.rd=(b.rd||0)+(dr.rd||0);b.init=(b.init||0)+(dr.init||0)+(pg.includes('geduld')?8:0);const a=ARMORS[m.armor],t=talBonus(m),j=injMal(m),q=traitMod(m);return{hpMax:Math.max(10,m.hpMax+(b.hp||0)+t.hp+j.hp+q.hp),ms:m.ms+(b.ms||0)+t.ms+j.ms+q.ms,rs:m.rs+(b.rs||0)+t.rs+j.rs+q.rs,md:m.md+(b.md||0)+t.md+j.md+q.md,rd:m.rd+(b.rd||0)+t.rd+j.rd+q.rd,init:m.init+(b.init||0)+a.init+t.init+j.init+q.init,armor:Math.round(a.val*(1+.1*(m.aq||0)))+t.armor,ap:Math.max(5,9+t.ap+j.ap+(pg.includes('laeufer')?1:0))}};
+const eff=m=>{const b=lineBonus(m),dr=drift(m),pg=m.praeg||[];for(const k of['ms','rs','md','rd','init'])b[k]=(b[k]||0)+tfx(m,k);b.hp=(b.hp||0)+tfx(m,'hp')+(dr.hpMax||0)+(pg.includes('dick')?10:0);b.ms=(b.ms||0)+(dr.ms||0);b.rs=(b.rs||0)+(dr.rs||0);b.md=(b.md||0)+(dr.md||0)+(pg.includes('konter')?5:0);b.rd=(b.rd||0)+(dr.rd||0);b.init=(b.init||0)+(dr.init||0)+(pg.includes('geduld')?8:0);const a=ARMORS[m.armor],t=talBonus(m),j=injMal(m),q=traitMod(m);return{hpMax:Math.max(10,m.hpMax+(b.hp||0)+t.hp+j.hp+q.hp+(a.lhp||0)),ms:m.ms+(b.ms||0)+t.ms+j.ms+q.ms,rs:m.rs+(b.rs||0)+t.rs+j.rs+q.rs,md:m.md+(b.md||0)+t.md+j.md+q.md+(a.lmd||0),rd:m.rd+(b.rd||0)+t.rd+j.rd+q.rd+(a.lrd||0),init:m.init+(b.init||0)+a.init+t.init+j.init+q.init,armor:Math.round(a.val*(1+.1*(m.aq||0)))+t.armor,ap:Math.max(5,9+t.ap+j.ap+(pg.includes('laeufer')?1:0))}};
 
 /* ================= Talentbaum: wächst mit der Spielweise ================= */
 const STYLES={
@@ -2257,7 +2257,7 @@ function itemDiff(it,cur){const d=itemDef(it),c=cur&&itemDef(cur);const out=[];c
 function openEquip(id,slot){
   const m=S.roster.find(x=>x.id===id);if(!m)return;const cur=slot==='w'?{t:'w',k:m.weapon}:slot==='a'?{t:'a',k:m.armor}:m.trinket?{t:'t',k:m.trinket}:null;
   const keys=[...new Set(S.stash.filter(i=>i.t===slot).map(i=>i.k))];const n={w:'Waffe',a:'Rüstung',t:'Beigabe'}[slot];
-  const cards=keys.map(k=>{const it={t:slot,k},cnt=S.stash.filter(i=>i.t===slot&&i.k===k).length;return `<div class="eq-card t${itemTier(it)}">${itemIcon(it)}<div class="eq-b"><b>${itemDef(it).legendary?'★ ':''}${esc(itemDef(it).name)}${cnt>1?` <small>×${cnt}</small>`:''}</b><span class="istat">${esc(itemStats(it))}</span><div class="diffs">${itemDiff(it,cur)}</div></div><button class="primary" data-eq="${k}">Anlegen</button></div>`}).join('');
+  const cards=keys.map(k=>{const it={t:slot,k},cnt=S.stash.filter(i=>i.t===slot&&i.k===k).length;return `<div class="eq-card t${itemTier(it)}">${itemIcon(it)}<div class="eq-b"><b>${itemDef(it).legendary?'★ ':''}${esc(itemDef(it).name)}${cnt>1?` <small>×${cnt}</small>`:''}</b><span class="istat">${esc(itemStats(it))}</span>${itemDef(it).lore?`<span class="muted" style="display:block;font-style:italic;margin-top:3px;font-size:.82em;line-height:1.3;text-transform:none;letter-spacing:0;font-variant:normal">${esc(itemDef(it).lore)}</span>`:''}<div class="diffs">${itemDiff(it,cur)}</div></div><button class="primary" data-eq="${k}">Anlegen</button></div>`}).join('');
   showOverlay(`<span class="label">${esc(m.name)} · ${n}</span><h2>${n} wählen</h2>
     ${cur?`<div class="eq-card cur t${itemTier(cur)}">${itemIcon(cur)}<div class="eq-b"><small>Angelegt</small><b>${esc(itemDef(cur).name)}</b><span class="istat">${esc(itemStats(cur))}</span></div>${slot==='t'?'<button data-eq="">Ablegen</button>':''}</div>`:''}
     <div class="eq-grid">${cards||`<p class="muted">Keine ${n==='Waffe'?'Waffen':n==='Rüstung'?'Rüstungen':'Beigaben'} im Lager. Im Zeughaus einer Stadt gibt es Nachschub.</p>`}</div>
@@ -3207,6 +3207,101 @@ Object.assign(ARMORS,{
 });
 ARMORS.schuppen.look='schuppe';ARMORS.spangen.look='lamelle';
 Object.assign(ARMCOL,{gambeson:['#9a4b36','#5a2a1e'],schuppe:['#9a9470','#545038'],lamelle:['#7f6e5a','#43372b'],ritter:['#e8ecef','#87939a']});
+const D_=ms=>D(ms);
+/* ================= v42: 100 legendäre Waffen und Rüstungen (Werte je Feldzug ausgewürfelt) ================= */
+const LEG_W=[
+ ['langschwert','Morgenrot'],['langschwert','Aschenkuss'],['langschwert','Nebelklinge'],['langschwert','Königsmahd'],['langschwert','Letzter Schwur'],
+ ['zweihaender','Grabesruh'],['zweihaender','Bergspalter'],['zweihaender','Schwarzer Mittag'],['zweihaender','Der Fünfzehnte Henker'],
+ ['saebel','Steppenwind'],['saebel','Mondsichel'],['saebel','Rotes Lächeln'],['saebel','Fuchszahn'],
+ ['dolch','Flüsterdorn'],['dolch','Natternzunge'],['dolch','Letzter Atem'],['dolch','Bettlers Rache'],
+ ['beil','Wolfsbeil'],['beil','Holzfällers Groll'],['beil','Krähenkerbe'],['beil','Hungerbeil'],
+ ['streitaxt','Schädelspalter'],['streitaxt','Eisbart'],['streitaxt','Donnerkeil'],['streitaxt','Torbrecher'],
+ ['hammer','Ambosswut'],['hammer','Glockenschlag'],['hammer','Knochenmühle'],['hammer','Bischofsfaust'],
+ ['flegel','Erntezorn'],['flegel','Kettenhund'],['flegel','Stummer Drescher'],
+ ['picke','Rabenschrei'],['picke','Helmknacker'],['picke','Bergmannsfluch'],
+ ['speer','Sonnenstich'],['speer','Pfahl des Grafen'],['speer','Wellenbrecher'],
+ ['glefe','Sichelmond'],['glefe','Rossfeind'],['glefe','Turmwächterin'],
+ ['schild','Eichenherz'],['schild','Ewige Wacht'],
+ ['turmschild','Festungsmauer'],['turmschild','Wall der Witwen'],
+ ['bogen','Krähenruf'],['bogen','Morgenpirsch'],['bogen','Schwalbenflug'],
+ ['langbogen','Fernes Gewitter'],['langbogen','Sternenschütze'],['langbogen','Taubenfall'],
+ ['armbrust','Bolzenkönigin'],['armbrust','Höllenwinde'],['armbrust','Stiller Richter'],
+ ['schleuder','Hirtenzorn'],['wurfspeer','Blitzbündel'],
+];
+const LEG_A=[
+ ['gambeson','Pilgermantel'],['gambeson','Bettlerseide'],['gambeson','Rotes Wams'],['gambeson','Fahnenträgers Rock'],['gambeson','Wandererschutz'],
+ ['leder','Wolfshaut'],['leder','Nachtfell'],['leder','Bärenleder'],['leder','Schattenwams'],['leder','Gerberlohn'],
+ ['schuppe','Drachenhaut'],['schuppe','Kleid des Fischkönigs'],['schuppe','Wurmpanzer'],['schuppe','Echsenhemd'],['schuppe','Kupferschuppen'],
+ ['lamelle','Steppenfürst'],['lamelle','Tausend Plättchen'],['lamelle','Rostrot'],['lamelle','Eisenblätter'],['lamelle','Ahnenpanzer'],
+ ['kette','Spinnennetz'],['kette','Silberringe'],['kette','Ring der Treuen'],['kette','Mondkette'],['kette','Kette des Büßers'],['kette','Leichter Morgen'],
+ ['platte','Bollwerk'],['platte','Grauer Turm'],['platte','Sonnenharnisch'],['platte','Eherne Haut'],['platte','Totengräbers Wehr'],
+ ['ritter','Ritter ohne Namen'],['ritter','Goldener Eid'],['ritter','Kaiserharnisch'],['ritter','Witwers Stolz'],['ritter','Letzte Bastion'],
+];
+const LEG_ORIG=['Geschmiedet in einer Nacht ohne Mond.','Aus dem Grab eines vergessenen Fürsten.','Ein Zwergenschmied soll daran sieben Jahre gearbeitet haben.','Gefunden im Schlamm eines alten Schlachtfelds.','Einst Beute eines Orkhäuptlings.','Ein Kloster hütete es, bis es brannte.','Es wechselte bei jedem Krieg den Besitzer.','Die Schmiede, die es schuf, gibt es nicht mehr.','Ein Hauptmann verspielte es beim Würfeln.','Es lag hundert Jahre unter dem Eis.','Ein König ließ es für seinen Leibwächter fertigen.','Händler schwören, es sei verflucht.'];
+const LEG_RUM=['Man sagt, es kennt den Namen seines Trägers.','Wer es führt, schläft schlecht.','Die Alten spucken aus, wenn sie es sehen.','In kalten Nächten summt es leise.','Kein Rost hat es je berührt.','Es soll nie zweimal denselben Herrn gehabt haben.','Hunde knurren, wenn es in der Nähe ist.','Seine Spuren findet man in vielen Liedern.','Wer es trug, kehrte immer heim. Bis auf einen.','Die Kerben darin erzählen von alten Siegen.'];
+const LEG_COL=[['#3a3f52','#14161f'],['#6b1f1f','#2a0b0b'],['#2f4d3a','#11201a'],['#7a6a3a','#3a2f12'],['#4a2f5a','#1d1024'],['#2d4a5e','#0f1d27'],['#8a8f96','#3a3e43'],['#5a3a22','#24160c'],['#9b7a2a','#4a3608']];
+const LEG_TPL_W=look=>{let best=null;for(const[k,d]of Object.entries(WEAPONS)){if(d.legendary||d.natural||k.startsWith('__'))continue;if(((d.look||k)===look)&&(!best||(d.tier||0)>(best.tier||0)))best=d}return best};
+const LEG_TPL_A=look=>{let best=null;for(const[k,d]of Object.entries(ARMORS)){if(d.legendary||d.natural||!d.price)continue;if(((d.look||k)===look)&&(!best||d.val>best.val))best=d}return best};
+const LEG_FXW=['blut','brand','saug','krit','henk','schreck','stun','spalt','rausch','praez'];
+const LEG_FXA=['dorn','regen','leben','wehr','zaeh','mut','leicht'];
+const LEG_FIXED={graukling:{krit:.15},witwenmacher:{spalt:15},sturmbogen:{praez:8},eidbrecher:{henk:1.5},dornenspeer:{blut:7},schwurschild:{saug:.2},nachtharnisch:{leicht:8},lindwurm:{zaeh:.12}};
+LEG_W.forEach(([look,name],i)=>{WEAPONS['lw'+(i+1)]={name,look,legendary:true,min:1,max:2,pen:.3,armor:1,hit:0,ap:4,range:1,price:5000}});
+LEG_A.forEach(([look,name],i)=>{const k='la'+(i+1);ARMORS[k]={name,look,legendary:true,val:100,init:0,price:5000}});
+let LEG_SEED=null;
+function legRoll(seed){
+  const rnd=mulberry(seed|0),U=(a,b)=>a+(b-a)*rnd(),I=(a,b)=>Math.floor(U(a,b+1)),P=a=>a[Math.floor(rnd()*a.length)];
+  const pickFx=(pool,n)=>{const p=pool.slice(),o=[];while(o.length<n&&p.length)o.push(p.splice(Math.floor(rnd()*p.length),1)[0]);return o};
+  const nfx=()=>rnd()<.25?3:2;
+  const rollW=(fx,d,k)=>{const v={};for(const f of fx){
+    if(f==='blut')v.blut=I(5,9);if(f==='brand')v.brand=I(4,7);if(f==='saug')v.saug=+U(.2,.35).toFixed(2);if(f==='krit')v.krit=+U(.12,.22).toFixed(2);
+    if(f==='henk')v.henk=+U(1.4,1.7).toFixed(1);if(f==='schreck')v.schreck=I(8,15);if(f==='stun')v.stun=+U(.12,.22).toFixed(2);if(f==='spalt')v.spalt=I(10,20);
+    if(f==='rausch')v.rausch=2;if(f==='praez')v.praez=I(6,12);}
+    return v};
+  LEG_W.forEach(([look],i)=>{const k='lw'+(i+1),b=LEG_TPL_W(look),d=WEAPONS[k];if(!b)return;
+    const m=U(1.12,1.3);d.min=Math.round(b.min*m);d.max=Math.round(b.max*m*U(1.0,1.08));d.pen=+(b.pen+U(.03,.12)).toFixed(2);d.armor=+(b.armor*U(1.0,1.2)).toFixed(2);
+    d.hit=(b.hit||0)+I(3,10);d.ap=b.ap;d.range=b.range;d.ranged=!!b.ranged;if(b.mdef){d.mdef=b.mdef+I(3,8);d.rdef=b.rdef+I(4,10)}else{delete d.mdef;delete d.rdef}
+    let fx=pickFx(LEG_FXW,nfx());if(rnd()<.3&&b.ap>3){d.ap=b.ap-1;d.lap=1}else delete d.lap;
+    if(b.ranged&&rnd()<.4){d.range=b.range+1;d.lrng=1}else delete d.lrng;
+    d.lfx=rollW(fx,d,k);if(d.lfx.praez)d.hit+=d.lfx.praez;
+    d.price=4000+I(0,20)*100;d.lore=P(LEG_ORIG)+' '+P(LEG_RUM)});
+  LEG_A.forEach(([look],i)=>{const k='la'+(i+1),b=LEG_TPL_A(look),d=ARMORS[k];if(!b)return;
+    d.val=Math.round(b.val*U(1.12,1.3));d.init=Math.round(b.init*U(.45,.8));delete d.lhp;delete d.lmd;delete d.lrd;
+    const v={};for(const f of pickFx(LEG_FXA,nfx())){
+      if(f==='dorn')v.dorn=+U(.2,.35).toFixed(2);if(f==='regen')v.regen=I(3,6);if(f==='leben'){v.leben=I(8,16);d.lhp=v.leben}
+      if(f==='wehr'){v.wehr=I(5,10);d.lmd=v.wehr;d.lrd=v.wehr}if(f==='zaeh')v.zaeh=+U(.08,.15).toFixed(2);if(f==='mut')v.mut=I(10,20);
+      if(f==='leicht'){v.leicht=I(6,12);d.init+=v.leicht}}
+    d.lfx=v;d.price=4500+I(0,20)*100;d.lore=P(LEG_ORIG)+' '+P(LEG_RUM);ARMCOL[k]=P(LEG_COL)});
+  for(const[k,fx]of Object.entries(LEG_FIXED)){const d=WEAPONS[k]||ARMORS[k];if(!d||d.lfx)continue;d.lfx=fx;if(fx.praez)d.hit+=fx.praez;if(fx.leicht)d.init+=fx.leicht}
+  LEG_SEED=seed;
+}
+LEGENDARY=[...Object.keys(WEAPONS).filter(k=>WEAPONS[k].legendary).map(k=>({t:'w',k})),...Object.keys(ARMORS).filter(k=>ARMORS[k].legendary).map(k=>({t:'a',k}))];
+legRoll(4242);
+function legSync(){if(!S)return;if(!S.legSeed)S.legSeed=(((S.seed|0)^0x5bd1e995)>>>0)||7;if(LEG_SEED!==S.legSeed)legRoll(S.legSeed)}
+const LEGFX_TXT={blut:v=>`Blutung ${v}/Rd`,brand:v=>`Brand ${v}/Rd (3 Rd)`,saug:v=>`Lebensraub ${Math.round(v*100)} %`,krit:v=>`${Math.round(v*100)} % Doppelschlag`,henk:v=>`×${v} gg. Verwundete`,schreck:v=>`Schrecken −${v} Moral`,stun:v=>`${Math.round(v*100)} % Betäuben`,spalt:v=>`Spaltet ${v} Rüstung`,rausch:()=>`Blutrausch +2 AP`,praez:v=>`Präzise +${v}`,
+  dorn:v=>`Dornen ${Math.round(v*100)} %`,regen:v=>`+${v} Leben/Rd`,leben:v=>`+${v} Leben`,wehr:v=>`+${v} Abwehr`,zaeh:v=>`−${Math.round(v*100)} % Schaden`,mut:v=>`+${v} Moral`,leicht:v=>`Leicht +${v} Ini`};
+const legFxText=d=>{if(!d||!d.lfx)return '';const l=Object.entries(d.lfx).map(([k,v])=>LEGFX_TXT[k]?LEGFX_TXT[k](v):'');if(d.lap)l.push('Leicht −1 AP');if(d.lrng)l.push('Weitschuss +1');return l.filter(Boolean).join(' · ')};
+{const _is=itemStats;itemStats=function(it){const s=_is(it),d=itemDef(it);const x=d&&d.legendary?legFxText(d):'';return x?s+' · ✦ '+x:s}}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);S.legSeed=null;legSync();return r}}
+let LEG_ATK=null;
+{const _da=doAttack;doAttack=async function(a,t,abil){const p=LEG_ATK;LEG_ATK=a;try{return await _da(a,t,abil)}finally{LEG_ATK=p}}}
+{const _ad=applyDamage;applyDamage=function(t,D,w){
+  const a=LEG_ATK,ok=!!(a&&w&&WEAPONS[a.weapon]&&w.name===WEAPONS[a.weapon].name),fx=(ok&&w.lfx)||{},tf=(ARMORS[t.armorKey]&&ARMORS[t.armorKey].lfx)||{};
+  if(fx.krit&&Math.random()<fx.krit){D*=2;setTimeout(()=>B&&float(t,'Doppelschlag!','#ffd27a',.95,1),D_(120))}
+  if(fx.henk&&t.hp<t.hpMax*.35)D*=fx.henk;
+  if(tf.zaeh)D*=1-tf.zaeh;
+  const r=_ad(t,Math.round(D),w);
+  if(!ok)return r;
+  if(fx.spalt&&t.armor>0){const x=Math.min(t.armor,fx.spalt);t.armor-=x;r.arm+=x}
+  if(t.hp>0){
+    if(fx.blut){(t.dots=t.dots||[]).push({dmg:fx.blut,turns:2,name:'Blutet',src:a})}
+    if(fx.brand){(t.dots=t.dots||[]).push({dmg:fx.brand,turns:3,name:'Brennt',src:a})}
+    if(fx.stun&&!t.stun&&Math.random()<fx.stun){t.stun=1;setTimeout(()=>B&&float(t,'betäubt!','#e3b866',.9,1),D_(300));addLog(`${t.name} ist betäubt (${w.name}).`,'sys')}
+    if(fx.schreck)changeMorale(t,-fx.schreck,w.name);
+  }else if(fx.rausch){a.ap+=fx.rausch;setTimeout(()=>B&&float(a,'Blutrausch +'+fx.rausch+' AP','#ff7a4a',.85),D_(250))}
+  if(fx.saug&&r.hp>0&&a.hp>0&&a.hp<a.hpMax){const h=Math.min(a.hpMax-a.hp,Math.max(1,Math.round(r.hp*fx.saug)));a.hp+=h;setTimeout(()=>B&&float(a,'+'+h,'#9cc46a',.8),D_(260))}
+  if(tf.dorn&&!w.ranged&&r.hp>0&&a.hp>1){const x=Math.min(a.hp-1,Math.max(1,Math.round(r.hp*tf.dorn)));a.hp-=x;setTimeout(()=>B&&float(a,'−'+x+' Dornen','#c58cff',.8),D_(300))}
+  return r}}
+{const _uf=unitFromMerc;unitFromMerc=function(m){const u=_uf(m),a=ARMORS[m.armor],fx=a&&a.lfx;if(u&&fx){if(fx.regen)u.regen=Math.max(u.regen||0,fx.regen);if(fx.mut)u.morale=Math.min(100,(u.morale||0)+fx.mut)}return u}}
 const TRINKETS={
   hasenpfote:{name:'Hasenpfote',icon:'paw',fx:{init:5},price:120,tier:0},
   wolfszahn:{name:'Wolfszahnkette',icon:'tooth',fx:{ms:4},price:150,tier:0},
@@ -4834,7 +4929,7 @@ function kasseHTML(){const w=wagesPerDay(),led=S.led||[],old=led.find(e=>e.d>=S.
 
 /* v27: Fernwaffen etwas schwächer (-12 % Schaden) */
 for(const w of Object.values(WEAPONS))if(w.ranged&&!w._nerf){w.min=Math.round(w.min*.88);w.max=Math.round(w.max*.88);w._nerf=1}
-S=load();if(!S)newGame();ecoMigrate();S.roster.forEach(fixUnknown);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(fixUnknown));
+S=load();if(!S)newGame();legSync();ecoMigrate();S.roster.forEach(fixUnknown);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(fixUnknown));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{W.cc.clear();if(B)B.bg=null});
 /* Alte Spielstände auf die wachsende Welt umstellen */
 if(S.ox==null){S.ox=0;S.oy=0;S.world.forEach(row=>row.forEach(t=>{t.v=1;delete t.s}));S.home=S.home||{c:S.towns[0].c,r:S.towns[0].r};S.pois=S.pois||[];syncDims();landRecalc();populate(0,0,WC-1,WR-1,true);delete S.land;save()}
@@ -4885,5 +4980,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021006').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021015').catch(()=>{}));</script>
 </body></html>
