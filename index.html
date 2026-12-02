@@ -794,7 +794,8 @@ let S=null;
 let SLOT=1;try{SLOT=+localStorage.getItem('soldundstahl-slot')||1}catch(e){}
 const slotKey=n=>n===1?SAVE_KEY:SAVE_KEY+'-s'+n;
 function slotMeta(){try{return JSON.parse(localStorage.getItem('soldundstahl-meta')||'{}')}catch(e){return{}}}
-function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
+const BUILD=26;
+function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
 
@@ -1961,7 +1962,7 @@ function badgeSVG(job){
 }
 let FIGN=0;
 function figureSVG(o,bare){
-  const jc=o.side==='e'?'#6e2a1f':JOBCOL[o.job||'rekrut'];
+  const jc=o.side==='e'?'#6e2a1f':(JOBCOL[o.job]||JOBCOL.rekrut);
   const id='f'+[o.side,o.race||'m',o.job||'x',o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0].join('_').replace(/[^a-z0-9_]/gi,'')+'_'+(FIGN=(FIGN+1)%1e6);
   const bgDef=`<radialGradient id="${id}bg" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="${shade(jc,.18)}"/><stop offset="1" stop-color="${shade(jc,-.62)}"/></radialGradient>`;
   const bg=bare?`<ellipse cx="32" cy="61" rx="16" ry="3.4" fill="#000" opacity=".5"/>`:`<rect width="64" height="64" fill="url(#${id}bg)"/><ellipse cx="32" cy="62" rx="22" ry="5" fill="#000" opacity=".3"/>`;
@@ -4197,7 +4198,7 @@ function drawTrav(ctx,now,HS,seen){for(const x of S.trav||[]){if(!seen(x.c,x.r))
 
 /* ================= Start ================= */
 initTree();
-S=load();if(!S)newGame();
+S=load();if(!S)newGame();S.roster.forEach(fixUnknown);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(fixUnknown));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{W.cc.clear();if(B)B.bg=null});
 /* Alte Spielstände auf die wachsende Welt umstellen */
 if(S.ox==null){S.ox=0;S.oy=0;S.world.forEach(row=>row.forEach(t=>{t.v=1;delete t.s}));S.home=S.home||{c:S.towns[0].c,r:S.towns[0].r};S.pois=S.pois||[];syncDims();landRecalc();populate(0,0,WC-1,WR-1,true);delete S.land;save()}
@@ -4208,22 +4209,23 @@ function askNewGame(){
   $('ng-yes').onclick=()=>{closeOverlay();B=null;try{retreatArm=false}catch(e){}newGame();showView('world');window.scrollTo({top:0})};
 }
 $('btn-new').onclick=askNewGame;
-function saveCode(){save();return 'SUS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
-function readCode(t){t=(t||'').trim();if(t.startsWith('SUS1:'))t=decodeURIComponent(escape(atob(t.slice(5).replace(/\s+/g,''))));const o=JSON.parse(t);if(!o||!o.roster||!o.world)throw new Error('kein Spielstand');return o}
-function openSaveDlg(){const code=saveCode();
+async function saveCode(){save();const j=JSON.stringify(S);if(window.CompressionStream){try{const u=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return 'SUS2:'+btoa(b)}catch(e){}}return 'SUS1:'+btoa(unescape(encodeURIComponent(j)))}
+async function readCode(t){t=(t||'').trim();if(t.startsWith('SUS2:')){if(!window.DecompressionStream)throw new Error('alt');const b=atob(t.slice(5).replace(/\s+/g,''));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);t=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}else if(t.startsWith('SUS1:'))t=decodeURIComponent(escape(atob(t.slice(5).replace(/\s+/g,''))));const o=JSON.parse(t);if(!o||!o.roster||!o.world)throw new Error('kein Spielstand');return o}
+function openSaveDlg(){let code='';
   showOverlay(`<span class="label">Spielstand</span><h2>Spielstände</h2>${slotsHTML()}<span class="label">Mitnehmen</span>
     <p>Mit diesem Code kannst du deine Kompanie auf ein anderes Gerät oder in die Handy-App mitnehmen. Kopieren, dort einfügen, fertig.</p>
     <div class="dlg-row"><button class="primary" id="sv-copy">Code kopieren</button>${window.self===window.top?'<button id="sv-file">Als Datei speichern</button>':''}</div>
-    <textarea id="sv-out" readonly rows="3" style="width:100%;font-size:.7rem">${code}</textarea>
+    <textarea id="sv-out" readonly rows="3" style="width:100%;font-size:.7rem">Code wird erstellt …</textarea>
     <span class="label">Spielstand laden</span><p class="hint">Code einfügen oder Datei wählen. Der aktuelle Stand wird dabei ersetzt.</p>
     <textarea id="sv-in" rows="3" style="width:100%;font-size:.75rem" placeholder="SUS1:..."></textarea>
     <div class="dlg-row"><button id="sv-load">Code laden</button><label class="btn-like"><input type="file" id="sv-pick" accept=".txt,.json,text/plain,application/json" hidden>Datei wählen</label><button id="sv-close">Schließen</button></div><p class="hint" id="sv-msg"></p>`);
   const msg=t=>$('sv-msg').textContent=t;
+  saveCode().then(c=>{code=c;if($('sv-out'))$('sv-out').value=c});
   $('sv-close').onclick=closeOverlay;
   slotsWire();
-  $('sv-copy').onclick=async()=>{try{await navigator.clipboard.writeText(code);msg('Kopiert.')}catch(e){$('sv-out').select();msg('Bitte den markierten Text von Hand kopieren.')}};
+  $('sv-copy').onclick=async()=>{if(!code)code=await saveCode();try{await navigator.clipboard.writeText(code);msg('Kopiert.')}catch(e){$('sv-out').select();msg('Bitte den markierten Text von Hand kopieren.')}};
   if($('sv-file'))$('sv-file').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='sold-und-stahl-tag'+S.day+'.txt';document.body.appendChild(a);a.click();a.remove();msg('Datei wird gespeichert.')}catch(e){msg('Speichern geht hier nicht. Nutze Code kopieren.')}};
-  const apply=t=>{try{const o=readCode(t);localStorage.setItem(slotKey(SLOT),JSON.stringify(o));msg('Geladen. Das Spiel startet neu …');setTimeout(()=>location.reload(),400)}catch(e){msg('Das ist kein gültiger Spielstand.')}};
+  const apply=async t=>{try{const o=await readCode(t);localStorage.setItem(slotKey(SLOT),JSON.stringify(o));msg('Geladen. Das Spiel startet neu …');setTimeout(()=>location.reload(),400)}catch(e){msg('Das ist kein gültiger Spielstand.')}};
   $('sv-load').onclick=()=>apply($('sv-in').value);
   $('sv-pick').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>apply(r.result);r.readAsText(f)};
 }
@@ -4238,10 +4240,12 @@ function slotsWire(){const root=$('overlay-root');
   root.querySelectorAll('[data-sd]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='Wirklich löschen?';return}const n=+b.dataset.sd;localStorage.removeItem(slotKey(n));const m=slotMeta();delete m[n];localStorage.setItem('soldundstahl-meta',JSON.stringify(m));openSaveDlg()}});
   if($('sv-bak'))$('sv-bak').onclick=()=>{try{const b=JSON.parse(localStorage.getItem('soldundstahl-bak'));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){}}}
 $('b-speed').onclick=()=>{SPEED=SPEED===1?2:SPEED===2?4:1;try{localStorage.setItem('soldundstahl-speed',SPEED)}catch(e){}$('b-speed').textContent='Tempo '+SPEED+'×'};$('b-speed').textContent='Tempo '+SPEED+'×';
+function fixUnknown(m){if(!m)return;if(!BGS[m.bg]){const k=m.bg||'unbekannt';BGS[k]=Object.assign({},BGS[Object.keys(BGS)[0]],{name:'Unbekannte Herkunft',race:undefined,volk:undefined});m.bg=k}if(!JOBS[m.job])m.job=Object.keys(JOBS)[0];if(m.weapon&&!WEAPONS[m.weapon])m.weapon=Object.keys(WEAPONS)[0]}
+if(S.ver&&S.ver>BUILD)setTimeout(()=>{try{showOverlay('<h2>Neuerer Spielstand</h2><p>Dieser Spielstand stammt aus einer neueren Version des Spiels. Hier fehlen manche Völker oder Inhalte. Bitte in der aktuellen App laden.</p><div class="dlg-actions"><button class="btn primary" onclick="closeOverlay()">Verstanden</button></div>')}catch(e){}},300);
 ensureFactions();S.roster.forEach(ensureMerc);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(ensureMerc));
 showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612011920').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612020727').catch(()=>{}));</script>
 </body></html>
