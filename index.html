@@ -939,7 +939,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=51;
+const BUILD=52;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -2455,7 +2455,7 @@ function payWages(days,notes){
 }
 
 /* ================= Hex-Raster ================= */
-const COLS=10,ROWS=7,PAD=6,SQ3=Math.sqrt(3);
+let COLS=10,ROWS=7;const PAD=6,SQ3=Math.sqrt(3);
 let HS=32;
 const MOVE={gras:2,wald:3,huegel:3,sumpf:4};
 const key=(c,r)=>c+','+r;
@@ -2519,7 +2519,7 @@ function startBattle(contract){
   resize();if(contract.noSetup){startRound();beginTurn(B.order[0])}else{B.setup={sel:null};const fo=S.formLast&&applyForm(S.formLast);if(fo&&S.formAuto){addLog('Gespeicherte Aufstellung übernommen.','sys');beginFight()}else{addLog(fo?'Letzte Aufstellung übernommen. Anpassen oder direkt kämpfen.':'Aufstellung: Stellt eure Leute auf, dann beginnt der Kampf.','sys');renderPanel()}}
   requestAnimationFrame(()=>{window.scrollTo({top:Math.max(0,$('view-battle').getBoundingClientRect().top+window.scrollY-6)});resize()});
 }
-const SETUP_COLS=3;
+let SETUP_COLS=3;
 function readForm(){const f={};B.units.filter(u=>u.side==='p'&&u.ref).forEach(u=>f[u.ref.id]=[u.c,u.r]);return f}
 function applyForm(f){if(!f)return 0;let n=0;for(const u of B.units.filter(u=>u.side==='p'&&u.ref)){const t=f[u.ref.id];if(!t)continue;const[c,r]=t;if(!inSetupZone(c,r))continue;const o=unitAt(c,r);if(o===u){n++;continue}if(o&&o.side!=='p')continue;if(o){o.c=u.c;o.r=u.r}u.c=c;u.r=r;n++}return n}
 function formSlots(){S.forms=S.forms||[null,null,null];return S.forms}
@@ -5185,8 +5185,10 @@ function autoEndCheck(){if(!B||B.over||B.setup||B.busy||!autoEndOn())return;cons
 {const _sh=slotsHTML;slotsHTML=function(){return _sh.apply(this,arguments)+`<span class="label" style="display:block;margin-top:1rem">Einstellungen</span><label class="card-row" style="gap:.6rem;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="opt-autoend" ${autoEndOn()?'checked':''}><span>Zug automatisch beenden, wenn keine AP mehr für Angriff, Fähigkeit oder Bewegung reichen</span></label>`}}
 {const _sw=slotsWire;slotsWire=function(){const r=_sw.apply(this,arguments);const c=$('opt-autoend');if(c)c.onchange=()=>{try{localStorage.setItem('soldundstahl-autoend',c.checked?'1':'0')}catch(e){}};return r}}
 
+/* v52: Handy hochkant: Schlachtfeld 7 breit, 10-13 hoch (passend zur Bildschirmhöhe), sonst 10 x 7 */
+{const _sb2=startBattle;startBattle=function(){if(phoneB()){COLS=7;SETUP_COLS=2;const ah=window.innerHeight-262,aw=window.innerWidth-12;ROWS=clamp(Math.floor((ah/aw*SQ3*7.5-3.1)/1.5)+1,10,13)}else{COLS=10;ROWS=7;SETUP_COLS=3}if(cv)cv.width=0;return _sb2.apply(this,arguments)}}
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021447').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021454').catch(()=>{}));</script>
 </body></html>
