@@ -639,6 +639,8 @@ button.wide{width:100%}
   .dk-acts button.end{flex:1 0 86px;width:auto;font-size:.75rem;font-weight:700}
   .dk-log{font-size:.7rem;color:#9a8b7e;padding:.1rem .3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   .dk-log.open{white-space:normal;max-height:9em;overflow-y:auto;display:flex;flex-direction:column}
+  body.in-battle .map-wrap,body.in-battle .map-wrap canvas{touch-action:pan-x pan-y!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  body.in-battle #map-sizer canvas{margin:0!important}
   .dk-log span.hit{color:#e8a090}.dk-log span.sys{color:#c9b98a}
 }
 
@@ -924,7 +926,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=46;
+const BUILD=47;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -5042,11 +5044,11 @@ if(S.ver&&S.ver>BUILD)setTimeout(()=>{try{showOverlay('<h2>Neuerer Spielstand</h
 ensureFactions();S.roster.forEach(ensureMerc);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(ensureMerc));
 showView('world');
 /* ================= v46: Handy hochkant: großes Schlachtfeld, Daumen-Steuerung ================= */
-const phoneB=()=>!!(window.matchMedia&&matchMedia('(max-width:700px) and (orientation:portrait)').matches);
+let phoneHS,phoneCenter;const phoneB=()=>!!(window.matchMedia&&matchMedia('(max-width:700px) and (orientation:portrait)').matches);
 const PH={zoom:(()=>{try{return localStorage.getItem('soldundstahl-zoom')||'nah'}catch(e){return 'nah'}})(),det:false,log:false,self:null};
-function phoneHS(wrap,avail){const ah=Math.max(160,Math.min(wrap.clientHeight+60,window.innerHeight-262));const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1)),hsW=(avail-2*PAD)/(SQ3*(COLS+.5));
+phoneHS=function(wrap,avail){const ah=Math.max(160,Math.min(wrap.clientHeight+60,window.innerHeight-262));const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1)),hsW=(avail-2*PAD)/(SQ3*(COLS+.5));
   return Math.max(14,PH.zoom==='fit'?Math.min(hsW,hsH):Math.min(hsH,48))}
-function phoneCenter(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w||w.scrollWidth<=w.clientWidth+4&&w.scrollHeight<=w.clientHeight+4)return;const[x,y]=center(u.c,u.r);
+phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w||w.scrollWidth<=w.clientWidth+4&&w.scrollHeight<=w.clientHeight+4)return;const[x,y]=center(u.c,u.r);
   try{w.scrollTo({left:x-w.clientWidth/2,top:y-w.clientHeight/2,behavior:RM?'auto':'smooth'})}catch(e){w.scrollLeft=x-w.clientWidth/2}}
 const ABG={self:'⛨',ally:'✚'};
 function abGlyph(a){return a.ranged?'➶':a.target==='self'?'⛨':a.target==='ally'?'✚':a.melee?'⚔':'✦'}
@@ -5104,9 +5106,52 @@ function phonePanel(){
   const f=document.createElement('button');f.className='small danger';f.id='b-flee';f.type='button';f.textContent='⚑ Rückzug';
   f.onclick=()=>{if(!B||B.over||B.busy||B.setup)return;if(!retreatArm){retreatArm=true;renderPanel();setTimeout(()=>{if(retreatArm){retreatArm=false;if(B&&!B.over)renderPanel()}},3500);return}retreatArm=false;finishBattle('retreat')};
   h.prepend(z);h.appendChild(f)})();
+/* ================= v47: Kampf-Zoom auf dem Handy: zwei Finger zoomen, ein Finger schieben ================= */
+PH.z=(()=>{try{const v=parseFloat(localStorage.getItem('soldundstahl-z'));return isFinite(v)&&v>0?v:1}catch(e){return 1}})();
+const ZMAX=1.6;
+function phSizer(){let s=$('map-sizer');if(!s){s=document.createElement('div');s.id='map-sizer';cv.before(s);s.appendChild(cv)}return s}
+function phZFit(){const w=$('map-wrap');const cw=cv.clientWidth||1,ch=cv.clientHeight||1;return Math.min(1,(w.clientWidth-6)/cw,(w.clientHeight-6)/ch)}
+function phApplyZoom(z,ax,ay){const w=$('map-wrap'),s=phSizer();if(!phoneB()){s.removeAttribute('style');cv.style.transform='';cv.style.position='';return}
+  const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return;const zf=phZFit();z=clamp(z,zf,ZMAX);
+  const r=w.getBoundingClientRect();if(ax==null){ax=r.left+w.clientWidth/2;ay=r.top+w.clientHeight/2}
+  const z0=PH.za||z,px=(w.scrollLeft+ax-r.left-(PH.offX||0))/z0,py=(w.scrollTop+ay-r.top-(PH.offY||0))/z0;
+  const W2=cw*z,H2=ch*z,offX=Math.max(0,(w.clientWidth-6-W2)/2),offY=Math.max(0,(w.clientHeight-6-H2)/2);
+  s.style.cssText=`position:relative;width:${W2}px;height:${H2}px;margin:${offY}px 0 0 ${offX}px;overflow:hidden`;
+  cv.style.position='absolute';cv.style.left='0';cv.style.top='0';cv.style.transformOrigin='0 0';cv.style.transform=`scale(${z})`;
+  PH.za=z;PH.z=z;PH.offX=offX;PH.offY=offY;
+  w.scrollLeft=px*z-(ax-r.left-offX);w.scrollTop=py*z-(ay-r.top-offY);
+  const zb=$('b-zoom');if(zb)zb.textContent=z<=zf+.02?'⊕ Nah':'⊖ Alles';
+}
+function phSaveZ(){try{localStorage.setItem('soldundstahl-z',String(PH.z))}catch(e){}}
+/* Grundgröße fürs Handy: immer die „Nah“-Größe rendern, Zoom passiert per Skalierung */
+phoneHS=function(wrap,avail){const ah=Math.max(160,window.innerHeight-262);const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1));return Math.max(16,Math.min(hsH,48))};
+{const _rs=resize;resize=function(){_rs.apply(this,arguments);if(phoneB())phApplyZoom(PH.z);else phApplyZoom(1)}}
+phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w)return;const[x,y]=center(u.c,u.r),z=PH.za||1;
+  const L=x*z+(PH.offX||0)-w.clientWidth/2,T=y*z+(PH.offY||0)-w.clientHeight/2;try{w.scrollTo({left:L,top:T,behavior:RM?'auto':'smooth'})}catch(e){w.scrollLeft=L;w.scrollTop=T}};
+(function(){
+  const w=$('map-wrap');phSizer();
+  const zb=$('b-zoom');if(zb){const nb=zb.cloneNode(true);zb.replaceWith(nb);
+    nb.onclick=()=>{const zf=phZFit();phApplyZoom(PH.z<=zf+.02?1:zf);phSaveZ();const u=B&&active();if(u&&PH.z>zf+.02)setTimeout(()=>phoneCenter(u),30)}}
+  let pin=null;const pts=new Map();let downAt=null;
+  const d2=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  w.addEventListener('touchstart',e=>{if(!phoneB())return;if(e.touches.length>=2){const a=e.touches[0],b=e.touches[1];pin={d:d2(a,b)||1,z:PH.za||1,mx:(a.clientX+b.clientX)/2,my:(a.clientY+b.clientY)/2};PH.gest=true;e.preventDefault()}},{passive:false});
+  w.addEventListener('touchmove',e=>{if(!pin||e.touches.length<2)return;e.preventDefault();const a=e.touches[0],b=e.touches[1];const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
+    w.scrollLeft-=mx-pin.mx;w.scrollTop-=my-pin.my;pin.mx=mx;pin.my=my;phApplyZoom(pin.z*d2(a,b)/pin.d,mx,my)},{passive:false});
+  const endT=e=>{if(pin&&e.touches.length<2){pin=null;PH.gestT=performance.now();phSaveZ()}if(!e.touches.length)setTimeout(()=>{PH.gest=false},0)};
+  w.addEventListener('touchend',endT);w.addEventListener('touchcancel',endT);
+  /* iOS Safari: eigene Seiten-Zoom-Gesten abfangen */
+  for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>{if(document.body.classList.contains('in-battle'))e.preventDefault()},{passive:false});
+  /* Tippen von Wischen/Zoomen unterscheiden: vor dem Spiel-Handler abfangen */
+  w.addEventListener('pointerdown',e=>{pts.set(e.pointerId,e);if(pts.size===1)downAt={x:e.clientX,y:e.clientY,sl:w.scrollLeft,st:w.scrollTop};if(pts.size>1)PH.gest=true},true);
+  const block=e=>{const multi=pts.size>1||PH.gest||(PH.gestT&&performance.now()-PH.gestT<400);const moved=downAt&&(Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>12||Math.abs(w.scrollLeft-downAt.sl)+Math.abs(w.scrollTop-downAt.st)>8);
+    pts.delete(e.pointerId);if(!pts.size)downAt=null;if(phoneB()&&e.pointerType!=='mouse'&&(multi||moved))e.stopPropagation()};
+  w.addEventListener('pointerup',block,true);w.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(!pts.size)downAt=null},true);
+  /* Maus/Trackpad: Strg+Rad zoomt */
+  w.addEventListener('wheel',e=>{if(!phoneB()||!e.ctrlKey)return;e.preventDefault();phApplyZoom((PH.za||1)*Math.exp(-e.deltaY*.01),e.clientX,e.clientY);phSaveZ()},{passive:false});
+})();
 
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021330').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021407').catch(()=>{}));</script>
 </body></html>
