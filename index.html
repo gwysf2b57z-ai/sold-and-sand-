@@ -939,7 +939,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=50;
+const BUILD=51;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -5174,9 +5174,19 @@ function phFitUnits(){if(!phoneB()||!B||!B.units)return;const w=$('map-wrap');co
 
 function phoneReveal(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap'),r=w.getBoundingClientRect(),cr=cv.getBoundingClientRect(),z=cr.width/(cv.clientWidth||1);const[x,y]=center(u.c,u.r);
   const X=cr.left+x*z,Y=cr.top+y*z,m=HS*z;if(X>r.left+m*.5&&X<r.right-m*.5&&Y-m*1.6>r.top&&Y<r.bottom-m*.3)return;
-  try{w.scrollBy({left:X<r.left+m?X-r.left-m*1.5:X>r.right-m?X-r.right+m*1.5:0,top:Y-m*1.6<r.top?Y-m*2.2-r.top:Y>r.bottom-m*.3?Y-r.bottom+m:0,behavior:RM?'auto':'smooth'})}catch(e){}}
+  try{w.scrollBy({left:X<r.left+m?X-r.left-m*1.5:X>r.right-m?X-r.right+m*1.5:0,top:Y-m*1.6<r.top?Y-m*2.2-r.top:Y>r.bottom-m*.3?Y-r.bottom+m:0,behavior:RM?'auto':'smooth'})}catch(e){}}/* v51: Zug automatisch beenden, wenn nichts mehr geht (abschaltbar im Menü „Spielstand“) */
+const autoEndOn=()=>{try{return localStorage.getItem('soldundstahl-autoend')!=='0'}catch(e){return true}};
+function nothingLeft(u){if(!u||u.side!=='p'||u.dead)return false;if(u.ap>=apCost(u))return false;
+  if(mercAbils(u).some(k=>!abDisabled(u,k,abFor(u,k))))return false;const rc=B.reach||reach(u);return !rc||rc.size<=1}
+function autoEndCheck(){if(!B||B.over||B.setup||B.busy||!autoEndOn())return;const u=active();if(!nothingLeft(u))return;
+  const tok=B.round+':'+B.idx;if(B.aeTok===tok)return;B.aeTok=tok;float(u,'Keine AP mehr','#ffd27a',.8);
+  setTimeout(()=>{if(!B||B.over||B.busy||B.round+':'+B.idx!==tok||active()!==u||!nothingLeft(u))return;retreatArm=false;PH.self=null;endTurn()},D(750))}
+{const _rp2=renderPanel;renderPanel=function(){const r=_rp2.apply(this,arguments);try{autoEndCheck()}catch(e){}return r}}
+{const _sh=slotsHTML;slotsHTML=function(){return _sh.apply(this,arguments)+`<span class="label" style="display:block;margin-top:1rem">Einstellungen</span><label class="card-row" style="gap:.6rem;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="opt-autoend" ${autoEndOn()?'checked':''}><span>Zug automatisch beenden, wenn keine AP mehr für Angriff, Fähigkeit oder Bewegung reichen</span></label>`}}
+{const _sw=slotsWire;slotsWire=function(){const r=_sw.apply(this,arguments);const c=$('opt-autoend');if(c)c.onchange=()=>{try{localStorage.setItem('soldundstahl-autoend',c.checked?'1':'0')}catch(e){}};return r}}
+
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021426').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021447').catch(()=>{}));</script>
 </body></html>
