@@ -865,7 +865,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=40;
+const BUILD=41;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -2038,6 +2038,7 @@ function figureSVG(o,bare){
   FIGO=o;const id='f'+[o.side,o.race||'m',o.job||'x',o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0,o.look==null?'':o.look,o.wq||0,o.aq||0,o.worn||0,o.rank||0,o.foe||'',o.cv||0].join('_').replace(/[^a-z0-9_]/gi,'')+'_'+(FIGN=(FIGN+1)%1e6);
   const bgDef=`<radialGradient id="${id}bg" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="${shade(jc,.18)}"/><stop offset="1" stop-color="${shade(jc,-.62)}"/></radialGradient>`;
   const bg=bare?`<ellipse cx="32" cy="61" rx="16" ry="3.4" fill="#000" opacity=".5"/>`:`<rect width="64" height="64" fill="url(#${id}bg)"/><ellipse cx="32" cy="62" rx="22" ry="5" fill="#000" opacity=".3"/>`;
+  if(typeof beastSVG3==='function'){const b3=beastSVG3(o,id,bg,bgDef);if(b3)return b3}
   if(o.foe==='sumpfschleicher')return beastSVG(o,id,bg,bgDef);
   if(lookW(o.weapon)==='biss'&&o.foe==='rudelfuehrer')return beastSVG(o,id,bg,bgDef);
   if(lookW(o.weapon)==='biss')return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs>${bgDef}<linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7abad"/><stop offset="1" stop-color="#55595c"/></linearGradient></defs>${bg}
@@ -3506,6 +3507,35 @@ const F3BB={"knueppel":[43.6,13,6.6,26.4],"beil":[43.6,15,9.6,24.4],"speer":[42,
 function weaponIcon3(k){const b=F3BB[k];if(!b)return null;const sz=Math.max(b[2],b[3])+2,cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;const sh=f3Shield(k,{});
   return `<svg viewBox="${(cx-sz/2).toFixed(1)} ${(cy-sz/2).toFixed(1)} ${sz.toFixed(1)} ${sz.toFixed(1)}" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="F3HATCH" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="2.2" stroke="${INK}" stroke-width=".55" opacity=".5"/></pattern></defs>${sh?sh.svg:''}${f3Weapon(k)}</svg>`}
 
+/* v41: Tiere im Holzschnitt-Stil */
+function beastSVG3(o,id,bg,bgDef){
+  const k=o.foe==='sumpfschleicher'?'echse':o.foe==='rudelfuehrer'?'alt':lookW(o.weapon)==='biss'?'wolf':null;if(!k)return null;
+  const P=(d,f,w)=>`<path d="${d}" fill="${f}" stroke="${INK}" stroke-width="${w==null?.7:w}" stroke-linejoin="miter"/>`;
+  const H=`url(#${id}bh)`;
+  const defs=`<defs>${bgDef}<pattern id="${id}bh" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="2.2" stroke="${INK}" stroke-width=".55" opacity=".55"/></pattern><pattern id="${id}bs" width="2.6" height="2" patternUnits="userSpaceOnUse"><path d="M0 0 Q1.3 2 2.6 0" stroke="${INK}" stroke-width=".35" fill="none" opacity=".7"/></pattern></defs>`;
+  let s='';
+  if(k==='echse'){const c='#6f8a5a',d='#2f4128';
+    s+=P('M14 50 L10 56 L14 56.6 L18 51Z',d)+P('M40 51 L38 57 L42 57.4 L44 51.6Z',d);
+    s+=P('M2 49 L14 45 L26 41.6 L42 41.4 L52 43.4 L58 43 L63 45.6 L61 48 L53 48.6 L44 52 L26 52.6 L14 50.4Z',c,.8)+P('M2 49 L14 45 L26 41.6 L42 41.4 L52 43.4 L58 43 L63 45.6 L61 48 L53 48.6 L44 52 L26 52.6 L14 50.4Z',`url(#${id}bs)`,0);
+    s+=P('M14 49 L26 52.6 L44 52 L53 48.6 L44 49.2 L26 49.6Z',H,0);
+    s+=[16,22,28,34,40,46].map(x=>P(`M${x} ${x<30?44:42} L${x+2} ${x<30?39.6:38} L${x+4} ${x<30?43.4:41.8}Z`,'#8a3a26',.5)).join('');
+    s+=P('M20 50.4 L17 57 L21 57.4 L24 51Z',c)+P('M46 50 L46 57 L50 57.2 L49.6 49.4Z',c);
+    s+=`<path d="M55.4 44.4 h1.6" stroke="#e8d84a" stroke-width="1.2"/><path d="M56 44 v.9" stroke="${INK}" stroke-width=".5"/><path d="M53 47.2 L61.4 46.6" stroke="${INK}" stroke-width=".5"/><path d="M54 47.2 l.6 .8 l.6 -.8 l.6 .8 l.6 -.8 l.6 .8 l.6 -.8" stroke="#efe7d2" stroke-width=".5" fill="none"/>`;
+  }else{const alt=k==='alt',c=alt?'#4c4f52':'#8a8c88',d=alt?'#1e2022':'#4a4c4a',eye=alt?'#e0402a':'#e8c84a';
+    s+=P('M12.4 35 L4 43.6 L6.4 45.4 L14.6 39.4Z',c);
+    s+=P('M17.4 43 L21.4 44 L20 52 L22 59.4 L18 59.4 L16 51.4Z',d)+P('M37.8 43.4 L41.4 43.4 L40.8 59.4 L37.4 59.4Z',d);
+    s+=P('M12 34 L22 29.6 L38 29.6 L44 26.6 L48.4 32 L46.6 43.6 L40 45.6 L22 45.6 L14 43.6Z',c,.8);
+    s+=P('M14 41 L22 45.6 L40 45.6 L46.6 43.6 L47.4 38 L40 41.6 L22 41.6Z',H,0);
+    s+=`<path d="M16 32.6 L18 30.6 L19.4 32.4 L21.4 29.8 L23 31.8 L25 29.4 L26.6 31.4 L28.6 29.2 L30.2 31.2 L32.4 29 L34 31 L36.4 28.8 L37.8 30.8 L40 28" stroke="${INK}" stroke-width=".6" fill="none"/>`;
+    s+=P('M23 44.4 L27 45.4 L26 52 L28 59.4 L24 59.4 L22 51.4Z',c)+P('M43 42.6 L46.6 42 L46 59.4 L42.4 59.4Z',c);
+    s+=P(`M42 30 L46 22.4 L50 18.4 L52.6 13 L54.6 18.2 L58.4 20 L62.6 26 L60.4 28.6 L55 29.2 L51 33.4 L46 34.4Z`,c,.8)+P('M51 33.4 L55 29.2 L60.4 28.6 L62.6 26 L58 26.8 L52 28Z',H,0);
+    s+=P('M49.4 19.6 L50.2 12.4 L53 18.2Z',d,.6);
+    s+=`<path d="M54 21.8 h2" stroke="${eye}" stroke-width="1.3"/><path d="M62.4 26.2 L55.4 27.8" stroke="${INK}" stroke-width=".6"/><path d="M56 27.6 l.5 1 l.5 -1 M58.4 27.2 l.5 1 l.5 -1" stroke="#efe7d2" stroke-width=".5" fill="none"/><path d="M61.6 25.4 h1.2" stroke="${INK}" stroke-width="1"/>`;
+    if(alt)s+=`<path d="M30 33 L35 38 M32 32.4 L36.4 36.6" stroke="#b9b2a8" stroke-width=".6"/><path d="M50.4 20.6 L53 25" stroke="#b9b2a8" stroke-width=".5"/>`;
+  }
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${defs}${bg}${s}</svg>`;
+}
+
 /* ================= Weltkarte (wächst beim Reisen) ================= */
 let WC=0,WR=0;const CH=16,W_SIGHT=4;
 function syncDims(){WR=S.world.length;WC=S.world[0].length}
@@ -4855,5 +4885,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021000').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021006').catch(()=>{}));</script>
 </body></html>
