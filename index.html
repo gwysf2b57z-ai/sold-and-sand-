@@ -604,7 +604,10 @@ button.wide{width:100%}
   body.in-battle .map-wrap{display:block!important}
   body.in-battle .map-wrap canvas{display:block;margin:0 auto!important;max-width:none!important;max-height:none!important;flex:none}
   body.in-battle .map-col,body.in-battle .panel,body.in-battle .map-wrap{width:100%;min-width:0;box-sizing:border-box}
-  body.in-battle .panel{flex:none;max-height:52vh;overflow-y:auto;gap:5px!important}
+  body.in-battle .panel{flex:none;height:184px;max-height:none;overflow-y:auto;overscroll-behavior:contain;gap:5px!important;box-sizing:border-box}
+  body.in-battle .bhead{height:34px;overflow:hidden;box-sizing:border-box}
+  body.in-battle #b-order{height:22px;box-sizing:border-box;align-items:center}
+  .dk-log.open{max-height:none!important}
   body.in-battle .panel>.log,body.in-battle .panel>div>.order{display:none}
   .dk-unit{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:.15rem .55rem;align-items:center;padding:.4rem .5rem;border:1px solid #3a2c25;border-radius:6px;background:linear-gradient(165deg,#1c1816,#110e0d);cursor:pointer}
   .dk-unit.enemy{border-color:#6a2a1e}
@@ -936,7 +939,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=49;
+const BUILD=50;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -5126,7 +5129,7 @@ function phApplyZoom(z,ax,ay){const w=$('map-wrap'),s=phSizer();if(!phoneB()){s.
   const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return;const zf=phZFit();z=clamp(z,zf,ZMAX);
   const r=w.getBoundingClientRect();if(ax==null){ax=r.left+w.clientWidth/2;ay=r.top+w.clientHeight/2}
   const z0=PH.za||z,px=(w.scrollLeft+ax-r.left-(PH.offX||0))/z0,py=(w.scrollTop+ay-r.top-(PH.offY||0))/z0;
-  const W2=cw*z,H2=ch*z,offX=Math.max(0,(w.clientWidth-6-W2)/2),offY=Math.max(0,(w.clientHeight-6-H2)/2);
+  const W2=cw*z,H2=ch*z,offX=Math.max(0,(w.clientWidth-6-W2)/2),offY=0;
   s.style.cssText=`position:relative;width:${W2}px;height:${H2}px;margin:${offY}px 0 0 ${offX}px;overflow:hidden`;
   cv.style.position='absolute';cv.style.left='0';cv.style.top='0';cv.style.transformOrigin='0 0';cv.style.transform=`scale(${z})`;
   PH.za=z;PH.z=z;PH.offX=offX;PH.offY=offY;
@@ -5140,7 +5143,7 @@ phoneHS=function(wrap,avail){const ah=Math.max(160,window.innerHeight-262);const
 phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w)return;const[x,y]=center(u.c,u.r),z=PH.za||1;
   const L=x*z+(PH.offX||0)-w.clientWidth/2,T=y*z+(PH.offY||0)-w.clientHeight/2;try{w.scrollTo({left:L,top:T,behavior:RM?'auto':'smooth'})}catch(e){w.scrollLeft=L;w.scrollTop=T}};
 (function(){
-  const w=$('map-wrap');phSizer();
+  const w=$('map-wrap');phSizer();if(!$('b-order')){const ob=document.createElement('div');ob.id='b-order';w.before(ob)}
   const zb=$('b-zoom');if(zb){const nb=zb.cloneNode(true);zb.replaceWith(nb);
     nb.onclick=()=>{const zf=phZFit();phApplyZoom(PH.z<=zf+.02?1:zf);phSaveZ();const u=B&&active();if(u&&PH.z>zf+.02)setTimeout(()=>phoneCenter(u),30)}}
   let pin=null;const pts=new Map();let downAt=null;
@@ -5175,5 +5178,5 @@ function phoneReveal(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap'),r=w.ge
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021419').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021426').catch(()=>{}));</script>
 </body></html>
