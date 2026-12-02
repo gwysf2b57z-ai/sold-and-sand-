@@ -543,6 +543,12 @@ button.wide{width:100%}
   body.in-battle #b-biome .muted{display:none}
   body.in-battle #b-biome{flex-shrink:0;font-size:.8rem}
   body.in-battle #b-legend{display:none}
+    .crest-h{display:flex;align-items:center;gap:.5rem}.crest-btn{width:2.1rem;height:2.5rem;padding:0;border:0;background:none;cursor:pointer;flex:none}.crest-btn svg,.b-crest svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .b-crest{width:1.5rem;height:1.8rem;flex:none;margin-right:.35rem}@media (max-width:430px){.b-crest{display:none}}.bhead-l{display:flex;align-items:center}
+  .crest-ed{display:grid;grid-template-columns:7rem 1fr;gap:1rem;align-items:start}.crest-ed .prev{width:7rem;height:8.4rem}.crest-ed .prev svg{width:100%;height:100%}
+  .crest-row{display:flex;flex-wrap:wrap;gap:.3rem;margin:.25rem 0 .7rem}.crest-row button{min-width:0;padding:.2rem;border-radius:.3rem}.crest-row button.on{outline:2px solid #e8b85a;outline-offset:1px}
+  .sw{width:1.7rem;height:1.7rem;border:1px solid #000;display:block;border-radius:.2rem}.crest-row .opt svg{width:1.9rem;height:2.2rem;display:block}
+  @media (max-width:560px){.crest-ed{grid-template-columns:1fr}.crest-ed .prev{margin:0 auto}}
   body.in-battle #b-fx,body.in-battle #b-speed{padding:.25rem .5rem;font-size:.75rem;white-space:nowrap}
   body.in-battle #b-round{font-size:.8rem;white-space:nowrap}
   body.in-battle .battle{gap:.4rem}
@@ -596,7 +602,7 @@ button.wide{width:100%}
   </section>
   <section id="view-camp" hidden></section>
   <section id="view-battle" hidden>
-    <div class="bhead"><div class="bhead-l"><h2 id="b-title"></h2><div id="b-biome" class="biome"></div></div><span style="display:flex;gap:.4rem;align-items:center"><button class="small" id="b-speed" type="button" title="Kampftempo">Tempo 1×</button><button class="small" id="b-fx" type="button" title="Effekte für ältere Geräte reduzieren">FX voll</button><span class="muted" id="b-round"></span></span></div>
+    <div class="bhead"><div class="bhead-l"><span id="b-crest" class="b-crest"></span><h2 id="b-title"></h2><div id="b-biome" class="biome"></div></div><span style="display:flex;gap:.4rem;align-items:center"><button class="small" id="b-speed" type="button" title="Kampftempo">Tempo 1×</button><button class="small" id="b-fx" type="button" title="Effekte: voll (FX) oder sparsam für ältere Geräte (FX ½)">FX</button><span class="muted" id="b-round"></span></span></div>
     <div class="battle">
       <div class="map-col"><div class="map-wrap" id="map-wrap"><canvas id="map"></canvas></div><div id="b-legend" class="injs" style="margin-top:.5rem"></div></div>
       <aside class="panel" id="panel"></aside>
@@ -795,7 +801,7 @@ let S=null;
 let SLOT=1;try{SLOT=+localStorage.getItem('soldundstahl-slot')||1}catch(e){}
 const slotKey=n=>n===1?SAVE_KEY:SAVE_KEY+'-s'+n;
 function slotMeta(){try{return JSON.parse(localStorage.getItem('soldundstahl-meta')||'{}')}catch(e){return{}}}
-const BUILD=31;
+const BUILD=32;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -1859,7 +1865,7 @@ function healInjuries(days){
   const doc=(S.roster.some(m=>isJob(m,'feldscher'))?1.5:1)*[1,1.25,1.5,2][lvlU('lazarett')];
   S.roster.forEach(m=>{(m.injuries||[]).forEach(i=>{if(!i.perm)i.days-=days*doc});const gone=(m.injuries||[]).filter(i=>!i.perm&&i.days<=0);if(gone.length){m.injuries=m.injuries.filter(i=>i.perm||i.days>0);gone.forEach(i=>chron(m.name+': '+i.name+' ist verheilt.'))}m.hp=Math.min(m.hp,eff(m).hpMax)});
 }
-function figOf(m,side='p'){const inj=m.injuries||[];let worn=0;try{const r=m.hp/eff(m).hpMax;worn=r<.4?2:r<.75?1:0}catch(e){}return{side,look:m.id,wq:m.wq||0,aq:m.aq||0,rank:m.lvl>=15?3:m.lvl>=10?2:m.lvl>=5?1:0,worn,race:raceOfBg(m.bg),job:m.job,weapon:m.weapon,armor:m.armor,bandage:inj.some(i=>i.look==='bandage'),patch:inj.some(i=>i.look==='patch'),sling:inj.some(i=>i.look==='sling')}}
+function figOf(m,side='p'){const inj=m.injuries||[];let worn=0;const cv=crestHash();try{const r=m.hp/eff(m).hpMax;worn=r<.4?2:r<.75?1:0}catch(e){}return{side,cv,look:m.id,wq:m.wq||0,aq:m.aq||0,rank:m.lvl>=15?3:m.lvl>=10?2:m.lvl>=5?1:0,worn,race:raceOfBg(m.bg),job:m.job,weapon:m.weapon,armor:m.armor,bandage:inj.some(i=>i.look==='bandage'),patch:inj.some(i=>i.look==='patch'),sling:inj.some(i=>i.look==='sling')}}
 function injChips(m){return (m.injuries||[]).length?`<div class="injs">${m.injuries.map(i=>`<span class="chip ${i.perm?'perm':''}" title="${esc(fmtMal(i.mal))}">${esc(i.name)} <span class="num">${esc(fmtMal(i.mal))}</span> · ${i.perm?'dauerhaft':Math.max(1,Math.ceil(i.days))+' T.'}</span>`).join('')}</div>`:''}
 
 /* ================= Figuren: Ausrüstung und Laufbahn sichtbar ================= */
@@ -1965,7 +1971,7 @@ function badgeSVG(job){
 let FIGN=0;
 function figureSVG(o,bare){
   const jc=o.side==='e'?foeCol(o):(JOBCOL[o.job]||JOBCOL.rekrut);
-  FIGO=o;const id='f'+[o.side,o.race||'m',o.job||'x',o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0,o.look==null?'':o.look,o.wq||0,o.aq||0,o.worn||0,o.rank||0,o.foe||''].join('_').replace(/[^a-z0-9_]/gi,'')+'_'+(FIGN=(FIGN+1)%1e6);
+  FIGO=o;const id='f'+[o.side,o.race||'m',o.job||'x',o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0,o.look==null?'':o.look,o.wq||0,o.aq||0,o.worn||0,o.rank||0,o.foe||'',o.cv||0].join('_').replace(/[^a-z0-9_]/gi,'')+'_'+(FIGN=(FIGN+1)%1e6);
   const bgDef=`<radialGradient id="${id}bg" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="${shade(jc,.18)}"/><stop offset="1" stop-color="${shade(jc,-.62)}"/></radialGradient>`;
   const bg=bare?`<ellipse cx="32" cy="61" rx="16" ry="3.4" fill="#000" opacity=".5"/>`:`<rect width="64" height="64" fill="url(#${id}bg)"/><ellipse cx="32" cy="62" rx="22" ry="5" fill="#000" opacity=".3"/>`;
   if(o.foe==='sumpfschleicher')return beastSVG(o,id,bg,bgDef);
@@ -1998,7 +2004,7 @@ function figureSVG(o,bare){
     ${o.patch&&lookA(o.armor)!=='platte'?`<circle cx="29.4" cy="24.2" r="2.1" fill="#111" stroke="${INK}" stroke-width=".5"/><path d="M24.6 21.5 L39.4 26.5" stroke="#111" stroke-width=".9"/>`:''}
     ${o.bandage?`<path d="M24.6 19.2 Q32 16.6 39.4 19.2 L39.4 21.8 Q32 19.2 24.6 21.8Z" fill="#ece6d6" stroke="${INK}" stroke-width=".6"/><circle cx="36" cy="20" r="1.2" fill="#b3301e"/><path d="M22 41 L42 45" stroke="#ece6d6" stroke-width="2.4"/><path d="M22 41 L42 45" stroke="${INK}" stroke-width=".4" stroke-dasharray="2 2"/>`:''}
     ${o.sling?`<path d="M23 36 L41 47 L27 47 Z" fill="#ddd6c4" stroke="${INK}" stroke-width=".7"/>`:''}
-    ${weaponSVG(lookW(o.weapon))}${weapFX(o)}${LEGW?`<circle cx="52" cy="14" r="6" fill="#ffd36a" opacity=".28"/><path d="M52 9 L53 13 L57 14 L53 15 L52 19 L51 15 L47 14 L51 13Z" fill="#fff3c4"/>`:''}<circle cx="45.5" cy="47.5" r="2.4" fill="url(#${id}s)" stroke="${INK}" stroke-width=".9"/>
+    ${weaponSVG(lookW(o.weapon))}${o.cv?shieldCrest(o):''}${weapFX(o)}${LEGW?`<circle cx="52" cy="14" r="6" fill="#ffd36a" opacity=".28"/><path d="M52 9 L53 13 L57 14 L53 15 L52 19 L51 15 L47 14 L51 13Z" fill="#fff3c4"/>`:''}<circle cx="45.5" cy="47.5" r="2.4" fill="url(#${id}s)" stroke="${INK}" stroke-width=".9"/>
     </g>${o.side==='p'&&!bare?badgeSVG(o.job||'rekrut'):''}</svg>`;
 }
 
@@ -2096,7 +2102,7 @@ function beastSVG(o,id,bg,bgDef){
     <path d="M47 22.5 L48.5 15 L51.5 21.5Z" fill="#3a3d40" stroke="${INK}" stroke-width=".8"/><circle cx="52.5" cy="27" r="1.6" fill="#ff4a2a"/><circle cx="52.5" cy="27" r="3" fill="#ff4a2a" opacity=".25"/>
     <path d="M49 24 L54 30 M26 36 L31 41 M28 35 L33 40" stroke="#c98374" stroke-width=".8"/><path d="M61 29.5 L56 31 L58.5 33" stroke="#eee" stroke-width=".9" fill="none"/></svg>`}
 const FIGCACHE={};
-function figImg(o,bare){const k=[o.side,o.race,o.job,o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0,o.look==null?'':o.look,o.wq||0,o.aq||0,o.worn||0,o.rank||0,o.foe||''].join('|');if(!FIGCACHE[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(figureSVG(o,bare));FIGCACHE[k]=im}return FIGCACHE[k]}
+function figImg(o,bare){const k=[o.side,o.race,o.job,o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0,o.look==null?'':o.look,o.wq||0,o.aq||0,o.worn||0,o.rank||0,o.foe||'',o.cv||0].join('|');if(!FIGCACHE[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(figureSVG(o,bare));FIGCACHE[k]=im}return FIGCACHE[k]}
 const CFILT=(()=>{try{const c=document.createElement('canvas').getContext('2d');c.filter='blur(1px)';return c.filter==='blur(1px)'}catch(e){return false}})();
 const GRADE='saturate(.8) sepia(.14) contrast(1.04)';
 const FIGBMP=new WeakMap();
@@ -2225,7 +2231,7 @@ function renderCamp(){
   const tabBar=`<nav class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" aria-selected="${k===campTab}" class="tab ${k===campTab?'on':''}" data-act="tab" data-tab="${k}">${n}${c?`<span class="badge">${c}</span>`:''}</button>`).join('')}</nav>`;
   const away=`<section class="sec"><h2>Unterwegs</h2><p class="muted">Anwerben, Handel und neue Aufträge gibt es nur in Städten. Ausrüstung tauschen und Steigerungen wählen geht überall.</p></section>`;
   const panes={
-    kompanie:`<section class="sec"><div class="sec-head"><h2>Die Kompanie</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Leute · ${dep}/${MAX_DEP} im Einsatz</span></div>
+    kompanie:`<section class="sec"><div class="sec-head"><h2 class="crest-h"><button class="crest-btn" type="button" data-act="wappen" title="Wappen gestalten">${crestSVG(S.crest||CREST0)}</button>Die Kompanie</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Leute · ${dep}/${MAX_DEP} im Einsatz</span></div>
         ${kasseHTML()}
         ${roster}
         <div class="card-row"><span class="muted">Rasten heilt alle um 15 Leben und kostet einen Tag Sold (${wagesPerDay()} Gold).</span><button data-act="rest" ${S.roster.length?'':'disabled'}>Einen Tag rasten</button></div>
@@ -2293,6 +2299,7 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='perk'){const m=S.roster.find(x=>x.id==b.dataset.id);if(m&&m.points>0){PERKS[b.dataset.k].f(m);m.points--}}
   if(act==='rest'){restDay()}
   if(act==='arena'){if(!T||(T.arena||-9)+3>S.day)return;T.arena=S.day;save();startBattle({title:'Arena von '+T.name,place:'',reward:250+dangerAt(T.c,T.r)*150,foes:arenaFoes(T),event:true,arena:true,tier:dangerAt(T.c,T.r),biome:'ebene'});return}
+  if(act==='wappen'){openCrest();return}
   if(ecoAct(act,T,b)){save();renderCamp();return}
   townAct(act,T);
   if(act==='contract'){if(!T||S.active||(S.rep[T.faction]||0)<=-40)return;S.active=T.contracts.splice(+b.dataset.i,1)[0];S.active.faction=T.faction;S.active.reward=Math.round(S.active.reward*rewMult(T.faction));chron(`Auftrag „${S.active.title}“ in ${T.name} angenommen.`);save();showView('world');return}
@@ -2362,7 +2369,7 @@ function startBattle(contract){
   if(contract.foesF)place(contract.foesF.map(k=>{const u=unitFromFoe(k);u.side='f';return u}),[COLS-4,COLS-3]);
   if(contract.allies)place(contract.allies.map(k=>{const u=unitFromFoe(k);u.side='a';u.name='Verbündet: '+u.name;return u}),[COLS-4,COLS-3]);
   showView('battle');
-  $('b-title').textContent=contract.title+(contract.place?' bei '+contract.place:'');
+  $('b-title').textContent=contract.title+(contract.place?' bei '+contract.place:'');$('b-crest').innerHTML=crestSVG(S.crest||CREST0);
   {const bi=BIOMES[B.biome];$('b-biome').innerHTML=`<span class="biome-ico">${bi.icon}</span><strong>${bi.name}</strong><span class="muted">${bi.hint}</span>`;
    const types=new Set();B.tiles.forEach(row=>row.forEach(t=>{types.add(t.t)}));if(B.tiles.some(row=>row.some(t=>t.h)))types.add('huegel');
    $('b-legend').innerHTML=[...types].map(k=>`<span class="chip legend-chip">${TILE_INFO[k]}</span>`).join('')}
@@ -3627,7 +3634,7 @@ function townLife(ctx,now,HS,seen,cam,Wd,Hd){
   for(const t of S.towns){if(!seen(t.c,t.r))continue;const[x,y]=wcenter(t.c,t.r);if(x<cam.x-60||x>cam.x+Wd+60||y<cam.y-80||y>cam.y+Hd+60)continue;const sz=tsz(t),s=HS*.42*(.78+sz*.09);
     smoke(ctx,x-s*1.0,y-s*.35,now,s,false,t.id%7);if(sz>=3)smoke(ctx,x+s*1.05,y-s*.25,now,s*.9,false,t.id%5+2);
     if(S.fest===t.id){const wv=Math.sin(now/240)*s*.12;ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-s*.9,y-s*1.6);ctx.lineTo(x-s*.9,y-s*4.2);ctx.stroke();
-      ctx.fillStyle='#d4a650';ctx.beginPath();ctx.moveTo(x-s*.9,y-s*4.2);ctx.quadraticCurveTo(x-s*.1,y-s*4.2+wv,x+s*.6,y-s*3.95+wv);ctx.lineTo(x+s*.2,y-s*3.6+wv);ctx.lineTo(x+s*.6,y-s*3.25+wv);ctx.quadraticCurveTo(x-s*.1,y-s*3.4,x-s*.9,y-s*3.3);ctx.closePath();ctx.fill();ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle=(S.crest||CREST0).f1;ctx.beginPath();ctx.moveTo(x-s*.9,y-s*4.2);ctx.quadraticCurveTo(x-s*.1,y-s*4.2+wv,x+s*.6,y-s*3.95+wv);ctx.lineTo(x+s*.2,y-s*3.6+wv);ctx.lineTo(x+s*.6,y-s*3.25+wv);ctx.quadraticCurveTo(x-s*.1,y-s*3.4,x-s*.9,y-s*3.3);ctx.closePath();ctx.fill();ctx.lineWidth=1;ctx.stroke();
       if(typeof drawCrest==='function')drawCrest(ctx,x-s*.25,y-s*3.75,s*.55);
       ctx.fillStyle='rgba(255,215,120,.9)';ctx.font=`700 ${Math.max(9,Math.round(HS*.5))}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.fillText('Festung',x,y-s*4.6)}}}
 function warCamp(ctx,x,y,HS,now){const pr=.5+.5*Math.sin(now/330);ctx.strokeStyle=`rgba(210,50,30,${.35+pr*.4})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+HS*.35,HS*(1+pr*.25),HS*(.42+pr*.1),0,0,7);ctx.stroke();
@@ -3660,6 +3667,47 @@ function worldLight(ctx,now,HS,seen,cam,Wd,Hd){
 function battleLight(ctx,now,W,H){if(!B)return;if(B.wx===undefined){try{B.wx=S.party?wxAt(S.party.c,S.party.r):'klar';}catch(e){B.wx='klar'}}if(B.hour===undefined)B.hour=S&&S.hours!=null?S.hours:12;
   const T=todOf(B.hour);if(T.night>0||T.warm>0){const L=B.units.filter(u=>!u.dead&&u.side!=='e').slice(0,4).map(u=>{const[x,y]=center(u.c,u.r);return[x,y-HS*.3,HS*1.6]});todShade(ctx,W,H,T,L,.32)}
   if(B.wx&&B.wx!=='klar'&&!(B.wx==='nebel'&&biomeOf().amb==='fog'))wxParts(ctx,now,W,H,B.wx,.8)}
+
+/* ================= v32: Kompanie-Wappen und Banner ================= */
+const TINKT=[['Gold','#d9a83a'],['Silber','#e6e6de'],['Rot','#a3261c'],['Blau','#1f4f8a'],['Grün','#2f6a35'],['Schwarz','#1d1b1a'],['Purpur','#5e2a6a'],['Braun','#7a4a24']];
+const TEIL=[['none','Schlicht'],['split','Gespalten'],['fess','Geteilt'],['bend','Schräg'],['chevron','Sparren'],['quarter','Geviert'],['cross','Kreuz'],['bordure','Bord']];
+const ZEICHEN=['none','tower','swords','axe','hammer','spear','skull','crown','flame','moon','sun','eye','claw','leaf','arrows','target','drop','flag','shield'];
+const CREST0={f1:'#a3261c',f2:'#d9a83a',div:'none',ch:'swords',cc:'#d9a83a'};
+function crestHash(){const c=typeof S!=='undefined'&&S&&S.crest;if(!c)return 0;const k=[c.f1,c.f2,c.div,c.ch,c.cc].join();let h=7;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))|0;return(h>>>0)%1e7||1}
+const SHIELDP='M4 4 H36 V22 Q36 38 20 45 Q4 38 4 22Z';
+function crestBody(c,id){const d=c.div,f2=c.f2;let x='';
+  if(d==='split')x=`<rect x="20" y="0" width="20" height="48" fill="${f2}"/>`;
+  if(d==='fess')x=`<rect x="0" y="20" width="40" height="28" fill="${f2}"/>`;
+  if(d==='bend')x=`<path d="M0 0 L12 0 L40 34 L40 48 Z" fill="${f2}"/>`;
+  if(d==='chevron')x=`<path d="M0 40 L20 16 L40 40 L40 30 L20 6 L0 30Z" fill="${f2}"/>`;
+  if(d==='quarter')x=`<rect x="20" y="0" width="20" height="22" fill="${f2}"/><rect x="0" y="22" width="20" height="26" fill="${f2}"/>`;
+  if(d==='cross')x=`<rect x="16.5" y="0" width="7" height="48" fill="${f2}"/><rect x="0" y="15" width="40" height="7" fill="${f2}"/>`;
+  if(d==='bordure')x=`<path d="${SHIELDP}" fill="none" stroke="${f2}" stroke-width="5"/>`;
+  const ch=c.ch&&c.ch!=='none'?`<g transform="translate(20 ${d==='cross'?18.5:22}) scale(${d==='cross'?1.15:1.55}) translate(-12 -52)">${glyphSVG(c.ch,c.cc)}</g>`:'';
+  return `<defs><clipPath id="${id}"><path d="${SHIELDP}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>
+    <g clip-path="url(#${id})"><rect width="40" height="48" fill="${c.f1}"/>${x}${ch}<rect width="40" height="48" fill="url(#${id}g)"/></g><path d="${SHIELDP}" fill="none" stroke="${INK}" stroke-width="1.6"/>`}
+let CRN=0;
+function crestSVG(c){return `<svg viewBox="0 0 40 48" xmlns="http://www.w3.org/2000/svg">${crestBody(c||CREST0,'cr'+(CRN=(CRN+1)%1e6))}</svg>`}
+const CRIMG={};
+function crestImg(){const c=S.crest||CREST0,k=crestHash()+'';if(!CRIMG[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(crestSVG(c));CRIMG[k]=im}return CRIMG[k]}
+function drawCrest(ctx,x,y,size){const im=crestImg();if(!im.complete||!im.naturalWidth)return;ctx.drawImage(im,x-size/2,y-size*.6,size,size*1.2)}
+function shieldCrest(o){if(o.side!=='p'||!S||!S.crest)return'';const k=lookW(o.weapon),c=S.crest,id='sc'+(CRN=(CRN+1)%1e6);
+  if(k==='schild')return `<defs><clipPath id="${id}"><circle cx="16.5" cy="42" r="9.6"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(4.5 29) scale(.6)">${crestBody({...c},id+'b').replace(/<path d="M4 4 H36[^>]*stroke-width="1.6"\/>/,'')}</g></g><circle cx="16.5" cy="42" r="2.8" fill="#cfd6da" stroke="${INK}" stroke-width=".8"/>`;
+  if(k==='turmschild')return `<g transform="translate(6.3 27.6) scale(.51 .62)">${crestBody({...c},id).replace(/<path d="M4 4 H36[^>]*stroke-width="1.6"\/>/,'')}</g>`;
+  return''}
+let crestDraft=null;
+function openCrest(){crestDraft={...(S.crest||CREST0)};renderCrest()}
+function renderCrest(){const c=crestDraft;
+  const sw=(key,lbl)=>`<span class="label">${lbl}</span><div class="crest-row">${TINKT.map(([n,h])=>`<button type="button" class="${c[key]===h?'on':''}" data-crk="${key}" data-crv="${h}" title="${n}"><span class="sw" style="background:${h}"></span></button>`).join('')}</div>`;
+  const opts=(key,list,lbl,mk)=>`<span class="label">${lbl}</span><div class="crest-row">${list.map(v=>`<button type="button" class="opt ${c[key]===v?'on':''}" data-crk="${key}" data-crv="${v}">${mk(v)}</button>`).join('')}</div>`;
+  showOverlay(`<h2>Wappen der Kompanie</h2><p class="muted">Erscheint auf den Schilden eurer Leute, am Banner auf der Weltkarte, an der Festung und im Kampf.</p>
+    <div class="crest-ed"><div class="prev">${crestSVG(c)}</div><div>
+    ${sw('f1','Grundfarbe')}${opts('div',TEIL.map(t=>t[0]),'Teilung',v=>crestSVG({...c,div:v,ch:'none'}))}${c.div!=='none'?sw('f2','Zweite Farbe'):''}
+    ${opts('ch',ZEICHEN,'Wappenzeichen',v=>crestSVG({...c,ch:v}))}${c.ch!=='none'?sw('cc','Farbe des Zeichens'):''}
+    </div></div><div class="list" style="display:flex;gap:.5rem;margin-top:.6rem"><button type="button" class="primary" id="cr-ok">Übernehmen</button><button type="button" id="cr-no">Abbrechen</button></div>`,true);
+  const root=$('overlay-root');root.querySelectorAll('[data-crk]').forEach(b=>b.onclick=()=>{crestDraft[b.dataset.crk]=b.dataset.crv;renderCrest()});
+  $('cr-ok').onclick=()=>{S.crest={...crestDraft};crestDraft=null;save();closeOverlay();if(W&&W.cc)W.cc.clear();renderCamp()};
+  $('cr-no').onclick=()=>{crestDraft=null;closeOverlay()}}
 function buildChunk(cx,cy){
   const HS=W.HS,dpr=window.devicePixelRatio||1,cw=CH*SQ3*HS,chh=CH*1.5*HS,x0=PAD+cx*cw,y0=PAD+cy*chh;
   const M=HS*3,mk=m=>{const c=document.createElement('canvas');c.width=Math.ceil((cw+2*m)*dpr);c.height=Math.ceil((chh+2*m)*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.translate(-x0+m,-y0+m);return[c,g]};
@@ -3779,7 +3827,7 @@ function drawWorld(now){
   const lead=S.roster[0];const gy=py+HS*.47;
   ctx.save();ctx.strokeStyle='rgba(240,192,96,.3)';ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(px,gy,HS*.6,HS*.24,0,0,7);ctx.stroke();ctx.strokeStyle='#e8b85a';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px+HS*.45,gy);ctx.lineTo(px+HS*.45,py-HS*1.5);ctx.stroke();
-  const wv=Math.sin(now/240)*HS*.08;ctx.fillStyle='#d4a650';ctx.beginPath();ctx.moveTo(px+HS*.45,py-HS*1.5);ctx.quadraticCurveTo(px+HS*.9,py-HS*1.5+wv,px+HS*1.4,py-HS*1.35+wv);ctx.lineTo(px+HS*1.1,py-HS*1.15+wv);ctx.lineTo(px+HS*1.4,py-HS*.95+wv);ctx.quadraticCurveTo(px+HS*.9,py-HS*1.05,px+HS*.45,py-HS*.95);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke();
+  const wv=Math.sin(now/240)*HS*.08;ctx.fillStyle=(S.crest||CREST0).f1;ctx.beginPath();ctx.moveTo(px+HS*.45,py-HS*1.5);ctx.quadraticCurveTo(px+HS*.9,py-HS*1.5+wv,px+HS*1.4,py-HS*1.35+wv);ctx.lineTo(px+HS*1.1,py-HS*1.15+wv);ctx.lineTo(px+HS*1.4,py-HS*.95+wv);ctx.quadraticCurveTo(px+HS*.9,py-HS*1.05,px+HS*.45,py-HS*.95);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.stroke();drawCrest(ctx,px+HS*.82,py-HS*1.23+wv*.6,HS*.42);
   if(lead){const fw=HS*1.75,img=figBmp(figOf(lead),true,fw);if(img)ctx.drawImage(img,px-fw/2,gy-fw*.955,fw,fw)}
   if(W.hover){const[c,r]=unkey(W.hover),[x,y]=wcenter(c,r);hexPath(ctx,x,y,HS-1);ctx.strokeStyle='rgba(243,230,198,.8)';ctx.lineWidth=1.5;ctx.stroke()}
   ctx.restore();
@@ -4527,7 +4575,7 @@ function slotsWire(){const root=$('overlay-root');
   root.querySelectorAll('[data-sd]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='Wirklich löschen?';return}const n=+b.dataset.sd;localStorage.removeItem(slotKey(n));const m=slotMeta();delete m[n];localStorage.setItem('soldundstahl-meta',JSON.stringify(m));openSaveDlg()}});
   document.querySelectorAll('[data-bak]').forEach(btn=>btn.onclick=()=>{try{const b=JSON.parse(localStorage.getItem(btn.dataset.bak));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){}})}
 $('b-speed').onclick=()=>{SPEED=SPEED===1?2:SPEED===2?4:1;try{localStorage.setItem('soldundstahl-speed',SPEED)}catch(e){}$('b-speed').textContent='Tempo '+SPEED+'×'};$('b-speed').textContent='Tempo '+SPEED+'×';
-$('b-fx').onclick=()=>{FXLOW=!FXLOW;try{localStorage.setItem('soldundstahl-fx',FXLOW?'low':'full')}catch(e){}$('b-fx').textContent=FXLOW?'FX sparsam':'FX voll'};$('b-fx').textContent=FXLOW?'FX sparsam':'FX voll';
+$('b-fx').onclick=()=>{FXLOW=!FXLOW;try{localStorage.setItem('soldundstahl-fx',FXLOW?'low':'full')}catch(e){}$('b-fx').textContent=FXLOW?'FX ½':'FX'};$('b-fx').textContent=FXLOW?'FX ½':'FX';
 function ecoMigrate(){if(S.food==null){S.food=Math.max(30,S.roster.length*7);}}
 function fixUnknown(m){if(!m)return;if(!BGS[m.bg]){const k=m.bg||'unbekannt';BGS[k]=Object.assign({},BGS[Object.keys(BGS)[0]],{name:'Unbekannte Herkunft',race:undefined,volk:undefined});m.bg=k}if(!JOBS[m.job])m.job=Object.keys(JOBS)[0];if(m.weapon&&!WEAPONS[m.weapon])m.weapon=Object.keys(WEAPONS)[0]}
 if(S.ver&&S.ver>BUILD)setTimeout(()=>{try{showOverlay('<h2>Neuerer Spielstand</h2><p>Dieser Spielstand stammt aus einer neueren Version des Spiels. Hier fehlen manche Völker oder Inhalte. Bitte in der aktuellen App laden.</p><div class="dlg-actions"><button class="btn primary" onclick="closeOverlay()">Verstanden</button></div>')}catch(e){}},300);
@@ -4536,5 +4584,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612020857').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612020902').catch(()=>{}));</script>
 </body></html>
