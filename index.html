@@ -926,7 +926,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=47;
+const BUILD=48;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -5149,9 +5149,17 @@ phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w)
   /* Maus/Trackpad: Strg+Rad zoomt */
   w.addEventListener('wheel',e=>{if(!phoneB()||!e.ctrlKey)return;e.preventDefault();phApplyZoom((PH.za||1)*Math.exp(-e.deltaY*.01),e.clientX,e.clientY);phSaveZ()},{passive:false});
 })();
+/* v48: Jeder Kampf startet mit Blick auf alle Kämpfer (eigene Leute und Gegner) */
+function phFitUnits(){if(!phoneB()||!B||!B.units)return;const w=$('map-wrap');const us=B.units.filter(u=>!u.dead);if(!us.length||!cv.clientWidth)return;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const u of us){const[x,y]=center(u.c,u.r);x0=Math.min(x0,x-HS*1.2);x1=Math.max(x1,x+HS*1.2);y0=Math.min(y0,y-HS*2.6);y1=Math.max(y1,y+HS*.9)}
+  const z=Math.min(1,(w.clientWidth-6)/(x1-x0),(w.clientHeight-6)/(y1-y0));phApplyZoom(z);
+  const zz=PH.za;w.scrollLeft=((x0+x1)/2)*zz+(PH.offX||0)-w.clientWidth/2;w.scrollTop=((y0+y1)/2)*zz+(PH.offY||0)-w.clientHeight/2;PH.noCenter=performance.now()}
+{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);PH.fitT=performance.now();[120,400,900].forEach(t=>setTimeout(phFitUnits,t));return r}}
+{const _bf=beginFight;beginFight=function(){const r=_bf.apply(this,arguments);setTimeout(phFitUnits,60);return r}}
+{const _pc=phoneCenter;phoneCenter=function(u){if(PH.noCenter&&B&&B.round<=1&&performance.now()-PH.noCenter<4000)return;return _pc(u)}}
 
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021407').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021412').catch(()=>{}));</script>
 </body></html>
