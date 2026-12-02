@@ -577,6 +577,7 @@ button.wide{width:100%}
   body.in-battle .panel{max-height:calc(100vh - 3rem);overflow-y:auto;padding-right:2px}
   body.in-battle .bhead{margin-bottom:.2rem}
 }
+.debt{color:#ff6a4a!important}.kasse .kgrid{display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem;font-size:.9rem}.kasse .kgrid span{color:var(--muted,#a99)}
 </style>
 
 <div id="app">
@@ -794,9 +795,9 @@ let S=null;
 let SLOT=1;try{SLOT=+localStorage.getItem('soldundstahl-slot')||1}catch(e){}
 const slotKey=n=>n===1?SAVE_KEY:SAVE_KEY+'-s'+n;
 function slotMeta(){try{return JSON.parse(localStorage.getItem('soldundstahl-meta')||'{}')}catch(e){return{}}}
-const BUILD=27;
+const BUILD=28;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
-function backupDay(){try{localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
+function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
 
 function makeMerc(bgKey,opt={}){
@@ -810,7 +811,7 @@ function makeMerc(bgKey,opt={}){
   for(let i=1;i<m.lvl;i++)levelStats(m);
   m.hp=m.hpMax; return ensureMerc(m);
 }
-function levelStats(m){m.hpMax+=3;m.ms+=2;m.rs+=2;m.md+=1;m.rd+=1;m.init+=2;m.wage+=2;m.points=(m.points||0)+1}
+function levelStats(m){m.hpMax+=3;m.ms+=2;m.rs+=2;m.md+=1;m.rd+=1;m.init+=2;m.wage=Math.max(m.wage+1,Math.round(m.wage*1.08));m.points=(m.points||0)+1}
 const PERKS={hp:{n:'+6 Leben',f:m=>{m.hpMax+=6;m.hp+=6}},ms:{n:'+4 Nahkampf',f:m=>m.ms+=4},rs:{n:'+4 Fernkampf',f:m=>m.rs+=4},md:{n:'+3 Abwehr N',f:m=>m.md+=3},rd:{n:'+3 Abwehr F',f:m=>m.rd+=3},init:{n:'+6 Initiative',f:m=>m.init+=6}};
 
 /* ================= Laufbahn-Eigenheiten und Bewährungsproben ================= */
@@ -1166,7 +1167,7 @@ function chron(t){S.log.unshift('Tag '+S.day+': '+t);S.log=S.log.slice(0,30)}
 
 const MAX_DEP=6,MAX_ROSTER=8;
 function newGame(){
-  if(W.cc)W.cc.clear();W.cam=null;W.mm=null;S={seed:R(1,1e9),gold:550,day:1,hours:8,nextId:1,roster:[],stash:[],log:[],wins:0,active:null,bands:[]};
+  if(W.cc)W.cc.clear();W.cam=null;W.mm=null;S={seed:R(1,1e9),gold:550,food:30,day:1,hours:8,nextId:1,roster:[],stash:[],log:[],wins:0,active:null,bands:[]};
   genWorld();
   S.roster.push(makeMerc('waechter',{weapon:'schild',lvl:2,job:'schildtraeger'}));
   S.roster.push(makeMerc('bauer',{lvl:2,job:'haudegen'}));
@@ -1186,12 +1187,13 @@ function refreshTown(t){
     const elig=CONTRACTS.map((c,k)=>k).filter(k=>(CONTRACTS[k].minDay||0)<=S.day);const i=pick(elig);if(used.has(i)&&used.size<elig.length)continue;used.add(i);
     const c=CONTRACTS[i];const target=pickTarget(t);if(!target)break;
     t.contracts.push({tpl:i,title:c.title,place:t.name,text:c.text.replace('{ort}',t.name).replace('{herr}',pick(LORDS)),diff:c.diff,
-      reward:Math.round(R(...c.reward)*(hasG(t,'gilde')?1.15:1)*(1+S.day*0.01)*(1+dangerAt(target.c,target.r)*.35)/5)*5,target,tier:dangerAt(target.c,target.r),biome:S.world[target.r][target.c].t});
+      reward:Math.round(R(...c.reward)*(hasG(t,'gilde')?1.15:1)*(1+dangerAt(target.c,target.r)*.35)/5)*5,target,tier:dangerAt(target.c,target.r),biome:S.world[target.r][target.c].t});
   }
 }
 const townHere=()=>S.towns.find(t=>t.c===S.party.c&&t.r===S.party.r);
-const wagesPerDay=()=>Math.round(S.roster.reduce((a,m)=>a+m.wage,0)*(1-lvlU('quartier')*.05));
-const eff=m=>{const b=lineBonus(m),dr=drift(m),pg=m.praeg||[];for(const k of['ms','rs','md','rd','init'])b[k]=(b[k]||0)+tfx(m,k);b.hp=(b.hp||0)+tfx(m,'hp')+(dr.hpMax||0)+(pg.includes('dick')?10:0);b.ms=(b.ms||0)+(dr.ms||0);b.rs=(b.rs||0)+(dr.rs||0);b.md=(b.md||0)+(dr.md||0)+(pg.includes('konter')?5:0);b.rd=(b.rd||0)+(dr.rd||0);b.init=(b.init||0)+(dr.init||0)+(pg.includes('geduld')?8:0);const a=ARMORS[m.armor],t=talBonus(m),j=injMal(m),q=traitMod(m);return{hpMax:Math.max(10,m.hpMax+(b.hp||0)+t.hp+j.hp+q.hp),ms:m.ms+(b.ms||0)+t.ms+j.ms+q.ms,rs:m.rs+(b.rs||0)+t.rs+j.rs+q.rs,md:m.md+(b.md||0)+t.md+j.md+q.md,rd:m.rd+(b.rd||0)+t.rd+j.rd+q.rd,init:m.init+(b.init||0)+a.init+t.init+j.init+q.init,armor:a.val+t.armor,ap:Math.max(5,9+t.ap+j.ap+(pg.includes('laeufer')?1:0))}};
+const fameWage=()=>{const r=S.renown||0;return r>=500?.3:r>=250?.2:r>=100?.1:0};
+const wagesPerDay=()=>Math.round(S.roster.reduce((a,m)=>a+m.wage,0)*(1+fameWage())*(1-lvlU('quartier')*.05)*(S.fest?.9:1));
+const eff=m=>{const b=lineBonus(m),dr=drift(m),pg=m.praeg||[];for(const k of['ms','rs','md','rd','init'])b[k]=(b[k]||0)+tfx(m,k);b.hp=(b.hp||0)+tfx(m,'hp')+(dr.hpMax||0)+(pg.includes('dick')?10:0);b.ms=(b.ms||0)+(dr.ms||0);b.rs=(b.rs||0)+(dr.rs||0);b.md=(b.md||0)+(dr.md||0)+(pg.includes('konter')?5:0);b.rd=(b.rd||0)+(dr.rd||0);b.init=(b.init||0)+(dr.init||0)+(pg.includes('geduld')?8:0);const a=ARMORS[m.armor],t=talBonus(m),j=injMal(m),q=traitMod(m);return{hpMax:Math.max(10,m.hpMax+(b.hp||0)+t.hp+j.hp+q.hp),ms:m.ms+(b.ms||0)+t.ms+j.ms+q.ms,rs:m.rs+(b.rs||0)+t.rs+j.rs+q.rs,md:m.md+(b.md||0)+t.md+j.md+q.md,rd:m.rd+(b.rd||0)+t.rd+j.rd+q.rd,init:m.init+(b.init||0)+a.init+t.init+j.init+q.init,armor:Math.round(a.val*(1+.1*(m.aq||0)))+t.armor,ap:Math.max(5,9+t.ap+j.ap+(pg.includes('laeufer')?1:0))}};
 
 /* ================= Talentbaum: wächst mit der Spielweise ================= */
 const STYLES={
@@ -1492,7 +1494,7 @@ function ensureFactions(){
   if(S.renown==null)S.renown=0;
   (S.towns||[]).forEach((t,i)=>{if(!t.faction)t.faction=HOUSES[i%HOUSES.length].id});
 }
-function priceMult(T){if(!T)return 1;const v=S.rep[T.faction]||0;return v>=60?.8:v>=25?.9:v<=-40?1.3:v<-10?1.12:1}
+function priceMult(T){if(!T)return 1;townEco(T);const v=S.rep[T.faction]||0;return (v>=60?.8:v>=25?.9:v<=-40?1.3:v<-10?1.12:1)*T.pf}
 function rewMult(f){const v=S.rep[f]||0;return(v>=60?1.2:v>=25?1.1:v<=-40?.8:1)*(1+Math.min(.5,S.renown/400))}
 const px=(p,T)=>Math.round(p*priceMult(T));
 function changeRep(f,d,notes){if(!f)return;S.rep[f]=clamp((S.rep[f]||0)+d,-100,100);const h=house(f);const msg=`${h.name}: Ruf ${d>0?'+':''}${d} (${repTier(S.rep[f])[1]})`;notes&&notes.push(msg)}
@@ -1770,7 +1772,7 @@ function campSection(T){ensureCamp();return `<section class="sec"><h2>Tross ausb
 /* ================= Moral und Beziehungen ================= */
 const MSTATE=[[80,'Standhaft','#8fc46a'],[45,'Gefasst','#d9d0a0'],[25,'Wankend','#e0a040'],[0,'Flüchtend','#e05a3a']];
 const mstate=u=>MSTATE.find(s=>u.morale>=s[0]);
-function baseMorale(m){let v=60+traitSum(m,'morale')+tfx(m,'morale')+talBonus(m).mor;if(BGS[m.bg].steady)v+=10;return clamp(v,20,100)}
+function baseMorale(m){let v=60+traitSum(m,'morale')+tfx(m,'morale')+talBonus(m).mor;if(BGS[m.bg].steady)v+=10;v-=Math.min(30,(S.hunger||0)*10)+Math.min(30,(S.debt||0)*10);return clamp(v,20,100)}
 function changeMorale(u,d,why){if(u.foe&&FOES[u.foe]&&FOES[u.foe].fearless)return;
   if(u.dead||u.morale==null)return;const before=mstate(u)[1];
   if(d<0&&u.ref&&BGS[u.ref.bg].steady)d=Math.round(d*.6);
@@ -2014,7 +2016,7 @@ function figBmp(o,bare,size,fx,grade){const img=figImg(o,bare);if(!img.complete|
 const $=id=>document.getElementById(id);
 function renderPurse(){
   const P=(ic,l,v,cls)=>`<div title="${l}">${ic}<span class="wrap"><span class="label">${l}</span><span class="v ${cls||''}">${v}</span></span></div>`;
-  $('purse').innerHTML=S?P(ICO.gold,'Gold',S.gold,'gold')+P(ICO.tag,'Tag',S.day)+P(ICO.sold,'Sold je Tag',wagesPerDay())+P(ICO.siege,'Siege',S.wins)+P(ICO.ruhm,'Ruhm',S.renown||0):'';
+  $('purse').innerHTML=S?P(ICO.gold,S.gold<0?'Schulden':'Gold',S.gold,S.gold<0?'debt':'gold')+P(ICO.tag,'Tag',S.day)+P(ICO.sold,'Proviant',(S.food||0)+(S.hunger?' !':''),S.hunger?'debt':'')+P(ICO.sold,'Sold je Tag',wagesPerDay())+P(ICO.siege,'Siege',S.wins)+P(ICO.ruhm,'Ruhm',S.renown||0):'';
 }
 const ICO={"gold": "<svg viewBox='0 0 24 24'><ellipse cx='12' cy='15' rx='8' ry='3.4' fill='#8a6424'/><ellipse cx='12' cy='13' rx='8' ry='3.4' fill='#c8953c'/><ellipse cx='12' cy='10' rx='8' ry='3.4' fill='#8a6424'/><ellipse cx='12' cy='8.5' rx='8' ry='3.4' fill='#f3d68a'/><ellipse cx='12' cy='8.5' rx='4.5' ry='1.6' fill='none' stroke='#8a6424'/></svg>", "tag": "<svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='4.5' fill='#e9c46a'/><g stroke='#e9c46a' stroke-width='2' stroke-linecap='round'><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1'/></g></svg>", "sold": "<svg viewBox='0 0 24 24'><path d='M6 9c0-3 3-5 6-5s6 2 6 5l2 9c0 2-3 3-8 3s-8-1-8-3z' fill='#7a5a34'/><path d='M8 7.5h8' stroke='#3b2708' stroke-width='1.6'/><circle cx='12' cy='14' r='3' fill='#f3d68a'/></svg>", "siege": "<svg viewBox='0 0 24 24'><g stroke-linecap='round'><path d='M4 4l14 14' stroke='#cfd8dc' stroke-width='2.4'/><path d='M20 4L6 18' stroke='#cfd8dc' stroke-width='2.4'/><path d='M15 19l4-4M5 15l4 4' stroke='#c8953c' stroke-width='2.4'/></g></svg>", "ruhm": "<svg viewBox='0 0 24 24'><path d='M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z' fill='#e9c46a' stroke='#8a6424' stroke-width='1'/></svg>"};
 function bar(cls,label,v,max){const p=max?clamp(v/max*100,0,100):0;return `<div class="bar ${cls}"><span class="label">${label}</span><span class="track"><span class="fill" style="width:${p}%;display:block"></span></span><span class="num">${v}/${max}</span></div>`}
@@ -2066,7 +2068,7 @@ function sheetHTML(m,dep){
     <div class="sheet-body">
       <div class="doll"><div class="stage"><span class="aura"></span><span class="bigfig">${figureSVG(figOf(m),true)}</span><span class="plinth"></span></div>
         <div class="slots">${slotHTML(m,'w')}${slotHTML(m,'a')}${slotHTML(m,'t')}</div>
-        <p class="muted num wline">${w.name}: ${w.min}–${w.max} Schaden · ${apCost(m)} AP${wRange(m)>1?' · Reichweite '+wRange(m):''}</p></div>
+        <p class="muted num wline">${w.name}${m.wq?' +'+m.wq:''}: ${Math.round(w.min*(1+.1*(m.wq||0)))}–${Math.round(w.max*(1+.1*(m.wq||0)))} Schaden · ${apCost(m)} AP${wRange(m)>1?' · Reichweite '+wRange(m):''}</p></div>
       <div class="sheet-main"><nav class="subtabs">${tabs.map(([k,n,c])=>`<button class="${k===sheetTab?'on':''}" data-act="stab" data-tab="${k}">${n}${c?`<span class="badge">${c}</span>`:''}</button>`).join('')}</nav>
         <div class="sheet-pane">${pane}</div></div>
     </div>
@@ -2097,8 +2099,8 @@ function openEquip(id,slot){
 }
 function equipItem(m,slot,nk){
   if(slot==='t'){const old=m.trinket;if(nk){const i=S.stash.findIndex(x=>x.t==='t'&&x.k===nk);if(i<0)return;S.stash.splice(i,1)}if(old)S.stash.push({t:'t',k:old});m.trinket=nk;return}
-  const act=slot==='w'?'weapon':'armor',old=m[act];const i=S.stash.findIndex(x=>x.t===slot&&x.k===nk);if(i<0)return;
-  S.stash.splice(i,1);if(!(slot==='a'&&old==='kleidung'))S.stash.push({t:slot,k:old});m[act]=nk;m.hp=Math.min(m.hp,eff(m).hpMax);
+  const act=slot==='w'?'weapon':'armor',qk=slot==='w'?'wq':'aq',old=m[act],oq=m[qk]||0;let i=-1;S.stash.forEach((x,j)=>{if(x.t===slot&&x.k===nk&&(i<0||(x.q||0)>(S.stash[i].q||0)))i=j});if(i<0)return;
+  const nw=S.stash.splice(i,1)[0];if(!(slot==='a'&&old==='kleidung'))S.stash.push(oq?{t:slot,k:old,q:oq}:{t:slot,k:old});m[act]=nk;m[qk]=nw.q||0;m.hp=Math.min(m.hp,eff(m).hpMax);
 }
 
 JOBS.schildtraeger.glyph='shield';JOBS.haudegen.glyph='swords';JOBS.schuetze.glyph='arrows';JOBS.feldscher.glyph='cross';
@@ -2118,9 +2120,9 @@ function renderCamp(){
       <p class="story">${esc(m.story||'')}</p><p class="hint">Stärke: ${esc(BGS[m.bg].pro)} · Schwäche: ${esc(BGS[m.bg].con)}</p>${traitChips(m)}<p class="num muted" style="font-size:.82rem">Leben ${e.hpMax} · NK ${e.ms} · FK ${e.rs} · Abw ${e.md}/${e.rd} · Ini ${e.init} · Sold ${m.wage}</p></div>`}).join('')||'<p class="muted">Niemand mehr da. Nach dem nächsten Auftrag kommen neue Leute.</p>';
   const shopTier=T?Math.min(4,dangerAt(T.c,T.r)+Math.floor((tsz(T)-1)/2)):0;
   const stock=T?shopStock(T,shopTier):[];
-  const buyCard=it=>{const p=px(itemDef(it).price,T);return itemCard(it,p,`<button data-act="buy" data-t="${it.t}" data-k="${it.k}" ${S.gold<p?'disabled':''}>Kaufen</button>`)};
+  const buyCard=it=>{const p=buyPrice(it,T);return itemCard(it,p,`<button data-act="buy" data-t="${it.t}" data-k="${it.k}" ${S.gold<p?'disabled':''}>Kaufen</button>`)};
   const shopW=stock.filter(i=>i.t==='w').map(buyCard).join(''),shopA=stock.filter(i=>i.t==='a').map(buyCard).join(''),shopT=stock.filter(i=>i.t==='t').map(buyCard).join('');
-  const stash=S.stash.map((it,i)=>itemCard(it,Math.floor(itemDef(it).price*sellRate(T)),`<button data-act="keep" data-i="${i}" title="Sperren">${it.keep?'🔒':'🔓'}</button><button data-act="sell" data-i="${i}" ${T&&!it.keep?'':'disabled'}>Verkaufen</button>`)).join('');
+  const stash=S.stash.map((it,i)=>itemCard(it,sellPrice(it,T),`<button data-act="keep" data-i="${i}" title="Sperren">${it.keep?'🔒':'🔓'}</button><button data-act="sell" data-i="${i}" ${T&&!it.keep?'':'disabled'}>Verkaufen</button>`)).join('');
   const nPts=S.roster.reduce((a,m)=>a+(m.points||0)+(m.tp&&availableCount(m)?1:0),0);
   const TABS=[['kompanie','Kompanie',nPts],...(T?[['stadt','Stadt',0]]:[]),['auftraege','Anschlagbrett',T&&!S.active?T.contracts.length:0],['werber',T&&hasG(T,'taverne')?'Taverne':'Werber',T?T.recruits.length:0],['zeughaus',T?'Zeughaus':'Tross',0],['lager','Lager & Ausbau',0],['chronik','Chronik',0]];
   if(!TABS.some(x=>x[0]===campTab))campTab='kompanie';
@@ -2128,6 +2130,7 @@ function renderCamp(){
   const away=`<section class="sec"><h2>Unterwegs</h2><p class="muted">Anwerben, Handel und neue Aufträge gibt es nur in Städten. Ausrüstung tauschen und Steigerungen wählen geht überall.</p></section>`;
   const panes={
     kompanie:`<section class="sec"><div class="sec-head"><h2>Die Kompanie</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Leute · ${dep}/${MAX_DEP} im Einsatz</span></div>
+        ${kasseHTML()}
         ${roster}
         <div class="card-row"><span class="muted">Rasten heilt alle um 15 Leben und kostet einen Tag Sold (${wagesPerDay()} Gold).</span><button data-act="rest" ${S.roster.length?'':'disabled'}>Einen Tag rasten</button></div>
         <div class="card-row"><span class="muted">Aufstellung vor dem Kampf: ${S.formAuto?'wird übersprungen, die letzte wird übernommen':'wird jedes Mal angezeigt (letzte ist vorgewählt)'}.</span><button data-act="formauto">${S.formAuto?'Aufstellung wieder zeigen':'Aufstellung überspringen'}</button></div></section>`,
@@ -2151,7 +2154,7 @@ function renderCamp(){
       <section class="sec"><h2>Kompanie auflösen</h2><p class="muted">Startet ein komplett neues Spiel mit neuer Welt.</p><div><button class="danger" data-act="reset">${dismissArm==='reset'?'Wirklich alles verwerfen?':'Neue Kompanie gründen'}</button></div></section>`
   };
   $('view-camp').innerHTML=`
-  <div class="camp-top"><div><h2>${T?esc(TSIZE[tsz(T)])+' '+esc(T.name):'Feldlager'}</h2>${T?`<div class="injs" style="margin-top:.3rem">${repBadge(T.faction)}${(S.rep[T.faction]||0)<=-40?'<span class="chip">Man verweigert euch Aufträge</span>':''}${priceMult(T)!==1?`<span class="chip" style="background:transparent">Preise ${priceMult(T)<1?'−':'+'}${Math.round(Math.abs(1-priceMult(T))*100)} %</span>`:''}</div>`:''}</div><button class="primary" data-act="map">Zur Weltkarte</button></div>
+  <div class="camp-top"><div><h2>${T?esc(TSIZE[tsz(T)])+' '+esc(T.name):'Feldlager'}</h2>${T?`<div class="injs" style="margin-top:.3rem">${repBadge(T.faction)}${(S.rep[T.faction]||0)<=-40?'<span class="chip">Man verweigert euch Aufträge</span>':''}${Math.abs(priceMult(T)-1)>=.02?`<span class="chip" style="background:transparent">Preise ${priceMult(T)<1?'−':'+'}${Math.round(Math.abs(1-priceMult(T))*100)} %</span>`:''}<span class="chip" style="background:transparent">Spezialität: ${SPEC[townEco(T).spec].n}</span></div>`:''}</div><button class="primary" data-act="map">Zur Weltkarte</button></div>
   ${tabBar}
   <div class="tab-pane ${campAnim?'anim':''}" role="tabpanel">${panes[campTab]}</div>`;
   campAnim=false;
@@ -2176,11 +2179,11 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='tab'){campTab=b.dataset.tab;campAnim=true;dismissArm=null;renderCamp();const tb=document.querySelector('.tabs');if(tb&&tb.getBoundingClientRect().top<0)tb.scrollIntoView({block:'start'});return}
   if(act==='map'){showView('world');return}
   if(act==='hire'){if(!T||S.roster.length>=MAX_ROSTER)return;const m=T.recruits[+b.dataset.i];const pr=px(m.price,T);if(S.gold<pr)return;S.gold-=pr;m.deployed=S.roster.filter(x=>x.deployed).length<MAX_DEP;S.roster.push(m);m.bio=[{d:S.day,t:'Ließ sich in '+T.name+' für die Kompanie anwerben.'}];T.recruits.splice(+b.dataset.i,1);chron(m.name+' ('+BGS[m.bg].name+') schließt sich an.')}
-  if(act==='buy'){const d=itemDef({t:b.dataset.t,k:b.dataset.k});const pr=px(d.price,T);if(S.gold<pr)return;S.gold-=pr;S.stash.push({t:b.dataset.t,k:b.dataset.k})}
+  if(act==='buy'){const d=itemDef({t:b.dataset.t,k:b.dataset.k});const pr=buyPrice({t:b.dataset.t,k:b.dataset.k},T);if(S.gold<pr)return;S.gold-=pr;S.stash.push({t:b.dataset.t,k:b.dataset.k})}
   if(act==='keep'){const it=S.stash[+b.dataset.i];if(it)it.keep=!it.keep}
   if(act==='sellall'){if(T){const n=sellAll(T);if(n.c)chron(`${n.c} Stücke für ${n.g} Gold verkauft.`)}}
   if(act==='autosell'){S.autoSell=!S.autoSell}
-  if(act==='sell'){if(!T)return;const it=S.stash.splice(+b.dataset.i,1)[0];const d=itemDef(it);S.gold+=Math.floor(d.price*sellRate(T))}
+  if(act==='sell'){if(!T)return;const it=S.stash.splice(+b.dataset.i,1)[0];S.gold+=sellPrice(it,T)}
   if(act==='dismiss'){const id=+b.dataset.id;if(dismissArm!==id){dismissArm=id}else{const m=S.roster.find(x=>x.id===id);S.roster=S.roster.filter(x=>x.id!==id);if(m&&m.trinket)S.stash.push({t:'t',k:m.trinket});chron(m.name+' wurde entlassen.');dismissArm=null}}
   if(act==='reset'){if(dismissArm!=='reset'){dismissArm='reset'}else{dismissArm=null;newGame();showView('world');return}}
   if(act==='sel'){const id=+b.dataset.id;if(id!==campSel){campSel=id;sheetAnim=true;renderCamp()}return}
@@ -2194,14 +2197,17 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='perk'){const m=S.roster.find(x=>x.id==b.dataset.id);if(m&&m.points>0){PERKS[b.dataset.k].f(m);m.points--}}
   if(act==='rest'){restDay()}
   if(act==='arena'){if(!T||(T.arena||-9)+3>S.day)return;T.arena=S.day;save();startBattle({title:'Arena von '+T.name,place:'',reward:250+dangerAt(T.c,T.r)*150,foes:arenaFoes(T),event:true,arena:true,tier:dangerAt(T.c,T.r),biome:'ebene'});return}
+  if(ecoAct(act,T,b)){save();renderCamp();return}
   townAct(act,T);
   if(act==='contract'){if(!T||S.active||(S.rep[T.faction]||0)<=-40)return;S.active=T.contracts.splice(+b.dataset.i,1)[0];S.active.faction=T.faction;S.active.reward=Math.round(S.active.reward*rewMult(T.faction));chron(`Auftrag „${S.active.title}“ in ${T.name} angenommen.`);save();showView('world');return}
   save();renderCamp();
 });
 function payWages(days,notes){
-  const due=wagesPerDay()*days;S.gold-=due;notes.push(`Sold für ${days} ${days>1?'Tage':'Tag'}: −${due} Gold`);
-  while(S.gold<0&&S.roster.length){const m=S.roster.splice(R(0,S.roster.length-1),1)[0];S.gold+=m.wage*days;notes.push(m.name+' desertiert, weil der Sold ausbleibt.');chron(m.name+' desertiert wegen ausbleibendem Sold.')}
-  if(S.gold<0)S.gold=0;
+  const due=wagesPerDay()*days;S.gold-=due;notes.push(`Sold für ${days} ${days>1?'Tage':'Tag'}: −${due} Gold`);ecoLog('w',due);
+  if(S.gold<0&&S.roster.length){S.debt=(S.debt||0)+days;
+    if(S.debt<=DEBT_GRACE){notes.push(`Die Kasse ist leer: ${-S.gold} Gold Schulden (Tag ${S.debt} von ${DEBT_GRACE}). Die Moral sinkt. Danach gehen die Unzufriedensten.`);chron(`Sold bleibt aus (${-S.gold} Gold Schulden).`)}
+    else{const m=S.roster.slice().sort((a,b)=>baseMorale(a)-baseMorale(b))[0];S.roster=S.roster.filter(x=>x!==m);S.gone=S.gone||[];S.gone.push({m,d:S.day});notes.push(m.name+' hat genug vom leeren Versprechen und verlässt die Kompanie.');chron(m.name+' desertiert wegen ausbleibendem Sold.')}}
+  else if(S.gold>=0)S.debt=0;
 }
 
 /* ================= Hex-Raster ================= */
@@ -2238,7 +2244,7 @@ const team=x=>x.side==='a'?'p':x.side;
 const foesOf=u=>B.units.filter(x=>!x.dead&&team(x)!==team(u));
 const inZOC=(u,c,r)=>foesOf(u).some(f=>hdist(f.c,f.r,c,r)===1);
 
-function unitFromMerc(m){const e=eff(m);return applyRace({morale:baseMorale(m),ref:m,tal:new Set(m.talents),side:'p',name:m.name,short:crest(m.name),hp:m.hp,hpMax:e.hpMax,armor:e.armor,armorMax:e.armor,ms:e.ms,rs:e.rs,md:e.md,rd:e.rd,init:e.init,weapon:m.weapon,armorKey:m.armor,apMax:e.ap,ap:e.ap,job:m.job,lvl:m.lvl,guard:0,healed:false},raceOfBg(m.bg))}
+function unitFromMerc(m){const e=eff(m);return applyRace({morale:baseMorale(m),ref:m,tal:new Set(m.talents),side:'p',name:m.name,short:crest(m.name),hp:m.hp,hpMax:e.hpMax,armor:e.armor,armorMax:e.armor,ms:e.ms,rs:e.rs,md:e.md,rd:e.rd,init:e.init,weapon:m.weapon,wq:m.wq||0,armorKey:m.armor,apMax:e.ap,ap:e.ap,job:m.job,lvl:m.lvl,guard:0,healed:false},raceOfBg(m.bg))}
 let FOE_TIER=0;const FOE_UP={dieb:'deserteur',wilderer:'armbruster',deserteur:'schwarzer',soldat:'schwarzer',schwarzer:'raubritter'};
 function unitFromFoe(k){const f=FOES[k],ak=pick(f.armors),a=ARMORS[ak];const vet=!f.boss&&Math.random()<Math.min(.75,.04+FOE_TIER*.11+Math.max(0,S.day-4)*.005);const s=FOE_TIER*4+Math.floor((S.day-1)/10)+(vet?8:0);const hp=R(...f.hp)+s+(vet?10:0);return applyRace({morale:f.fearless?100:(k==='hauptmann'?80:k==='wolf'?50:55)+(vet?10:0),side:'e',tal:new Set(),foe:k,armorKey:ak,vet,name:(vet?(k==='wolf'?'Alter ':'Erfahrener '):'')+f.name,short:f.name[0],hp,hpMax:hp,armor:a.val,armorMax:a.val,ms:R(...f.ms)+s,rs:R(...f.rs)+s,md:R(...f.md)+s/2,rd:R(...f.rd)+s/2,init:R(...f.init)+a.init,weapon:pick(f.weapons),apMax:f.ap||9,ap:f.ap||9,xp:Math.round(f.xp*(vet?1.5:1)),guard:0},f.race||'mensch')}
 
@@ -2434,7 +2440,7 @@ async function doAttack(a,t,abil){
   if(t.side==='p'&&roll>chance){if(!w.ranged)jobBump(t,1,'block');if(!w.ranged&&has(t,'gegenwehr'))t.gw=10;habit(t,w.ranged?'dodgeR':'dodgeM');if(tileAt(t.c,t.r).t==='wald')habit(t,'forest')}
   if(a.side==='p'&&roll<=chance&&w.ranged){jobBump(a,1,'rhit');if(dd>=5)jobBump(a,1,'far')}
   if(roll<=chance){
-    const dmg=Math.round(R(w.min,w.max)*mult);const r=applyDamage(t,dmg,w);talAfterHit(a,t,r);if(t.side==='p')bsOf(t).dmg+=r.hp;if(a.side==='p'){jobBump(a,r.hp,'dmg');habit(a,'breaker',r.arm)}if(t.side==='p'){habit(t,'taken',r.hp);jobBump(t,r.hp,'taken')}if(a.side==='p'&&!w.ranged&&dd===2)jobBump(a,1,'reach');if(r.arm>=15)bumpStyle(a,'breaker');t.flash=performance.now();const sev=hitSev(t,r.hp,r.arm),tier=sevTier(sev);fxHit(t,r.hp,r.arm,sev);
+    const dmg=Math.round(R(w.min,w.max)*mult*(1+.1*(a.wq||0)));const r=applyDamage(t,dmg,w);talAfterHit(a,t,r);if(t.side==='p')bsOf(t).dmg+=r.hp;if(a.side==='p'){jobBump(a,r.hp,'dmg');habit(a,'breaker',r.arm)}if(t.side==='p'){habit(t,'taken',r.hp);jobBump(t,r.hp,'taken')}if(a.side==='p'&&!w.ranged&&dd===2)jobBump(a,1,'reach');if(r.arm>=15)bumpStyle(a,'breaker');t.flash=performance.now();const sev=hitSev(t,r.hp,r.arm),tier=sevTier(sev);fxHit(t,r.hp,r.arm,sev);
     if(r.arm)float(t,'−'+r.arm+' R','#9cc3d8',.75+Math.min(.5,r.arm/60));setTimeout(()=>B&&float(t,'−'+r.hp,['#e8b4a4','#ff8a6e','#ff5a3c','#ff3b1f'][tier],[.7,1,1.35,1.75][tier],tier>=2?1:0),D(180));
     if(tier>=2)setTimeout(()=>B&&float(t,tier===3?'Vernichtend!':'Wuchtig!',tier===3?'#ffd27a':'#e3b866',tier===3?1.05:.85,1),D(60));
     if(tier>=2)await sleep(D(tier===3?110:60));
@@ -3068,8 +3074,8 @@ function shopStock(T,tier){
   const byP=(x,y)=>itemDef(x).price-itemDef(y).price;return[...w.sort(byP),...a.sort(byP),...t.sort(byP)];
 }
 const sellable=it=>!it.keep&&!itemDef(it).legendary;
-function sellAllValue(T){return S.stash.filter(sellable).reduce((a,it)=>a+Math.floor(itemDef(it).price*sellRate(T)),0)}
-function sellAll(T){let g=0,c=0;S.stash=S.stash.filter(it=>{if(!sellable(it))return true;g+=Math.floor(itemDef(it).price*sellRate(T));c++;return false});S.gold+=g;return{g,c}}
+function sellAllValue(T){return S.stash.filter(sellable).reduce((a,it)=>a+sellPrice(it,T),0)}
+function sellAll(T){let g=0,c=0;S.stash=S.stash.filter(it=>{if(!sellable(it))return true;g+=sellPrice(it,T);c++;return false});S.gold+=g;return{g,c}}
 function itemCard(it,price,btn){const d=itemDef(it);
   return `<div class="icard t${itemTier(it)}">${itemIcon(it)}<div class="icard-b"><span class="iname">${d.legendary?'★ ':''}${esc(d.name)}</span><span class="istat">${esc(itemStats(it))}</span></div><div class="icard-p"><span class="num">${price}</span>${btn}</div></div>`}
 
@@ -3240,10 +3246,10 @@ function spawnBand(force){
 }
 function restDay(){const n=[];advanceHours(24,n);if(townHere())healInjuries(1);chron('Die Kompanie rastet einen Tag.');S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+8))}
 function advanceHours(h,notes){
-  S.hours+=h;while(S.hours>=24){S.hours-=24;S.day++;payWages(1,notes);healInjuries(1);if(S.roster.some(m=>isJob(m,'feldscher')&&jobRank(m,'feldscher')>=3))healInjuries(1);S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+15+lvlU('lazarett')*5));
+  S.hours+=h;while(S.hours>=24){S.hours-=24;backupDay();S.day++;payWages(1,notes);healInjuries(1);if(S.roster.some(m=>isJob(m,'feldscher')&&jobRank(m,'feldscher')>=3))healInjuries(1);eatDay(notes);ecoDay();S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+(S.hunger?5:15+lvlU('lazarett')*5+(S.fest?10:0))));
     S.bands=S.bands.filter(b=>b.crisis||b.war||hdist(b.c,b.r,S.party.c,S.party.r)<=30);
     if(S.day%4===0&&S.bands.length<6)spawnBand();
-    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();clashDay();travSpawn();backupDay();
+    crisisDay();tendDay();warDay();pqDay();goalCheck();storyDay();clashDay();travSpawn();
     S.towns.forEach(t=>{if(S.day-t.stamp>=5&&!(t.c===S.party.c&&t.r===S.party.r)&&hdist(t.c,t.r,S.party.c,S.party.r)<=25)refreshTown(t)})}
 }
 function moveBands(){
@@ -3307,7 +3313,7 @@ function lootItem(tier){
     ...Object.entries(ARMORS).filter(([k,a])=>!a.natural&&!a.legendary&&a.price>0&&(a.tier||0)>=Math.max(0,tier-2)&&(a.tier||0)<=tier).map(([k])=>({t:'a',k})),
     ...Object.entries(TRINKETS).filter(([k,a])=>a.tier>=Math.max(0,tier-2)&&a.tier<=tier).map(([k])=>({t:'t',k}))];
   return pool.length?pick(pool):null}
-const itemName=it=>itemDef(it).name;
+const itemName=it=>itemDef(it).name+(it.q?' +'+it.q:'');
 
 /* --- Ansicht und Steuerung --- */
 let W={hover:null,path:null,moving:false,tap:null,HS:20,cc:new Map(),dirty:new Set(),cam:null,free:false,mmDirty:true};
@@ -3373,7 +3379,7 @@ async function travelInner(k){
     if(!S.roster.length)break;
   }
   W.moving=false;W.anim=null;W.path=null;checkExpand();save();
-  const T=townHere();if(T){if(S.day-T.stamp>=5)refreshTown(T);chron('Ankunft in '+T.name+'.');if(S.autoSell){const n=sellAll(T);if(n.c)chron(`Automatisch verkauft: ${n.c} Stücke für ${n.g} Gold.`)}save();showView('camp');return}
+  const T=townHere();if(T){if(S.day-T.stamp>=5)refreshTown(T);chron('Ankunft in '+T.name+'.');if(S.autoSell){const n=sellAll(T);if(n.c)chron(`Automatisch verkauft: ${n.c} Stücke für ${n.g} Gold.`)}if(S.gold>=0&&(S.gone||[]).length&&hasG(T,'taverne')&&(T.recruits||[]).length<6){const g=S.gone.shift();g.m.price=Math.round(g.m.wage*6);g.m.deployed=false;T.recruits.unshift(g.m);chron(`${g.m.name} sitzt in der Taverne von ${T.name} und wäre bereit zurückzukehren.`)}if(S.autoFood!==false){const k=buyFood(T,foodCap()-S.food);if(k)chron(`Proviant aufgefüllt: ${k} Portionen.`)}save();showView('camp');return}
   const P=poiHere();if(P&&!(P.used&&P.type!=='dorf'&&P.type!=='schrein')){const bt=await openPoi(P);if(bt){save();startBattle(bt);return}}
   renderWorld();
 }
@@ -3883,7 +3889,7 @@ function stadtPane(T){
     arena:(T.arena||-9)+3>S.day?`<span class="muted">Der nächste Kampftag ist an Tag ${T.arena+3}.</span>`:`<button class="primary" data-act="arena" ${S.roster.some(m=>m.deployed)?'':'disabled'}>In die Arena (Kampf um ${250+dangerAt(T.c,T.r)*150} Gold und Ruhm)</button>`};
   const missing=Object.keys(GEB).filter(k=>!hasG(T,k));
   return `<section class="sec"><div class="sec-head"><h2>${esc(TSIZE[sz])} ${esc(T.name)}</h2><span class="muted">Größe ${sz} von 5 · ${(T.geb||[]).length} Gebäude</span></div>
-    <div class="grid-cards">${(T.geb||[]).map(k=>card(k,svc[k])).join('')}</div>
+    <div class="grid-cards">${ecoCards(T)}${(T.geb||[]).map(k=>card(k,svc[k])).join('')}</div>
     ${missing.length?`<p class="hint">Gibt es hier nicht: ${missing.map(k=>GEB[k].name).join(', ')}. Größere Städte haben mehr Gebäude.</p>`:''}</section>`;
 }
 function townAct(act,T){
@@ -4210,9 +4216,49 @@ function drawTrav(ctx,now,HS,seen){for(const x of S.trav||[]){if(!seen(x.c,x.r))
 
 /* ================= Start ================= */
 initTree();
+
+/* ================= Wirtschaft (v28): Proviant, Preise, Schulden, Veredelung, Festung, Kasse ================= */
+const DEBT_GRACE=3,FEST_COST=25000;
+const SPEC={w:{n:'Waffen'},a:{n:'Rüstungen'},t:{n:'Beigaben'},food:{n:'Proviant'}};
+function hashT(T){let h=(S.seed||1)^(T.id*2654435761);h=Math.imul(h^(h>>>15),2246822507);h^=h>>>13;return (h>>>0)/4294967296}
+function townEco(T){if(T.pf==null){const r=hashT(T);T.pf=Math.round((.85+r*.35)*100)/100;T.spec=['w','a','t','food'][Math.floor(hashT({id:T.id+977})*4)];T.foodP=T.spec==='food'?2:Math.round(3+r*2)}return T}
+const buyPrice=(it,T)=>{townEco(T);return Math.round(px(itemDef(it).price,T)*(T.spec===it.t?.8:1))};
+const sellPrice=(it,T)=>{const base=itemDef(it).price*(1+.3*(it.q||0));if(!T)return Math.floor(base*sellRate(T));townEco(T);return Math.floor(base*sellRate(T)*T.pf*(T.spec===it.t?.85:1))};
+const foodCap=()=>80+lvlU('quartier')*20+(S.fest?120:0);
+const foodDays=()=>S.roster.length?Math.floor((S.food||0)/S.roster.length):99;
+function buyFood(T,n){townEco(T);n=Math.max(0,Math.min(n,foodCap()-(S.food||0)));const p=T.foodP;if(S.gold<p)return 0;n=Math.min(n,Math.floor(Math.max(0,S.gold)/p));if(!n)return 0;S.gold-=n*p;S.food=(S.food||0)+n;ecoLog('f',n*p);return n}
+function eatDay(notes){if(!S.roster.length)return;const need=S.roster.length;if((S.food||0)>=need){S.food-=need;if(S.hunger){S.hunger=0;notes.push('Die Kompanie isst wieder satt.')}if(foodDays()<=2)notes.push(`Proviant reicht nur noch ${foodDays()} Tage.`)}else{S.food=0;S.hunger=(S.hunger||0)+1;notes.push('Der Proviant ist aus. Hunger drückt auf Moral und Heilung.');if(S.hunger===1)chron('Der Proviant ist aufgebraucht.')}}
+function ecoLog(k,v){S.led=S.led||[];let e=S.led[S.led.length-1];if(!e||e.d!==S.day){e={d:S.day,g:S.gold,w:0,f:0};S.led.push(e);if(S.led.length>15)S.led.shift()}e[k]+=v}
+function ecoDay(){S.led=S.led||[];if(!S.led.length||S.led[S.led.length-1].d!==S.day){S.led.push({d:S.day,g:S.gold,w:0,f:0});if(S.led.length>15)S.led.shift()}}
+const QCOST=[.5,1,1.5],QMAX=3;
+const vCost=(k,t,q)=>Math.round(itemDef({t,k}).price*QCOST[q]/5)*5;
+function canMeister(T,t){return tsz(T)>=4&&hasG(T,t==='w'?'schmied':'plattner')}
+function ecoCards(T){townEco(T);const cap=foodCap(),f=S.food||0;let h=`<div class="card"><div class="card-row"><h3>🍞 Krämer</h3><span class="num muted">${T.foodP} Gold je Portion</span></div><p class="muted" style="font-size:.88rem">Proviant: ${f}/${cap} Portionen, reicht ${foodDays()} Tage. Jeder Söldner isst eine Portion am Tag.</p>
+  <div class="card-row"><button data-act="food10" ${S.gold<T.foodP*10||f+10>cap?'disabled':''}>+10 (${T.foodP*10})</button><button data-act="foodfill" ${f>=cap||S.gold<T.foodP?'disabled':''}>Auffüllen (${Math.max(0,cap-f)*T.foodP})</button><button data-act="autofood" class="${S.autoFood!==false?'primary':''}">Auto: ${S.autoFood!==false?'an':'aus'}</button></div></div>`;
+  for(const t of['w','a'])if(canMeister(T,t)){const rows=S.roster.filter(m=>m.deployed).map(m=>{const k=t==='w'?m.weapon:m.armor,q=(t==='w'?m.wq:m.aq)||0,d=itemDef({t,k});if(!d||d.natural||(d.price||0)<100)return'';
+      return `<div class="card-row"><span>${esc(m.name)}: ${esc(d.name)}${q?' +'+q:''}</span>${q>=QMAX?'<span class="muted">Meisterstück</span>':`<button data-act="veredeln" data-id="${m.id}" data-s="${t}" ${S.gold<vCost(k,t,q)?'disabled':''}>+${q+1} (${vCost(k,t,q)})</button>`}</div>`}).join('');
+    h+=`<div class="card"><div class="card-row"><h3>⚒ ${t==='w'?'Meisterschmied':'Meisterplattner'}</h3></div><p class="muted" style="font-size:.88rem">Veredelt ${t==='w'?'Waffen: +10 % Schaden':'Rüstungen: +10 % Schutz'} je Stufe, bis +3. Die Stufe bleibt am Stück, auch beim Tausch.</p>${rows||'<p class="muted">Niemand im Einsatz trägt etwas, das sich lohnt.</p>'}</div>`}
+  if(tsz(T)>=5&&hasG(T,'burg')){h+=S.fest?`<div class="card"><div class="card-row"><h3>🏰 Festung</h3></div><p class="muted" style="font-size:.88rem">Die Kompanie hat ein Hauptquartier${S.fest===T.id?' hier':''}: Sold −10 %, +120 Proviantplatz, +10 Leben je Tag.</p></div>`:
+    `<div class="card"><div class="card-row"><h3>🏰 Festung erwerben</h3></div><p class="muted" style="font-size:.88rem">Ein eigenes Hauptquartier: Sold −10 %, +120 Proviantplatz, +10 Leben je Tag, Ruhm +50. Einmalig.</p><button class="primary" data-act="festung" ${S.gold<FEST_COST?'disabled':''}>Kaufen (${FEST_COST} Gold)</button></div>`}
+  return h}
+function ecoAct(act,T,b){if(!T)return false;townEco(T);
+  if(act==='food10'){buyFood(T,10);return true}
+  if(act==='foodfill'){buyFood(T,foodCap()-(S.food||0));return true}
+  if(act==='autofood'){S.autoFood=S.autoFood===false;return true}
+  if(act==='veredeln'){const m=S.roster.find(x=>x.id===+b.dataset.id),t=b.dataset.s;if(!m||!canMeister(T,t))return true;const qk=t==='w'?'wq':'aq',k=t==='w'?m.weapon:m.armor,q=m[qk]||0;if(q>=QMAX)return true;const c=vCost(k,t,q);if(S.gold<c)return true;S.gold-=c;m[qk]=q+1;chron(`${itemDef({t,k}).name} von ${m.name} veredelt (+${q+1}).`);return true}
+  if(act==='festung'){if(S.fest||S.gold<FEST_COST||tsz(T)<5)return true;S.gold-=FEST_COST;S.fest=T.id;S.renown=(S.renown||0)+50;chron(`Die Kompanie erwirbt eine Festung in ${T.name}.`);return true}
+  return false}
+function kasseHTML(){const w=wagesPerDay(),led=S.led||[],old=led.find(e=>e.d>=S.day-7)||led[0];const w7=led.filter(e=>e.d>S.day-7).reduce((a,e)=>a+e.w,0),f7=led.filter(e=>e.d>S.day-7).reduce((a,e)=>a+e.f,0);
+  const fw=fameWage();
+  return `<div class="card kasse"><div class="card-row"><h3>Kasse</h3><span class="num ${S.gold<0?'debt':''}">${S.gold} Gold</span></div>
+  <div class="kgrid"><span>Sold je Tag</span><b class="num">${w}${fw?` <small class="muted">(Ruhm +${Math.round(fw*100)} %)</small>`:''}</b>
+  <span>Proviant</span><b class="num">${S.food||0} · reicht ${foodDays()} Tage${S.hunger?' · <span class="debt">Hunger!</span>':''}</b>
+  ${S.debt?`<span>Schulden</span><b class="num debt">Tag ${S.debt} von ${DEBT_GRACE}, danach gehen Leute</b>`:''}
+  ${old?`<span>Letzte 7 Tage</span><b class="num">${old.g} → ${S.gold} (${S.gold-old.g>=0?'+':''}${S.gold-old.g}) · Sold ${w7} · Proviant ${f7}</b>`:''}</div></div>`}
+
 /* v27: Fernwaffen etwas schwächer (-12 % Schaden) */
 for(const w of Object.values(WEAPONS))if(w.ranged&&!w._nerf){w.min=Math.round(w.min*.88);w.max=Math.round(w.max*.88);w._nerf=1}
-S=load();if(!S)newGame();S.roster.forEach(fixUnknown);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(fixUnknown));
+S=load();if(!S)newGame();ecoMigrate();S.roster.forEach(fixUnknown);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(fixUnknown));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{W.cc.clear();if(B)B.bg=null});
 /* Alte Spielstände auf die wachsende Welt umstellen */
 if(S.ox==null){S.ox=0;S.oy=0;S.world.forEach(row=>row.forEach(t=>{t.v=1;delete t.s}));S.home=S.home||{c:S.towns[0].c,r:S.towns[0].r};S.pois=S.pois||[];syncDims();landRecalc();populate(0,0,WC-1,WR-1,true);delete S.land;save()}
@@ -4244,16 +4290,17 @@ function openSaveDlg(){let code='';
   $('sv-pick').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>apply(r.result);r.readAsText(f)};
 }
 $('btn-save').onclick=openSaveDlg;
-function slotsHTML(){const m=slotMeta();let bak=null;try{const b=JSON.parse(localStorage.getItem('soldundstahl-bak')||'null');if(b)bak={slot:b.slot,day:b.day}}catch(e){}
+function slotsHTML(){const m=slotMeta();const baks=[];['soldundstahl-bak','soldundstahl-bak2','soldundstahl-bak3'].forEach(k=>{try{const b=JSON.parse(localStorage.getItem(k)||'null');if(b)baks.push({k,slot:b.slot,day:b.day})}catch(e){}});
   const rows=[1,2,3].map(n=>{const has=n===SLOT||!!localStorage.getItem(slotKey(n));const i=m[n];const info=has&&i?`Tag ${i.day} · ${i.gold} Gold · ${i.n} Leute · Ruhm ${i.renown}`:has?'Spielstand vorhanden':'leer';
     return `<div class="card-row" style="margin:.3rem 0"><span><b>Platz ${n}</b>${n===SLOT?' <span class="chip">aktiv</span>':''}<br><small class="muted">${esc(info)}</small></span>${n===SLOT?'':has?`<span style="display:flex;gap:.3rem"><button class="small" data-sl="${n}">Laden</button><button class="small danger" data-sd="${n}">Löschen</button></span>`:`<button class="small" data-sn="${n}">Neues Spiel hier</button>`}</div>`}).join('');
-  return `<p class="hint">Gespeichert wird automatisch nach jedem Schritt. Zusätzlich gibt es jeden Morgen eine Sicherung.</p>${rows}${bak?`<div class="card-row"><span class="muted">Sicherung vom Morgen des ${bak.day}. Tages (Platz ${bak.slot})</span><button class="small" id="sv-bak">Sicherung laden</button></div>`:''}`}
+  return `<p class="hint">Gespeichert wird automatisch nach jedem Schritt. Zusätzlich gibt es jeden Morgen eine Sicherung.</p>${rows}${baks.map(bk=>`<div class="card-row"><span class="muted">Sicherung vom Ende des ${bk.day}. Tages (Platz ${bk.slot})</span><button class="small" data-bak="${bk.k}">Sicherung laden</button></div>`).join('')}`}
 function slotsWire(){const root=$('overlay-root');
   root.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sl);location.reload()});
   root.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sn);localStorage.removeItem(slotKey(+b.dataset.sn));location.reload()});
   root.querySelectorAll('[data-sd]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='Wirklich löschen?';return}const n=+b.dataset.sd;localStorage.removeItem(slotKey(n));const m=slotMeta();delete m[n];localStorage.setItem('soldundstahl-meta',JSON.stringify(m));openSaveDlg()}});
-  if($('sv-bak'))$('sv-bak').onclick=()=>{try{const b=JSON.parse(localStorage.getItem('soldundstahl-bak'));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){}}}
+  document.querySelectorAll('[data-bak]').forEach(btn=>btn.onclick=()=>{try{const b=JSON.parse(localStorage.getItem(btn.dataset.bak));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){}})}
 $('b-speed').onclick=()=>{SPEED=SPEED===1?2:SPEED===2?4:1;try{localStorage.setItem('soldundstahl-speed',SPEED)}catch(e){}$('b-speed').textContent='Tempo '+SPEED+'×'};$('b-speed').textContent='Tempo '+SPEED+'×';
+function ecoMigrate(){if(S.food==null){S.food=Math.max(30,S.roster.length*7);}}
 function fixUnknown(m){if(!m)return;if(!BGS[m.bg]){const k=m.bg||'unbekannt';BGS[k]=Object.assign({},BGS[Object.keys(BGS)[0]],{name:'Unbekannte Herkunft',race:undefined,volk:undefined});m.bg=k}if(!JOBS[m.job])m.job=Object.keys(JOBS)[0];if(m.weapon&&!WEAPONS[m.weapon])m.weapon=Object.keys(WEAPONS)[0]}
 if(S.ver&&S.ver>BUILD)setTimeout(()=>{try{showOverlay('<h2>Neuerer Spielstand</h2><p>Dieser Spielstand stammt aus einer neueren Version des Spiels. Hier fehlen manche Völker oder Inhalte. Bitte in der aktuellen App laden.</p><div class="dlg-actions"><button class="btn primary" onclick="closeOverlay()">Verstanden</button></div>')}catch(e){}},300);
 ensureFactions();S.roster.forEach(ensureMerc);(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(ensureMerc));
@@ -4261,5 +4308,5 @@ showView('world');
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612020736').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612020754').catch(()=>{}));</script>
 </body></html>
