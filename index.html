@@ -415,6 +415,11 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 .tb-it .tb-n{grid-row:1/3;grid-column:2;align-self:center;font-size:.8rem;color:#e0754f}
 .tb-it.on{border-color:#e0754f;background:linear-gradient(#251f1d,#1b1715)}
 .tb-it.op b::after{content:" ●";color:#e0754f}
+.caps{margin-top:.8rem;padding-top:.6rem;border-top:1px solid #6b2a12}.caps-h{display:flex;flex-direction:column;gap:.1rem;margin-bottom:.45rem}.caps-h b{color:#ffb070;font-family:var(--font-display);font-size:1.05rem;letter-spacing:.02em}.caps-h small{color:#a8968a;font-size:.75rem}
+.node.cap{background:linear-gradient(170deg,#2a1a12,#160f0c)!important;box-shadow:inset 0 1px 0 rgba(255,170,110,.15),0 0 0 1px #5a2a14,0 0 0 2px #8a3a18}
+.node.cap strong{color:#ffc08a}.node.cap.open{box-shadow:0 0 0 1px #5a2a14,0 0 0 2px #ff7a3a,0 0 22px rgba(255,110,50,.45)}
+.node.cap.learned{box-shadow:0 0 0 1px #5a2a14,0 0 0 2px #ffb070,0 0 26px rgba(255,150,70,.5)}.node.cap.taken,.node.cap.locked{opacity:.5}
+.br-bon b{color:#e0a070}
 .tb-main{overflow:auto;max-height:66vh}
 .tb-main .branch{padding:.8rem}
 .tb-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.5rem;margin-top:.5rem}
@@ -939,7 +944,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=54;
+const BUILD=55;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -1604,24 +1609,24 @@ function renderTree(){
   const m=S.roster.find(x=>x.id===treeFor);if(!m){closeOverlay();return}
   const lab={learned:'Gelernt',open:'Lernen',nopoints:'Kein Talentpunkt',locked:'Erst vorige Stufe',style:''};
   const TN=TIER_NEED[TIER_NEED.length-1];
-  const list=TREE.map((br,bi)=>{const n=br.nodes.filter(x=>m.talents.includes(x.id)).length,op=br.nodes.some((x,ti)=>nodeState(m,bi,ti)==='open');return `<button class="tb-it ${bi===treeBr?'on':''} ${op?'op':''}" data-tbr="${bi}"><b>${br.title}</b><small>${brName(br)} · ${brVal(m,br)}</small><span class="tb-n num">${n}/${br.nodes.length}</span></button>`}).join('');
+  const list=TREE.map((br,bi)=>{const n=br.nodes.filter(x=>m.talents.includes(x.id)).length,op=br.nodes.some((x,ti)=>nodeState(m,bi,ti)==='open')||(br.caps||[]).some((x,ci)=>capState(m,bi,ci)==='open'),cp=(br.caps||[]).some(x=>m.talents.includes(x.id));return `<button class="tb-it ${bi===treeBr?'on':''} ${op?'op':''}" data-tbr="${bi}"><b>${cp?'✦ ':''}${br.title}</b><small>${brName(br)} · ${brVal(m,br)}</small><span class="tb-n num">${n}/${br.nodes.length}</span></button>`}).join('');
   const cols=TREE.map((br,bi)=>{if(bi!==treeBr)return '';const sc=brVal(m,br);const pct=clamp(sc/TN*100,0,100);
     return `<div class="branch"><div class="br-head"><h3>${br.title}</h3><span class="label">${brName(br)}</span>
       <div class="br-bar"><span style="width:${pct}%"></span>${TIER_NEED.map(t=>`<i style="left:${t/TN*100}%"></i>`).join('')}</div>
-      <p class="hint">${sc} ${brWhat(br)}</p></div>
+      <p class="hint">${sc} ${brWhat(br)}</p>${brBonusHTML(m,br)}</div>
       <div class="tb-nodes">${br.nodes.map((n,ti)=>{const st=nodeState(m,bi,ti);return `<div class="node ${st}">
         <div class="card-row"><strong>${n.name}</strong><span class="num muted">Stufe ${ti+1}</span></div><p>${n.desc}</p>
-        ${st==='open'?`<button class="primary" data-tal="${n.id}">Lernen (1 Punkt)</button>`:`<span class="state">${st==='style'?`Braucht ${TIER_NEED[ti]} × ${brName(br)} (bisher ${sc})`:lab[st]}</span>`}</div>`}).join('')}</div>
+        ${st==='open'?`<button class="primary" data-tal="${n.id}">Lernen (1 Punkt)</button>`:`<span class="state">${st==='style'?`Braucht ${TIER_NEED[ti]} × ${brName(br)} (bisher ${sc})`:lab[st]}</span>`}</div>`}).join('')}</div>${capsHTML(m,br,bi)}
     </div>`}).join('');
   showOverlay(`<div class="tree-head"><div class="merc-head"><span class="fig">${figureSVG(figOf(m))}</span><div class="who"><h2 style="font-size:1.6rem">${esc(m.name)}</h2><p class="sub">${JOBS[m.job].name} · Stufe ${m.lvl}${mercTitle(m)?' · '+esc(mercTitle(m)):''}</p></div></div>
     <div><span class="label">Talentpunkte</span><div class="num" style="font-size:1.5rem;color:var(--brass)">${m.tp}</div></div></div>
-    <p class="muted">Jeder Ast wächst mit der Spielweise. Was ein Söldner im Kampf oft tut, schaltet die Stufen frei. Talentpunkte gibt es nur im Kampf: ${FIGHT_TP.length} für bestandene Kämpfe (bei ${FIGHT_TP.slice(0,4).join(', ')} … ${FIGHT_TP[FIGHT_TP.length-1]}) und ${TATEN.length} für besondere Taten (siehe Reiter Wesen). Höchstens ${TP_MAX}, bisher verdient: ${tpEarned(m)}. Bei ${TREE.reduce((a,b)=>a+b.nodes.length,0)} Talenten muss sich jeder Söldner entscheiden, wer er ist.</p>
+    <p class="muted">Jeder Ast wächst mit der Spielweise. Was ein Söldner im Kampf oft tut, schaltet die Stufen frei. Talentpunkte gibt es nur im Kampf: ${FIGHT_TP.length} für bestandene Kämpfe (bei ${FIGHT_TP.slice(0,4).join(', ')} … ${FIGHT_TP[FIGHT_TP.length-1]}) und ${TATEN.length} für besondere Taten (siehe Reiter Wesen). Höchstens ${TP_MAX}, bisher verdient: ${tpEarned(m)}. Höhere Stufen wirken stärker, ab 5 und ab 10 Talenten eines Astes gibt es einen Ast-Bonus. Wer einen Ast ganz lernt, kann eines von zwei <b>Sonder-Talenten</b> meistern (${CAP_COST} Punkte). Mit ${TP_MAX} Punkten reicht es für höchstens zwei. Bei ${TREE.reduce((a,b)=>a+b.nodes.length,0)} Talenten muss sich jeder Söldner entscheiden, wer er ist.</p>
     <div class="tree2"><div class="tb-list">${list}</div><div class="tb-main">${cols}</div></div><button id="tree-close">Schließen</button>`,true);
   {const on=document.querySelector('.tb-it.on'),l=on&&on.parentElement;if(l){if(l.scrollWidth>l.clientWidth)l.scrollLeft=on.offsetLeft-l.offsetLeft-8;else l.scrollTop=on.offsetTop-l.offsetTop-8}}
   $('tree-close').onclick=()=>{treeFor=null;closeOverlay();if(window.__afterTree){const f=window.__afterTree;window.__afterTree=null;f()}else renderCamp()};
 }
 function initTree(){$('overlay-root').addEventListener('click',e=>{const tb=e.target.closest('button[data-tbr]');if(tb&&treeFor!=null){treeBr=+tb.dataset.tbr;renderTree();return}const b=e.target.closest('button[data-tal]');if(!b||treeFor==null)return;const m=S.roster.find(x=>x.id===treeFor);const id=b.dataset.tal;
-  TREE.forEach((br,bi)=>br.nodes.forEach((n,ti)=>{if(n.id===id&&nodeState(m,bi,ti)==='open'){m.talents.push(id);m.tp--;{const hb=(TAL_STATS[id]||{}).hp;if(hb)m.hp+=hb}chron(m.name+' lernt '+n.name+'.')}}));save();renderTree()});}
+  TREE.forEach((br,bi)=>br.nodes.forEach((n,ti)=>{if(n.id===id&&nodeState(m,bi,ti)==='open'){const h0=talBonus(m).hp;m.talents.push(id);m.tp--;m.hp+=talBonus(m).hp-h0;chron(m.name+' lernt '+n.name+'.')}}));save();renderTree()});}
 function bumpStyle(u,k){if(u.side!=='p')return;const m=u.ref;const before=availableCount(m);m.style[k]=(m.style[k]||0)+1}
 
 /* ================= Fraktionen und Ruf ================= */
@@ -3383,6 +3388,107 @@ let LEG_ATK=null;
   if(tf.dorn&&!w.ranged&&r.hp>0&&a.hp>1){const x=Math.min(a.hp-1,Math.max(1,Math.round(r.hp*tf.dorn)));a.hp-=x;setTimeout(()=>B&&float(a,'−'+x+' Dornen','#c58cff',.8),D_(300))}
   return r}}
 {const _uf=unitFromMerc;unitFromMerc=function(m){const u=_uf(m),a=ARMORS[m.armor],fx=a&&a.lfx;if(u&&fx){if(fx.regen)u.regen=Math.max(u.regen||0,fx.regen);if(fx.mut)u.morale=Math.min(100,(u.morale||0)+fx.mut)}return u}}
+/* ================= v55: Talentbäume ausgebaut, Ast-Boni, Sonder-Talente ================= */
+const CAP_COST=2;
+const tR5=v=>v<10?Math.round(v):Math.round(v/5)*5;
+/* Höhere Stufen sind spürbar stärker: Stufe 1 ×1, Stufe 10 ×1,6 */
+TREE.forEach(br=>br.nodes.forEach((n,ti)=>{const f=TFX[n.id];if(!f||f._sc)return;f._sc=1;const k=1+.07*ti;if(ti<2)return;
+  for(const x of['hit','dmg','arm','pen','def','dred'])if(f[x])f[x]=tR5(f[x]*k);
+  if(f.st)for(const x in f.st)if(x!=='ap')f.st[x]=tR5(f.st[x]*k);
+  for(const o of[f.turn,f.kill])if(o)for(const x of['heal','mor','gold'])if(o[x])o[x]=tR5(o[x]*k);
+  n.desc=tDesc(f)}));
+/* Ast-Bonus: ab 5 und ab 10 gelernten Talenten eines Astes */
+const BR_BONUS=[{ms:5},{rs:5},{init:10},{hp:10},{ms:3,init:5},{ms:5},{md:5},{mor:10},{ms:3,md:3},{hp:10},{ms:3,hp:5},{ms:3,rs:3},{rd:5,md:2},{hp:8},{ms:3,rs:3},{init:8},{init:10},{rs:5},{hp:8,mor:5},{md:3,rd:3},{armor:10,hp:5}];
+TREE.forEach((br,i)=>br.bonus=BR_BONUS[i]||{hp:5});
+const brBonTxt=b=>Object.entries(b).map(([k,v])=>`+${v} ${TSTAT_N[k]}`).join(', ');
+const brLearned=(m,br)=>br.nodes.filter(n=>(m.talents||[]).includes(n.id)).length;
+const brLevel=(m,br)=>{const n=brLearned(m,br);return n>=10?2:n>=5?1:0};
+/* Sonder-Talente: Krönung eines Astes, zwei zur Wahl, nur eines je Ast */
+const SPC_T={saug:v=>`heilt sich um ${Math.round(v*100)} % des verursachten Schadens`,blut:v=>`lässt das Ziel bluten (${v} je Runde, 2 Runden)`,gift:v=>`vergiftet das Ziel (${v} je Runde, 3 Runden)`,
+  stun:v=>`${Math.round(v*100)} % Chance, das Ziel zu betäuben`,schreck:v=>`das Ziel verliert ${v} Moral`,spalt:v=>`spaltet zusätzlich ${v} Rüstung`,mark:v=>`markiert das Ziel (alle Verbündeten +${v} Treffer bis zur nächsten Runde)`,
+  exec:v=>`ein Treffer, der das Ziel unter ${Math.round(v*100)} % Leben drückt, tötet es`,krit:v=>`${Math.round(v*100)} % Chance auf doppelten Schaden`,
+  terror:v=>`jeder Kill: Feinde bis 3 Felder um das Opfer verlieren ${v} Moral`,ripost:()=>`kontert jeden verfehlten Nahkampfangriff gegen ihn`,
+  auraHeal:v=>`zu Beginn seines Zuges heilen er und Verbündete bis 2 Felder ${v} Leben`,phx:v=>`einmal pro Kampf steht er nach einem tödlichen Treffer mit ${Math.round(v*100)} % Leben wieder auf`,
+  dorn:v=>`Nahkämpfer, die ihn verletzen, erleiden ${Math.round(v*100)} % des Schadens selbst`};
+const GIVE_N={unerschuetterlich:'Unerschütterlich (keine Flanke, kein Moralverlust)',pirsch:'Pirschgang (Wald und Hügel kosten 1 AP weniger)',kalt:'Kaltblütig (darf neben Feinden schießen)',adlerauge:'+1 Reichweite',meuchler:'Meuchler (Kill gibt einmal pro Zug 3 AP)',vorbild:'Vorbild (Verbündete bis 2 Felder verlieren halb so viel Moral)'};
+function CAP(name,f,sp,gives){const n=G(name,f);const x=TFX[n.id];x.cap=1;x.n=name;x.sp=sp||{};x.gives=gives||[];
+  x.scs=x.sp.c?x.sp.c.split(' ').map(k=>TCOND[k][1]):[];
+  const fb={...f};delete fb.st;delete fb.cs;const stx=f.st?tDesc({st:f.st}):'';
+  let base=(fb.hit||fb.dmg||fb.arm||fb.pen||fb.def||fb.dred||fb.turn||fb.kill||fb.apc)?tDesc(fb):'';
+  const sc=x.sp.c?x.sp.c.split(' ').map(k=>TCOND[k][0]).join(' und '):'';
+  const st=Object.entries(x.sp).filter(([k])=>k!=='c'&&k!=='aura'&&SPC_T[k]).map(([k,v])=>SPC_T[k](v));
+  if(x.sp.aura){const a=x.sp.aura,p=[];if(a.hit)p.push(`+${a.hit} Treffer`);if(a.def)p.push(`+${a.def} Abwehr`);st.push(`er und Verbündete bis 2 Felder: ${p.join(' und ')}`)}
+  let sx=st.join('; ');if(sx&&base&&(x.sp.c||'')===(f.c||'')&&f.c){base=base.replace(/\.$/,'; '+sx+'.');sx=''}
+  if(sx)sx=(sc?sc.charAt(0).toUpperCase()+sc.slice(1)+': ':'')+(sc?sx:sx.charAt(0).toUpperCase()+sx.slice(1))+'.';
+  const gx=(gives||[]).map(g=>'Erhält '+(GIVE_N[g]||g)+'.').join(' ');
+  n.desc=[stx,base,sx,gx].filter(Boolean).join(' ');n.cap=1;return n}
+const CAPS=[
+  [CAP('Speerwald',{c:'reach2',hit:15,dmg:20},{c:'reach2',mark:15}),CAP('Pfähler',{c:'reach2',dmg:10},{c:'reach2',stun:.25,spalt:15})],
+  [CAP('Falkenauge',{st:{rs:10}},{c:'ranged',krit:.25}),CAP('Kopfschuss',{c:'far',dmg:25},{c:'ranged',exec:.3})],
+  [CAP('Pfeilsturm',{c:'ranged',hit:10,kill:{ap:3}}),CAP('Geisterläufer',{st:{init:15,rd:10},turn:{ap:1}})],
+  [CAP('Eherner Wall',{st:{armor:30,hp:15},dred:15},null,['unerschuetterlich']),CAP('Stachelwall',{st:{armor:20,hp:10}},{dorn:.4})],
+  [CAP('Schattenklinge',{c:'flank',dmg:25},{blut:8},['kalt']),CAP('Rudelführer',{c:'flank',hit:10},{aura:{hit:10}})],
+  [CAP('Scharfrichter',{c:'foeLow',dmg:20},{exec:.35,terror:15}),CAP('Kettenbrecher',{c:'melee',arm:40},{c:'melee',spalt:20,stun:.15})],
+  [CAP('Königsschild',{st:{md:10,rd:10}},{ripost:1}),CAP('Lebender Wall',{def:10},{aura:{def:10}})],
+  [CAP('Kriegsherr',{turn:{mor:10}},{aura:{hit:10,def:5}}),CAP('Feldscher der Kompanie',{st:{mor:10}},{auraHeal:8})],
+  [CAP('Fechtmeister',{c:'duel',def:15,hit:10},{ripost:1}),CAP('Ehrenhändel',{c:'duel',dmg:20,pen:20},{c:'duel',saug:.3})],
+  [CAP('Unverwüstlich',{st:{hp:25},turn:{heal:6}}),CAP('Schmerzfresser',{c:'low',dmg:25},{c:'low',saug:.35})],
+  [CAP('Bergsturm',{c:'up',hit:15,dmg:20},{c:'up',stun:.2}),CAP('Steinbock',{c:'up',def:15,st:{ms:10}},null,['pirsch'])],
+  [CAP('Herr der Zinnen',{c:'above',hit:15,dmg:15},{c:'above',mark:10}),CAP('Sturzflug',{c:'above melee',dmg:30},{c:'above melee',stun:.25})],
+  [CAP('Waldgeist',{c:'forest',def:20,dred:15,turn:{heal:6}}),CAP('Wilde Jagd',{c:'forest',dmg:20},{c:'forest',blut:7})],
+  [CAP('Moorfluch',{c:'swamp',dmg:15},{gift:7}),CAP('Unter Wasser',{c:'swamp',dred:25,turn:{heal:6}},null,['pirsch'])],
+  [CAP('Drachentöter',{c:'beast',dmg:25,hit:10},{c:'beast',exec:.3}),CAP('Rudelschreck',{c:'beast',def:15},{c:'beast',schreck:15,terror:10})],
+  [CAP('Lebend oder tot',{c:'human',kill:{gold:40}},{c:'human',stun:.2}),CAP('Königsmörder',{c:'boss',dmg:30,hit:15},{c:'boss',krit:.15})],
+  [CAP('Blitzangriff',{c:'r1',dmg:15,turn:{ap:3}}),CAP('Sturmbanner',{st:{init:20},c:'faster',dmg:15},{schreck:10})],
+  [CAP('Auge des Sturms',{c:'still',hit:15,dmg:15},{c:'still',krit:.2}),CAP('Innere Ruhe',{st:{mor:20},c:'still',dred:20},null,['unerschuetterlich'])],
+  [CAP('Nicht heute',{st:{hp:10}},{phx:.5}),CAP('Todesrausch',{c:'crit',dmg:40},{c:'low',saug:.4})],
+  [CAP('Schattentanz',{def:15},{ripost:1}),CAP('Klingenwirbel',{c:'moved melee',dmg:25,hit:10,kill:{ap:2}})],
+  [CAP('Unbezwingbar',{c:'flanked',dred:25,def:10},null,['unerschuetterlich']),CAP('Mahlstrom',{c:'flanked',dmg:20},{c:'flanked',dorn:.3})],
+];
+TREE.forEach((br,i)=>br.caps=CAPS[i]||[]);
+const isCap=id=>!!(TFX[id]&&TFX[id].cap);
+function capState(m,bi,ci){const br=TREE[bi],n=br.caps[ci];
+  if(m.talents.includes(n.id))return'learned';
+  if(br.caps.some(x=>x!==n&&m.talents.includes(x.id)))return'taken';
+  if(brLearned(m,br)<br.nodes.length)return'locked';
+  return (m.tp||0)>=CAP_COST?'open':'nopoints'}
+/* Wirkung im Kampf */
+const capList=u=>tList(u).filter(f=>f.cap);
+const spOk=(f,me,fo,w)=>{for(const g of f.scs)if(!g(me,fo||me,w||WEAPONS[me.weapon]))return false;return true};
+function capV(u,k,fo,w){let v=0;for(const f of capList(u))if(f.sp[k]&&spOk(f,u,fo,w))v=Math.max(v,f.sp[k]===true?1:f.sp[k]);return v}
+{const _tb=talBonus;talBonus=function(m){const o=_tb(m);for(const br of TREE){const l=brLevel(m,br);if(l)for(const k in br.bonus)o[k]=(o[k]||0)+br.bonus[k]*l}return o}}
+{const _th=talHit;talHit=function(a,t,w){const o=_th(a,t,w);if(!B)return o;
+  const au=(side,k)=>{let b=0,nm='';for(const x of B.units){if(x.dead||team(x)!==team(side)||udist(x,side)>2)continue;for(const f of capList(x))if(f.sp.aura&&f.sp.aura[k]>b){b=f.sp.aura[k];nm=f.n}}return[b,nm]};
+  const[h,hn]=au(a,'hit');if(h)o.push([hn+' (Aura)',h]);const[d,dn]=au(t,'def');if(d)o.push([dn+' (Aura, Ziel)',-d]);return o}}
+{const _td=talDmg;talDmg=function(a,t,w){let m=_td(a,t,w);const k=capV(a,'krit',t,w);if(k&&Math.random()<k){m*=2;float(a,'Sonder-Talent: Kritisch!','#ffd27a',.9,1)}return m}}
+{const _ta=talAfterHit;talAfterHit=function(a,t,r){const w=WEAPONS[a.weapon];
+  if(t.hp>0){const ex=capV(a,'exec',t,w);if(ex&&t.hp<t.hpMax*ex){t.hp=0;float(a,'Hingerichtet!','#ffd27a',.95,1)}}
+  if(t.hp>0){
+    const bl=capV(a,'blut',t,w);if(bl)(t.dots=t.dots||[]).push({dmg:bl,turns:2,name:'Blutet',src:a});
+    const gi=capV(a,'gift',t,w);if(gi)(t.dots=t.dots||[]).push({dmg:gi,turns:3,name:'Vergiftet',src:a});
+    const sn=capV(a,'stun',t,w);if(sn&&!t.stun&&Math.random()<sn){t.stun=1;setTimeout(()=>B&&float(t,'betäubt!','#e3b866',.9,1),D_(300));addLog(`${t.name} ist betäubt.`,'sys')}
+    const sc=capV(a,'schreck',t,w);if(sc)changeMorale(t,-sc,'Sonder-Talent');
+    const sp=capV(a,'spalt',t,w);if(sp&&t.armor>0){const x=Math.min(t.armor,sp);t.armor-=x;r.arm+=x}
+    const mk=capV(a,'mark',t,w);if(mk){t.markUntil=B.round+1;t.markV=Math.max(t.markV&&t.markUntil>=B.round?t.markV:0,mk)}}
+  const sg=capV(a,'saug',t,w);if(sg&&r.hp>0&&a.hp>0&&a.hp<a.hpMax){const h=Math.min(a.hpMax-a.hp,Math.max(1,Math.round(r.hp*sg)));a.hp+=h;setTimeout(()=>B&&float(a,'+'+h,'#9cc46a',.8),D_(260))}
+  return _ta(a,t,r)}}
+{const _tk=tKill;tKill=function(a,t){_tk(a,t);if(!a||!B)return;const v=capV(a,'terror',t);if(v)for(const x of B.units)if(!x.dead&&team(x)===team(t)&&udist(x,t)<=3)changeMorale(x,-v,'Schrecken')}}
+{const _tt=tTurn;tTurn=function(u){_tt(u);if(!B)return;if(capV(u,'ripost'))u.ripost=true;
+  const h=capV(u,'auraHeal');if(h)for(const x of B.units)if(!x.dead&&team(x)===team(u)&&udist(x,u)<=2&&x.hp<x.hpMax){const d=Math.min(h,x.hpMax-x.hp);x.hp+=d;float(x,'+'+d,'#9cc46a',.8)}}}
+{const _ad=applyDamage;applyDamage=function(t,D,w){const a=LEG_ATK;const r=_ad(t,D,w);if(!B)return r;
+  if(t.hp<=0&&!t.phx){const p=capV(t,'phx');if(p){t.phx=1;t.hp=Math.max(1,Math.round(t.hpMax*p));setTimeout(()=>B&&float(t,'Nicht heute!','#ffd27a',1,1),D_(200));addLog(`${t.name} steht wieder auf.`,'sys')}}
+  if(a&&a!==t&&!w.ranged&&r.hp>0&&a.hp>1){const dn=capV(t,'dorn',a,w);if(dn){const x=Math.min(a.hp-1,Math.max(1,Math.round(r.hp*dn)));a.hp-=x;setTimeout(()=>B&&float(a,'−'+x+' Dornen','#c58cff',.8),D_(320))}}
+  return r}}
+{const _uf=unitFromMerc;unitFromMerc=function(m){const u=_uf(m);if(u&&u.tal)for(const id of(m.talents||[])){const f=TFX[id];if(f&&f.gives)f.gives.forEach(g=>u.tal.add(g))}if(u)u._tl=null;return u}}
+{const _mt=mercTitle;mercTitle=function(m){if(m.ptitle)return m.ptitle;const c=(m.talents||[]).filter(isCap);if(c.length)return TFX[c[c.length-1]].n;return _mt(m)}}
+{const _ac=availableCount;availableCount=function(m){let n=_ac(m);TREE.forEach((br,bi)=>br.caps.forEach((c,ci)=>{const s=capState(m,bi,ci);if(s==='open'||s==='nopoints')n++}));return n}}
+function capsHTML(m,br,bi){if(!br.caps||!br.caps.length)return '';
+  const lab={learned:'Gemeistert',taken:'Anderer Weg gewählt',locked:`Erst alle ${br.nodes.length} Stufen lernen`,nopoints:`Braucht ${CAP_COST} Talentpunkte`};
+  return `<div class="caps"><div class="caps-h"><b>✦ Sonder-Talent</b><small>Krönung des Astes. Nur eines der beiden, kostet ${CAP_COST} Punkte.</small></div><div class="tb-nodes">${br.caps.map((n,ci)=>{const st=capState(m,bi,ci);
+    return `<div class="node cap ${st}"><div class="card-row"><strong>✦ ${n.name}</strong><span class="num muted">Sonder</span></div><p>${n.desc}</p>${st==='open'?`<button class="primary" data-cap="${n.id}">Meistern (${CAP_COST} Punkte)</button>`:`<span class="state">${lab[st]}</span>`}</div>`}).join('')}</div></div>`}
+function brBonusHTML(m,br){const l=brLevel(m,br),n=brLearned(m,br);return `<p class="hint br-bon">Ast-Bonus: <b>${brBonTxt(br.bonus)}</b> ab 5 Talenten, noch einmal ab 10. ${l?`Aktiv: <b>${brBonTxt(Object.fromEntries(Object.entries(br.bonus).map(([k,v])=>[k,v*l])))}</b>`:`Noch ${5-n} Talent${5-n>1?'e':''} bis zum ersten Bonus`}.</p>`}
+{const _it=initTree;initTree=function(){_it();$('overlay-root').addEventListener('click',e=>{const b=e.target.closest('button[data-cap]');if(!b||treeFor==null)return;const m=S.roster.find(x=>x.id===treeFor);if(!m)return;const id=b.dataset.cap;
+  TREE.forEach((br,bi)=>br.caps.forEach((n,ci)=>{if(n.id===id&&capState(m,bi,ci)==='open'){const h0=talBonus(m).hp;m.talents.push(id);m.tp-=CAP_COST;m.hp+=talBonus(m).hp-h0;chron(m.name+' meistert das Sonder-Talent '+n.name+'.');bioAdd(m,'Sonder-Talent gemeistert: '+n.name+'.')}}));save();renderTree()})}}
 const TRINKETS={
   hasenpfote:{name:'Hasenpfote',icon:'paw',fx:{init:5},price:120,tier:0},
   wolfszahn:{name:'Wolfszahnkette',icon:'tooth',fx:{ms:4},price:150,tier:0},
@@ -5595,5 +5701,5 @@ function autoEndCheck(){if(!B||B.over||B.setup||B.busy||!autoEndOn())return;cons
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612030432').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612030802').catch(()=>{}));</script>
 </body></html>
