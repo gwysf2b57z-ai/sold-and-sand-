@@ -939,7 +939,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=52;
+const BUILD=53;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -2366,7 +2366,7 @@ function renderCamp(){
   const shopW=stock.filter(i=>i.t==='w').map(buyCard).join(''),shopA=stock.filter(i=>i.t==='a').map(buyCard).join(''),shopT=stock.filter(i=>i.t==='t').map(buyCard).join('');
   const stash=S.stash.map((it,i)=>itemCard(it,sellPrice(it,T),`<button data-act="keep" data-i="${i}" title="Sperren">${it.keep?'🔒':'🔓'}</button><button data-act="sell" data-i="${i}" ${T&&!it.keep?'':'disabled'}>Verkaufen</button>`)).join('');
   const nPts=S.roster.reduce((a,m)=>a+(m.points||0)+(m.tp&&availableCount(m)?1:0),0);
-  const TABS=[['kompanie','Kompanie',nPts],...(T?[['stadt','Stadt',0]]:[]),['auftraege','Anschlagbrett',T&&!S.active?T.contracts.length:0],['werber',T&&hasG(T,'taverne')?'Taverne':'Werber',T?T.recruits.length:0],['zeughaus',T?'Zeughaus':'Tross',0],['lager','Lager & Ausbau',0],['chronik','Chronik',0]];
+  const TABS=[['kompanie','Kompanie',nPts],...(T?[['stadt','Stadt',0]]:[]),['auftraege','Anschlagbrett',T&&!S.active?T.contracts.length:0],['werber',T&&hasG(T,'taverne')?'Taverne':'Werber',T?T.recruits.length:0],['zeughaus',T?'Zeughaus':'Tross',0],['lager','Lager & Ausbau',0],['erzfeinde','Erzfeinde',typeof nemBadge==='function'?nemBadge():0],['chronik','Chronik',0]];
   if(!TABS.some(x=>x[0]===campTab))campTab='kompanie';
   const tabBar=`<nav class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" aria-selected="${k===campTab}" class="tab ${k===campTab?'on':''}" data-act="tab" data-tab="${k}">${n}${c?`<span class="badge">${c}</span>`:''}</button>`).join('')}</nav>`;
   const away=`<section class="sec"><h2>Unterwegs</h2><p class="muted">Anwerben, Handel und neue Aufträge gibt es nur in Städten. Ausrüstung tauschen und Steigerungen wählen geht überall.</p></section>`;
@@ -2376,12 +2376,13 @@ function renderCamp(){
         ${roster}
         <div class="card-row"><span class="muted">Rasten heilt alle um 15 Leben und kostet einen Tag Sold (${wagesPerDay()} Gold).</span><button data-act="rest" ${S.roster.length?'':'disabled'}>Einen Tag rasten</button></div>
         <div class="card-row"><span class="muted">Aufstellung vor dem Kampf: ${S.formAuto?'wird übersprungen, die letzte wird übernommen':'wird jedes Mal angezeigt (letzte ist vorgewählt)'}.</span><button data-act="formauto">${S.formAuto?'Aufstellung wieder zeigen':'Aufstellung überspringen'}</button></div></section>`,
-    auftraege:T?`<section class="sec"><div class="sec-head"><h2>Anschlagbrett</h2><span class="muted">${esc(T.name)}</span></div>${S.active?`<div class="card active-c"><span class="label">Laufender Auftrag</span><h3>${esc(S.active.title)}</h3><p class="muted">${esc(S.active.text)}</p></div>`:''}<div class="grid-cards">${contracts}</div></section>`:away,
+    auftraege:T?`<section class="sec"><div class="sec-head"><h2>Anschlagbrett</h2><span class="muted">${esc(T.name)}</span></div>${S.active?`<div class="card active-c"><span class="label">Laufender Auftrag</span><h3>${esc(S.active.title)}</h3><p class="muted">${esc(S.active.text)}</p></div>`:''}<div class="grid-cards">${contracts}</div>${typeof nemQuestHTML==='function'?nemQuestHTML(T):''}</section>`:away,
     stadt:T?stadtPane(T):away,
     werber:T&&!hasG(T,'taverne')?`<section class="sec"><h2>Keine Taverne</h2><p class="muted">In diesem ${esc(TSIZE[tsz(T)])} gibt es keine Taverne. Hier lässt sich niemand anwerben.</p></section>`:T?`<section class="sec"><div class="sec-head"><h2>Taverne</h2><span class="muted">${S.roster.length}/${MAX_ROSTER} Plätze belegt</span></div><div class="grid-cards">${recruits||'<p class="muted">Heute sucht niemand Arbeit.</p>'}</div></section>`:away,
     zeughaus:`<section class="sec"><div class="sec-head"><h2>${T?'Zeughaus':'Tross'}</h2><span class="muted num">${S.gold} Gold</span></div><div class="ishop">${T?`${hasG(T,'schmied')?`<span class="label h">Waffen · Waffenschmied</span>${shopW}`:'<span class="muted h">Kein Waffenschmied in diesem Ort.</span>'}${hasG(T,'plattner')?`<span class="label h">Rüstungen · Plattner</span>${shopA}`:'<span class="muted h">Kein Plattner in diesem Ort.</span>'}${hasG(T,'haendler')?`<span class="label h">Beigaben · Markt</span>${shopT||'<span class="muted h">Heute keine Beigaben im Angebot.</span>'}`:''}`:''}
         <span class="label h">Lager (Verkauf zu ${Math.round(sellRate(T)*100)} %)</span>${T&&(S.stash.length||S.autoSell)?`<div class="h card-row"><button data-act="sellall">Alles verkaufen (${sellAllValue(T)} Gold)</button><button data-act="autosell" class="${S.autoSell?'primary':''}">Auto-Verkauf: ${S.autoSell?'an':'aus'}</button></div><p class="hint h">Legendäre und mit 🔒 gesperrte Stücke werden nie verkauft.</p>`:''}${stash||'<span class="muted h">Leer</span>'}</div></section>`,
     lager:T&&!hasG(T,'wagner')?'<section class="sec"><h2>Tross ausbauen</h2><p class="muted">Hier gibt es keine Wagnerei. Ausbauen geht nur in Orten mit Wagnerei.</p></section>':campSection(T)||`<section class="sec"><p class="muted">Ausbauten gibt es nur in Städten.</p></section>`,
+    erzfeinde:typeof nemPane==='function'?nemPane():'',
     chronik:`<section class="sec"><h2>Chronik</h2><div class="chron long">${S.log.map(l=>`<span>${esc(l)}</span>`).join('')}</div></section>
       <details class="help" open><summary>So spielst du</summary><ul>
     <li>Auf der <b>Weltkarte</b> reist du von Stadt zu Stadt. Jeder Reisetag kostet Sold. In Städten findest du Anschlagbrett, Werber und Zeughaus.</li>
@@ -3195,9 +3196,10 @@ function draw(now){
     if(v===u){const pulse=.5+.5*Math.sin(now/260);ctx.save();ctx.strokeStyle=`rgba(240,192,96,${.18+pulse*.17})`;ctx.lineWidth=7+pulse*4;ctx.beginPath();ctx.ellipse(x,gy,HS*.62,HS*.25,0,0,7);ctx.stroke();ctx.strokeStyle='#e8b85a';ctx.lineWidth=2.5;ctx.stroke();ctx.restore()}
     else{ctx.strokeStyle=sc;ctx.globalAlpha=.85;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.stroke();ctx.globalAlpha=1}
     ctx.fillStyle={p:'rgba(60,110,140,.22)',a:'rgba(80,150,60,.25)',e:'rgba(170,50,30,.22)',f:'rgba(130,70,170,.25)'}[v.side];ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.fill();
+    if(v.nem!=null&&typeof nemMark==='function')nemMark(ctx,v,x,gy,now);
     if(!FXLOW){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+HS*.16,gy+HS*.04,HS*.5,HS*.16,-.08,0,7);ctx.fill()}
     const fl=v.flash&&now-v.flash<200;
-    const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.22:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1:1.3);
+    const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.22:v.nem!=null?1.1:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1:1.3);
     const img=figBmp(v.ref?{...figOf(v.ref),worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0}:{side:v.side==='p'?'p':'e',foe:v.foe,look:v.name,worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0,job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race},true,fw,fl?'flash':'',true);
     if(img){ctx.save();ctx.translate(x,gy+HS*.03+bob);if(team(v)!=='p')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);if(v.stuck)drawStuck(ctx,v,fw);ctx.restore()}
     coverFront(ctx,v,x,gy,now);
@@ -4039,7 +4041,7 @@ function renderWorld(){
     else{const town=S.towns.find(x=>x.c===c&&x.r===r),band=S.bands.find(b=>b.c===c&&b.r===r),pp=poiAt(c,r),ht=dangerAt(c,r);
     hov=`<div class="card"><div class="card-row"><h3>${town?esc(town.name):pp?esc(pp.name):WT[t.t].name}${t.road&&!town?' · Straße':''}</h3><span class="chip tier t${ht}">${tierName(ht)}</span></div>
       ${town?`<p class="muted">${esc(TSIZE[tsz(town)])} · ${(town.geb||[]).map(k=>GEB[k].name).join(', ')}</p>`:''}<p class="muted">Land: ${esc(volkName(volkAt(c,r)))}${pp&&pp.volk?' · '+esc(VOELKER[pp.volk].name):''}</p>${S.story&&S.story.target&&S.story.target.c===c&&S.story.target.r===r?`<p>Das Graue Banner: ${esc(storyCur().place)}</p>`:''}${S.pq&&S.pq.target.c===c&&S.pq.target.r===r?`<p>Persönliche Geschichte: ${esc(S.pq.title)}</p>`:''}${vquestAt(c,r)?`<p>Bewährungsprobe: ${esc(S.vq[vquestAt(c,r)[0]].title)}</p>`:''}${pp?`<p class="muted">${POI[pp.type].name}${pp.used&&pp.type!=='dorf'&&pp.type!=='schrein'?' · geplündert':''}</p>`:''}
-      ${band?`<p>${esc(band.name)}: ${band.foes.length} Gegner</p>`:''}
+      ${band?`<p>${esc(band.name)}: ${band.foes.length} Gegner</p>`:''}${band&&band.nem!=null&&typeof nemHover==='function'?nemHover(band):''}
       ${S.active&&S.active.target.c===c&&S.active.target.r===r?`<p>Ziel: ${esc(S.active.title)}</p>`:''}
       <p class="muted">${!passable(t)?'Unpassierbar.':W.path?'Reisezeit: '+fmtHours(pathHours(W.path))+' · Sold '+Math.round(wagesPerDay()*pathHours(W.path)/24)+' Gold':''}</p></div>`}}
   const mini=S.roster.map(m=>`<div class="row"><span class="fig">${figureSVG(figOf(m))}</span><span style="min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)} <span class="muted">St. ${m.lvl}</span>${m.points?' <span class="job">↑</span>':''}${(m.injuries||[]).length?' <span style="color:#e07a62" title="verletzt">✚</span>':''}</span><span class="track"><span style="width:${clamp(m.hp/eff(m).hpMax*100,0,100)}%"></span></span></span><span class="num muted">${m.hp}/${eff(m).hpMax}</span></div>`).join('');
@@ -4054,6 +4056,7 @@ function renderWorld(){
     <div class="card"><span class="label">Adelshäuser</span><div class="injs">${HOUSES.map(h=>repBadge(h.id)).join('')}</div></div>
     ${storyCard()}
     ${S.pq?`<div class="card" style="box-shadow:0 0 0 1px #070809,0 0 0 2px #8a3718"><span class="label" style="color:#e27e5a">Persönliche Geschichte</span><h3>${esc(S.pq.title)}</h3><p class="muted">${esc(S.pq.text)}</p><p class="num">Ziel ${travelLabel(S.party,S.pq.target)} entfernt (goldener Stern)</p></div>`:''}
+    ${typeof nemWorldCard==='function'?nemWorldCard():''}
     <div class="card"><details><summary class="label" style="cursor:pointer">Legenden · ${Object.keys(S.goals||{}).length} von ${GOALS.length}</summary>${goalsHTML()}</details></div>
     <div class="card"><span class="label">Völker</span>${VKEYS.some(v=>S.vseen[v])?`<div class="injs">${VKEYS.filter(v=>S.vseen[v]).map(volkBadge).join('')}</div>`:'<p class="muted">Jenseits der Kernlande leben andere Völker. Reist hinaus, um sie zu finden.</p>'}${Object.entries(S.krieg).map(([v,k])=>`<p class="num" style="color:#f0a08a">Krieg mit den ${esc(VOELKER[v].name)}: ${k.siege} Siege. Stürmt ihre ${esc(VOELKER[v].settle)}, um ihn zu beenden.</p>`).join('')}${Object.entries(S.vq).filter(([v,q])=>q.stage<3).map(([v,q])=>`<p class="num">${esc(q.title)}: ${q.stage===1?'Ziel '+travelLabel(S.party,q.target)+' entfernt (Banner mit !)':'bestanden, zurück '+esc(VOELKER[v].zur)}</p>`).join('')}</div>
     <div class="card"><div class="card-row"><span class="label">Kompanie</span><span class="num muted">${S.roster.length} Leute · ${wagesPerDay()} Gold Sold/Tag</span></div><div class="mini">${mini}</div></div>
@@ -4291,7 +4294,7 @@ function drawWorld(now){
     ctx.globalAlpha=bd.cool?.5:1;ctx.fillStyle='rgba(150,30,20,.35)';ctx.strokeStyle='#c44b31';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*.55,HS*.22,0,0,7);ctx.fill();ctx.stroke();
     if(img){ctx.save();ctx.translate(x,y+HS*.47);ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);ctx.restore()}
     ctx.fillStyle=bd.tier>=3?'#3a0d08':'#5c1f15';ctx.beginPath();ctx.arc(x+HS*.6,y-HS*.7,HS*.36,0,7);ctx.fill();ctx.strokeStyle=bd.tier>=2?'#f3d68a':'#f0c3b5';ctx.lineWidth=1;ctx.stroke();
-    ctx.fillStyle='#f7dcd2';ctx.font=`700 ${Math.max(9,Math.round(HS*.45))}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(bd.foes.length,x+HS*.6,y-HS*.68);ctx.globalAlpha=1}
+    ctx.fillStyle='#f7dcd2';ctx.font=`700 ${Math.max(9,Math.round(HS*.45))}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(bd.foes.length,x+HS*.6,y-HS*.68);if(bd.nem!=null&&typeof nemBandMark==='function')nemBandMark(ctx,bd,x,y,HS,now);ctx.globalAlpha=1}
   let px,py;if(W.anim){const k=clamp((now-W.anim.t0)/W.anim.dur,0,1);px=W.anim.from[0]+(W.anim.to[0]-W.anim.from[0])*k;py=W.anim.from[1]+(W.anim.to[1]-W.anim.from[1])*k}else[px,py]=wcenter(S.party.c,S.party.r);
   const lead=S.roster[0];const gy=py+HS*.47;
   ctx.save();ctx.strokeStyle='rgba(240,192,96,.3)';ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(px,gy,HS*.6,HS*.24,0,0,7);ctx.stroke();ctx.strokeStyle='#e8b85a';ctx.lineWidth=2;ctx.stroke();ctx.restore();
@@ -4964,6 +4967,325 @@ function drawTrav(ctx,now,HS,seen){for(const x of S.trav||[]){if(!seen(x.c,x.r))
     if(img)ctx.drawImage(img,px-fw/2,py+HS*.47-fw*.955,fw,fw);
     ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px-HS*.55,py+HS*.3);ctx.lineTo(px-HS*.55,py-HS*.9);ctx.stroke();ctx.fillStyle=P.col;ctx.beginPath();ctx.moveTo(px-HS*.55,py-HS*.9);ctx.lineTo(px-HS*.05,py-HS*.75);ctx.lineTo(px-HS*.55,py-HS*.55);ctx.closePath();ctx.fill();ctx.stroke()}}}
 
+/* ================= v53: Erzfeinde (Nemesis-System) =================
+   Gegner merken sich Begegnungen mit der Kompanie, steigen auf und kehren zurück.
+   Auch Trupps auf der Weltkarte wachsen durch eigene Taten (Händler, Patrouillen, andere Banden). */
+const NEM_RANK=['Überlebender','Rottenführer','Hauptmann','Schlächter','Kriegsherr','Geißel des Landes'];
+const NEM_RANK_B=['Streuner','Leittier','Alphatier','Bestie','Schrecken','Legende der Wildnis'];
+const NEM_XP=[0,3,7,12,18,26];
+const NEM_MAXMET=10,NEM_MAXWORLD=6;
+const NEM_STORY=new Set(['corvinleutnant','ilsa','grauwolf','corvin','koenig','bandenfuerst','rudelfuehrer','feldherr']);
+const NEM_NAMES={
+  mensch:['Gerolf','Brun','Eckhart','Volkmar','Ruprecht','Gisbert','Hartmut','Lothar','Ortwin','Reinold','Sieghard','Udo','Walram','Wigand','Adalbrecht','Kuno','Benno','Arnulf','Gesa','Wiltrud','Odila','Thankmar','Egino','Rambert'],
+  nord:['Hrolf','Sverre','Ketil','Asgeir','Bjarki','Thorgrim','Ulfar','Grima','Solvi','Haki'],
+  elf:['Aelthir','Ithriel','Saelon','Caeleth','Mirvan','Lithien','Vaelis','Nimeth'],
+  zwerg:['Grumbold','Haldrek','Borrik','Kazrum','Dolgar','Bruni','Ostrik','Hargrin'],
+  ork:['Krummzahn','Murgash','Uzbrak','Grakk','Bolgrum','Shagrot','Ruzgar','Drogg','Mokra'],
+  goblin:['Snikk','Gribbel','Zikka','Nagwitz','Klappmaul','Fitz'],
+  echse:['Ssarkh','Ixtal','Tzess','Kassarr','Vhessa','Sslith'],
+  pardel:['Rasha','Tavik','Imara','Kesh','Sahir','Nalu'],
+  drache:['Vhorax','Ignara','Skarveth','Tyrrak','Azhul','Kaldra'],
+  untot:['Ewald','Malin','Siegbert','Irmela','Hagen','Odo'],
+  tier:['Graumaul','Narbenfang','Blutlefze','Aschpelz','Schattenläufer','Eisenzahn','Rotauge','Krummbein']};
+const NEM_TITLES={
+  flucht:['der Hasenfuß','Flinkbein','der Entwischte','Krähenfuß','der Ungreifbare'],
+  wunde:['Narbengesicht','der Zähe','Halbtot','der Unverwüstliche','Flickhaut'],
+  sieg:['Söldnerfluch','Kompaniebrecher','der Hochmütige','Eisenkiefer','der Ungeschlagene'],
+  moerder:['der Schlächter','der Blutige','Witwenmacher','Söldnertod','Knochenbrecher'],
+  rache:['der Letzte','der Rächer','der Unversöhnliche','Grollherz'],
+  haendler:['Händlerschreck','Goldzahn','der Wegelagerer','Säckelschneider','Straßenkönig'],
+  patrouille:['Wappenbrecher','Patrouillenfresser','der Ritterschreck','Helmspalter'],
+  banden:['Bandenbrecher','Rottenfresser','der Eroberer','Schädelsammler','der Unterwerfer'],
+  aufstieg:['der Gefürchtete','Eisenfaust','der Unbezwungene'],
+  tier:['der Alte','Einohr','Weißschnauze','Narbenfell','der Menschenfresser']};
+const NEM_Q={
+  groll:['„{m}! Jede Nacht habe ich dein Gesicht gesehen.“','„Weißt du noch, was ihr mir angetan habt? Ich schon.“','„Heute zahle ich alles zurück. Mit Zinsen.“','„Ihr habt meine Leute in den Dreck geschickt. Jetzt seid ihr dran.“','„Ich habe euer Wappen auf meinen Schild gemalt, damit ich nie vergesse.“'],
+  furcht:['„Ihr … schon wieder. Diesmal laufe ich nicht.“','„Bleib mir vom Leib, {m}! Ich warne dich!“','„Ich hätte nach Süden gehen sollen. Ganz weit nach Süden.“','„Diesmal habe ich mehr Leute. Diesmal …“'],
+  ehrgeiz:['„Euer Kopf bringt mir einen Namen im ganzen Land.“','„Man singt schon Lieder über mich. Heute kommt eine Strophe dazu.“','„Ich wollte immer gegen die Besten antreten. Ihr müsst reichen.“'],
+  verachtung:['„Ihr schon wieder? Ich dachte, ihr hättet genug.“','„Letztes Mal seid ihr gerannt. Lauft ruhig wieder.“','„{m}, du lebst noch? Das ändere ich heute.“'],
+  rueckkehr:['„Ihr habt mich liegen lassen. Ein Fehler.“','„Der Tod wollte mich nicht. Ich bin zurück.“','„Seht ihr diese Narbe? Die ist von euch.“'],
+  welt:['„Söldner? Ich habe Händler, Ritter und Banden gefressen. Ihr seid nur der nächste Gang.“','„Ah, die berühmte Kompanie. Mal sehen, ob ihr hält, was man erzählt.“','„Auf dieser Straße gehört alles mir. Ihr zahlt Wegzoll, und zwar mit Blut.“'],
+  flieht:['„Das ist nicht vorbei!“','„Wir sehen uns wieder, {m}!“','„Ich komme zurück. Mit mehr Leuten.“','„Merkt euch mein Gesicht!“'],
+  stirbt:['„Ihr … hattet nur … Glück …“','„Endlich … Ruhe …“','„Meine Leute … werden mich rächen …“','„Gut gekämpft … Söldner.“'],
+  tier:['Ein tiefes Knurren. Das Tier erkennt euch wieder.','Die Bestie fletscht die Zähne. Sie hat eure Witterung nie vergessen.','Das vernarbte Tier umkreist euch. Es erinnert sich.'],
+  tierflucht:['Das Tier humpelt mit einem letzten Knurren ins Unterholz.','Die Bestie verschwindet heulend zwischen den Bäumen.']};
+const NEM_STR={zaeh:{n:'Zäh',d:'+20 % Leben'},eisern:{n:'Eisenhaut',d:'+25 Rüstung'},klinge:{n:'Waffenmeister',d:'+8 Nahkampf'},auge:{n:'Falkenauge',d:'+8 Fernkampf'},wachsam:{n:'Wachsam',d:'+6 Abwehr'},flink:{n:'Flink',d:'+12 Initiative'},furchtlos:{n:'Furchtlos',d:'verliert keine Moral und flieht nie'},rache:{n:'Rachsüchtig',d:'+20 % Schaden gegen den eigenen Rivalen'},blutdurst:{n:'Blutdurst',d:'heilt sich um ein Viertel des verursachten Schadens'},anfuehrer:{n:'Anführer',d:'+1 Gefolge, Gefolge +10 Moral'},unermuedlich:{n:'Unermüdlich',d:'+1 Aktionspunkt'}};
+const NEM_WEAK={angst:{n:'Fürchtet {f}',d:'−25 Moral, wenn {f} mitkämpft'},hinkt:{n:'Hinkt',d:'−15 Initiative'},einaeugig:{n:'Einäugig',d:'−10 Fernkampf, −5 Nahkampf'},hochmut:{n:'Hochmütig',d:'−8 Abwehr'},zittrig:{n:'Zittriger Arm',d:'−8 Nahkampf'},feige:{n:'Feigling',d:'−20 Moral, flieht früh'}};
+const NEM_SCARS=[['Eine Narbe quer übers Gesicht',null],['Ein ausgestochenes Auge','einaeugig'],['Ein zerschmettertes Knie','hinkt'],['Eine verkrüppelte Schwerthand','zittrig'],['Ein abgerissenes Ohr',null],['Brandnarben am ganzen Arm',null],['Eine eiserne Platte im Schädel','eisern'],['Ein schief zusammengewachsener Kiefer',null]];
+const NEM_MOOD={groll:['Groll','#e0622f'],furcht:['Furcht','#9fb3c8'],ehrgeiz:['Ehrgeiz','#e3b866'],verachtung:['Verachtung','#c08ae0']};
+const NEM_ORIGIN={
+  bande:['war einst Knecht auf einem Hof bei {ort}, bis der Vogt die letzte Ernte nahm.','wuchs in den Gassen von {ort} auf und lernte früh, dass nur zählt, wer zuerst zuschlägt.','diente drei Jahre im Heer eines Adelshauses und lief davon, als der Sold ausblieb.','war Fuhrmann, bis Räuber den Wagen nahmen. Seitdem steht diese Gestalt auf der anderen Seite der Straße.'],
+  heer:['trägt noch die Farben eines Hauses, aber gehorcht längst keinem Befehl mehr.','war Wachsoldat in {ort} und verkaufte die Stadttore an den Meistbietenden.'],
+  schwarz:['kämpfte für jede Seite, die zahlte, und verriet jede, die nicht mehr zahlen konnte.','stammt aus einer Söldnerkompanie, die bei {ort} bis auf den letzten Mann aufgerieben wurde.'],
+  ritter:['war Ritter mit Land und Namen, bis ein Urteil in {ort} beides nahm.','hat den Ritterschlag nie verdient, nur gestohlen.'],
+  ork:['wurde in der Aschensteppe als drittes Kind eines Häuptlings geboren, der keinen weiteren Erben brauchte.','erschlug den eigenen Lehrmeister im Zweikampf und nahm sich dessen Kriegsbanner.'],
+  nord:['wurde aus dem eigenen Klan verbannt, nach einem Streit, über den niemand spricht.','überlebte einen Winter allein im Eis der Frostmark und kam verändert zurück.'],
+  elf:['verließ den Silberhain, nachdem Menschen den heiligen Hain niederbrannten.','gilt im eigenen Volk als Verräter und hat nichts mehr zu verlieren.'],
+  zwerg:['wurde aus den Eisengraten verstoßen, als eine Mine einstürzte und eine Schuld gesucht wurde.','zählt jede Kränkung in einem Buch aus Leder. Es ist sehr dick.'],
+  goblin:['ist klein, gemein und hat mehr Messer als Finger.','stahl einem Kriegshaufen das Banner und wurde dafür zum Anführer.'],
+  echse:['kam aus den tiefsten Nebelsümpfen, wo nicht einmal die eigenen Leute hingehen.','opfert jedem Sieg eine Schuppe. Es sind nicht mehr viele übrig.'],
+  pardel:['jagte einst Antilopen in der Goldsavanne, heute jagt diese Klinge Menschen.','wurde als Kind verkauft und hat sich freigekämpft. Seitdem zählt nur Freiheit und Beute.'],
+  drache:['trägt Drachenblut in den Adern und hält alle anderen Völker für Asche.','wurde aus den Glutbergen verbannt, weil der Ehrgeiz größer war als der Respekt.'],
+  untot:['war im Leben ein Vogt aus {ort}. Der Tod hat die Gier nicht vertrieben.','fand keine Ruhe im Grab, weil eine Rechnung noch offen ist.'],
+  tier:['ist größer als jedes andere Tier dieser Gegend und trägt die Narben vieler Jäger.','führt das Rudel seit drei Wintern. Die Bauern bei {ort} lassen nachts das Feuer brennen.']};
+const NEM_DEEDTXT={flucht:'Seit der Flucht vor eurer Kompanie lässt die Schande keinen Schlaf zu.',wunde:'Eure Klingen haben Spuren hinterlassen. Jede Narbe ist ein Grund zurückzukommen.',sieg:'Einmal hat es gegen euch gereicht. Das hat den Ehrgeiz geweckt.',moerder:'Es klebt das Blut eurer Leute an diesen Händen, und das ist kein Grund zur Reue.',rache:'Beim letzten Kampf fielen fast alle Gefährten. Übrig ist nur der Wunsch nach Rache.',haendler:'Angefangen hat es mit kleinen Überfällen auf Händlerkarren. Mit jedem Zug wurde die Bande dreister.',patrouille:'Wo Patrouillen der Adelshäuser auftauchen, bleiben nur zerbrochene Wappen zurück.',banden:'Andere Banden werden nicht verjagt, sondern zerschlagen oder unterworfen.',aufstieg:'Der Name verbreitet sich, und mit ihm wächst die Gefolgschaft.'};
+
+const ensureNem=()=>{if(!S.nem)S.nem={list:[]};return S.nem};
+const nemById=id=>id==null||!S.nem?null:S.nem.list.find(n=>n.id===id)||null;
+const nemAlive=()=>ensureNem().list.filter(n=>n.alive);
+const nemFull=n=>n.name+(n.title?' '+n.title:'');
+const nemRankN=n=>(n.beast?NEM_RANK_B:NEM_RANK)[n.rank]||NEM_RANK[0];
+const nemGen=s=>/[sxzß]$/.test(s)?s+'’':s+'s';
+const nemMercName=id=>{const m=id==null?null:S.roster.find(x=>x.id===id);return m?m.name:null};
+const nemFill=(s,n)=>s.replace(/\{m\}/g,(n&&nemMercName(n.rival)||'Söldner').split(' ')[0]);
+const nemBeastK=k=>!!FOES[k]&&FOES[k].weapons.some(w=>w==='biss'||w==='reissen');
+const nemGrp=k=>nemBeastK(k)?'tier':(foeGrp({foe:k})||'bande');
+const nemFig=n=>({side:'e',foe:n.foe,look:nemFull(n),weapon:n.weapon,armor:n.armor,race:FOES[n.foe]&&FOES[n.foe].race});
+function nemMem(n,t){(n.mem=n.mem||[]).push({d:S.day,t});if(n.mem.length>40)n.mem.splice(0,n.mem.length-40)}
+function nemWeakN(n,k){const f=(nemMercName(n.fear)||'einen Söldner').split(' ')[0];return NEM_WEAK[k].n.replace('{f}',f)}
+function nemWeakD(n,k){const f=(nemMercName(n.fear)||'dieser Söldner').split(' ')[0];return NEM_WEAK[k].d.replace('{f}',f)}
+function nemQuote(n){if(n.beast)return pick(NEM_Q.tier);if(n.back){n.back=0;return pick(NEM_Q.rueckkehr)}if(!n.met&&n.origin==='welt')return pick(NEM_Q.welt);return nemFill(pick(NEM_Q[n.mood]||NEM_Q.groll),n)}
+function nemFollowers(foe){const g=nemGrp(foe);const l=Object.keys(FOES).filter(k=>k!==foe&&!FOES[k].boss&&!NEM_STORY.has(k)&&nemGrp(k)===g);return l.length?l:[foe]}
+function nemPlace(){const t=(S.towns||[]).filter(x=>x.name);return t.length?pick(t).name:pick(PLACES)}
+function nemStory(n,kind){const g=n.beast?'tier':nemGrp(n.foe);const o=pick(NEM_ORIGIN[g]||NEM_ORIGIN[n.race]||NEM_ORIGIN.bande).replace('{ort}',nemPlace());
+  return `${n.name} ${o} ${NEM_DEEDTXT[kind]||NEM_DEEDTXT.aufstieg}`}
+function nemScar(n){const free=NEM_SCARS.filter(s=>!n.scars.includes(s[0]));if(!free.length)return null;const s=pick(free);n.scars.push(s[0]);
+  if(s[1]){const L=NEM_STR[s[1]]?n.str:n.weak;if(!L.includes(s[1]))L.push(s[1])}return s[0]}
+function nemCreate(o){const N=ensureNem(),f=FOES[o.foe],beast=nemBeastK(o.foe),race=beast?'tier':(f.race||'mensch');
+  const used=new Set(N.list.map(n=>n.name));let pool=(NEM_NAMES[race]||NEM_NAMES.mensch).filter(x=>!used.has(x));if(!pool.length)pool=NEM_NAMES[race]||NEM_NAMES.mensch;
+  const n={id:S.nextId++,name:pick(pool),title:pick(NEM_TITLES[beast?'tier':o.kind]||NEM_TITLES.aufstieg),foe:o.foe,weapon:WEAPONS[o.weapon]?o.weapon:pick(f.weapons),armor:ARMORS[o.armor]?o.armor:pick(f.armors),beast,race,
+    rank:0,xp:0,mood:o.mood||'groll',str:[],weak:[],scars:[],rival:o.rival==null?null:o.rival,fear:null,mem:[],met:0,wins:0,flights:0,cheat:0,kills:[],alive:true,band:null,origin:o.origin||'kompanie',known:0,heard:0,bounty:60,born:S.day,seen:S.day,deeds:{}};
+  n.story=nemStory(n,o.kind);
+  const so=Object.keys(NEM_STR).filter(k=>!(beast&&(k==='auge'||k==='anfuehrer')));n.str.push(pick(so));
+  if(Math.random()<.6)n.weak.push(pick(['hinkt','einaeugig','hochmut','zittrig','feige']));
+  N.list.push(n);return n}
+function nemGain(n,x,notes,why){if(!n||!n.alive)return;n.xp+=x;let up=0;
+  while(n.rank<5&&n.xp>=NEM_XP[n.rank+1]){n.rank++;up=1;n.bounty+=60;
+    const opts=Object.keys(NEM_STR).filter(k=>!n.str.includes(k)&&!(n.beast&&(k==='auge'||k==='anfuehrer')));if(opts.length)n.str.push(pick(opts));
+    if(n.rank>=2&&n.weak.length&&Math.random()<.3){const k=n.weak.find(k=>k!=='angst');if(k){n.weak=n.weak.filter(x=>x!==k);nemMem(n,`Hat die Schwäche „${NEM_WEAK[k].n}“ überwunden.`)}}
+    if(n.mood==='furcht'&&Math.random()<.5){n.mood='groll';nemMem(n,'Hat die Furcht abgelegt. Übrig ist nur Groll.')}
+    nemMem(n,`Aufgestiegen: ${nemRankN(n)}${why?' ('+why+')':''}.`);
+    const b=n.band!=null&&S.bands.find(y=>y.id===n.band);if(b)nemBandGrow(b,n)}
+  if(up){const t=`${nemFull(n)} ist jetzt ${nemRankN(n)}.`;if(notes)notes.push(t);if(n.met||n.heard)chron(t);
+    if(n.rank>=3&&!S.news&&!B){n.heard=1;S.news={title:'Ein Name macht die Runde',text:`Überall hört man von ${nemFull(n)}. ${n.story} Inzwischen ist aus diesem Namen ein ${nemRankN(n)} geworden. Das Kopfgeld liegt bei ${n.bounty} Gold.`}}}}
+function nemBandGrow(b,n){if(b.foes.length<6)b.foes.push(pick(nemFollowers(n.foe)));
+  const i=b.foes.findIndex((k,j)=>j>0&&FOE_UP[k]);if(i>0&&Math.random()<.6)b.foes[i]=FOE_UP[b.foes[i]];
+  if(n.rank%2===0)b.tier=Math.min(6,(b.tier||0)+1);b.loot=Math.round((b.loot||100)*1.2)}
+
+/* --- Trupps auf der Weltkarte --- */
+function bandFac(b){if(b.crisis)return'krise';if(b.volk)return'v:'+b.volk;return nemGrp(b.foes[0])==='tier'?'tier':'g:'+nemGrp(b.foes[0])}
+function bandHostile(a,b){const fa=bandFac(a),fb=bandFac(b);return fa!==fb&&fa!=='krise'&&fb!=='krise'&&!a.inClash&&!b.inClash}
+function bandPow(b){const n=nemById(b.nem);return b.foes.reduce((s,k)=>s+((FOES[k]&&FOES[k].xp)||20),0)*(1+.15*(n&&n.alive?n.rank:0))*(1+.1*(b.tier||0))}
+function nemCrown(b,kind){if(nemAlive().filter(n=>n.origin==='welt'&&!n.met).length>=NEM_MAXWORLD)return null;
+  const lead=[...b.foes].filter(k=>FOES[k]&&!NEM_STORY.has(k)).sort((x,y)=>(FOES[y].xp||0)-(FOES[x].xp||0))[0];if(!lead)return null;
+  const n=nemCreate({foe:lead,kind,mood:pick(['ehrgeiz','ehrgeiz','verachtung','groll']),origin:'welt'});
+  b.foes.splice(b.foes.indexOf(lead),1);b.foes.unshift(lead);b.nem=n.id;n.band=b.id;b.baseName=b.baseName||b.name;b.name=`${nemGen(n.name)} ${b.baseName}`;
+  nemMem(n,`Übernahm die Führung von ${b.baseName}.`);
+  if(hdist(b.c,b.r,S.party.c,S.party.r)<=14){n.heard=1;chron(`Man erzählt sich von ${nemFull(n)}, die neue Führung von ${b.baseName}.`)}
+  return n}
+function bandDeed(b,kind,pts,text){if(!b||!S.bands.includes(b))return;let n=nemById(b.nem);
+  if(!n||!n.alive){b.glory=(b.glory||0)+pts;if(b.glory<3)return;n=nemCrown(b,kind);if(!n)return;pts=b.glory;b.glory=0}
+  n.deeds[kind]=(n.deeds[kind]||0)+1;n.bounty+=({haendler:40,patrouille:60,banden:50}[kind]||30);nemMem(n,text);nemGain(n,pts,null,null)}
+function nemBandLost(b,by){const n=nemById(b.nem);if(!n||!n.alive)return;n.band=null;
+  if(Math.random()<.5){n.alive=false;n.died=S.day;n.fate=`Gefallen gegen ${by}`;nemMem(n,n.fate+'.');if(n.met||n.heard)chron(`${nemFull(n)} fiel im Kampf gegen ${by}.`)}
+  else{nemMem(n,`Entkam knapp, als ${by} die eigene Bande zerschlug.`);n.mood=n.mood==='furcht'?'furcht':'groll'}}
+function bandFight(a,z){const pa=bandPow(a),pz=bandPow(z),aw=Math.random()<pa/(pa+pz),Wn=aw?a:z,L=aw?z:a;
+  S.bands=S.bands.filter(b=>b!==L);const ln=nemById(L.nem),lr=ln&&ln.alive?ln.rank:0;nemBandLost(L,Wn.name);
+  if(Wn.foes.length>2&&Math.random()<.4)Wn.foes.pop();Wn.loot=Math.round((Wn.loot||0)+(L.loot||0)*.5);
+  bandDeed(Wn,'banden',2+lr,`Zerschlug ${L.name}.`);
+  if(hdist(Wn.c,Wn.r,S.party.c,S.party.r)<=12)chron(`${Wn.name} haben ${L.name} zerschlagen.`)}
+function nemStep(b,tc,tr){const o=wnb(b.c,b.r).filter(([c,r])=>passable(S.world[r][c])&&!S.towns.some(t=>t.c===c&&t.r===r));if(!o.length)return;o.sort((x,y)=>hdist(x[0],x[1],tc,tr)-hdist(y[0],y[1],tc,tr));if(hdist(o[0][0],o[0][1],tc,tr)<hdist(b.c,b.r,tc,tr))[b.c,b.r]=o[0]}
+function nemBands(){const bs=S.bands.filter(b=>!b.crisis&&!b.inClash);
+  for(const b of bs){if(!b.hunt||b.cool)continue;const d=hdist(b.c,b.r,S.party.c,S.party.r);if(d>1&&d<=18&&S.roster.length&&!townHere()&&Math.random()<.5)nemStep(b,S.party.c,S.party.r)}
+  for(const b of bs){if(b.cool)continue;const n=nemById(b.nem);if(!(n&&n.alive)&&!(b.glory>=1))continue;if(Math.random()>.35)continue;
+    const prey=bs.filter(o=>o!==b&&bandHostile(b,o)&&hdist(o.c,o.r,b.c,b.r)<=5&&bandPow(o)<bandPow(b)*1.1).sort((x,y)=>hdist(x.c,x.r,b.c,b.r)-hdist(y.c,y.r,b.c,b.r))[0];if(prey)nemStep(b,prey.c,prey.r)}
+  for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],z=bs[j];if(!S.bands.includes(a)||!S.bands.includes(z))continue;
+    if(hdist(a.c,a.r,z.c,z.r)<=1&&bandHostile(a,z)&&Math.random()<.5)bandFight(a,z)}}
+function nemSpawnBand(n,force){const p=S.party;const hunt=force||(n.met>0&&(n.mood==='groll'||n.mood==='verachtung'||(n.mood==='ehrgeiz'&&Math.random()<.5)));
+  const spot=landNear(p.c,p.r,force?6:hunt?8:10,force?11:hunt?14:20,(c,r)=>!S.towns.some(t=>hdist(t.c,t.r,c,r)<3));if(!spot)return null;
+  const foes=[n.foe],fl=nemFollowers(n.foe),k=2+Math.floor(n.rank/2)+(n.str.includes('anfuehrer')?1:0);for(let i=0;i<k&&foes.length<6;i++)foes.push(pick(fl));
+  const tier=Math.max(dangerAt(spot.c,spot.r),Math.min(6,1+Math.floor(n.rank*.8)));const base=n.beast?'Rudel':hunt?'Jagdtrupp':'Gefolge';
+  const b={id:S.nextId++,name:`${nemGen(n.name)} ${base}`,baseName:base,c:spot.c,r:spot.r,foes,tier,loot:Math.round((80+n.rank*60)*(1+tier*.3)),cool:0,crisis:false,volk:null,nem:n.id,hunt};
+  S.bands.push(b);n.band=b.id;nemMem(n,hunt?'Sammelte Leute und nahm die Fährte der Kompanie auf.':'Sammelte neue Leute.');
+  if(hunt&&n.met>0&&!force){chron(`${nemFull(n)} ist wieder unterwegs und jagt die Kompanie.`);if(!S.news)S.news={title:'Ein alter Feind',text:`Ein Bauer berichtet von Bewaffneten, die nach eurer Kompanie fragen. Angeführt werden sie von ${nemFull(n)}. ${n.beast?pick(NEM_Q.tier):'Die Botschaft an euch: '+nemFill(pick(NEM_Q[n.mood]||NEM_Q.groll),n)}`}}
+  return b}
+function nemDay(){const N=ensureNem();
+  for(const b of S.bands){if(b.nem==null)continue;const n=nemById(b.nem);if(!n||!n.alive){b.nem=null;b.hunt=false;if(b.baseName&&b.baseName!=='Jagdtrupp'&&b.baseName!=='Gefolge'&&b.baseName!=='Rudel')b.name=b.baseName}}
+  for(const n of N.list){if(!n.alive)continue;
+    if(n.rival!=null&&!S.roster.some(m=>m.id===n.rival))n.rival=null;
+    if(n.fear!=null&&!S.roster.some(m=>m.id===n.fear)){n.fear=null;n.weak=n.weak.filter(k=>k!=='angst')}
+    if(n.band!=null&&!S.bands.some(b=>b.id===n.band))n.band=null;
+    if((S.day-n.born)%6===5)nemGain(n,1,null,'sammelt Gefolgschaft');
+    if(n.quest&&S.day-n.quest.d>25){chron(`Das Kopfgeld auf ${nemFull(n)} ist verfallen.`);n.quest=null}
+    if(n.band==null&&S.day-(n.seen||0)>=2&&S.bands.filter(b=>b.nem!=null).length<3&&Math.random()<(n.mood==='furcht'?.15:.3))nemSpawnBand(n)}}
+
+/* --- Erzfeinde im Kampf --- */
+let NEM_PEND=[];
+function nemUnit(n,base){const u=base(n.foe),R_=n.rank,s=k=>n.str.includes(k),w=k=>n.weak.includes(k);
+  u.nem=n.id;u.vet=true;u.name=nemFull(n);u.short=n.name[0];
+  if(WEAPONS[n.weapon])u.weapon=n.weapon;if(ARMORS[n.armor])u.armorKey=n.armor;
+  const a=ARMORS[u.armorKey];u.armor=u.armorMax=Math.round((a?a.val:0)+R_*8+(s('eisern')?25:0));
+  u.hp=u.hpMax=Math.round(u.hpMax*(1.1+.12*R_)*(s('zaeh')?1.2:1));
+  u.ms+=4*R_+2;u.rs+=4*R_+2;u.md+=2*R_;u.rd+=2*R_;u.init+=3*R_;
+  if(s('klinge'))u.ms+=8;if(s('auge'))u.rs+=8;if(s('wachsam')){u.md+=6;u.rd+=6}if(s('flink'))u.init+=12;if(s('unermuedlich')){u.apMax+=1;u.ap+=1}
+  if(w('hinkt'))u.init-=15;if(w('einaeugig')){u.rs-=10;u.ms-=5}if(w('hochmut')){u.md-=8;u.rd-=8}if(w('zittrig'))u.ms-=8;
+  u.morale=clamp((u.morale||55)+({groll:10,furcht:-15,ehrgeiz:5,verachtung:10}[n.mood]||0)+R_*4+(w('feige')?-20:0),20,100);if(s('furchtlos'))u.morale=100;
+  u.xp=Math.round((u.xp||20)*(1.6+R_*.4));u.nemRival=n.rival;u.nemFx={rache:s('rache'),blut:s('blutdurst'),furchtlos:s('furchtlos')};return u}
+function nemChips(n,all){const st=n.str.map(k=>`<span class="chip nem-s" title="${esc(NEM_STR[k].d)}">${esc(NEM_STR[k].n)}</span>`).join('');
+  const wk=n.weak.length?(n.known||all||!n.alive?n.weak.map(k=>`<span class="chip nem-w" title="${esc(nemWeakD(n,k))}">${esc(nemWeakN(n,k))}</span>`).join(''):`<span class="chip nem-w">${n.weak.length} unbekannte Schwäche${n.weak.length>1?'n':''}</span>`):'';
+  return `<div class="injs">${st}${wk}</div>`}
+function nemBattleStart(){if(!B||!B.units)return;const us=B.units.filter(u=>u.nem!=null&&!u.dead);if(!us.length)return;const intro=[];
+  for(const u of us){const n=nemById(u.nem);if(!n)continue;n.heard=1;
+    if(n.fear!=null&&n.weak.includes('angst')&&B.units.some(x=>x.side==='p'&&x.ref&&x.ref.id===n.fear)){u.morale=Math.max(5,u.morale-25);addLog(`${u.name} erkennt ${nemMercName(n.fear)} und wird blass.`,'sys')}
+    if(n.str.includes('anfuehrer'))B.units.filter(x=>x.side===u.side&&x!==u).forEach(x=>x.morale=Math.min(100,(x.morale||50)+10));
+    const rv=n.rival!=null&&B.units.find(x=>x.side==='p'&&x.ref&&x.ref.id===n.rival);if(rv)rv.morale=Math.min(100,rv.morale+8);
+    const q=nemQuote(n);addLog(`${u.name}: ${q}`,'sys');intro.push([n,q])}
+  const c=B.contract||{};
+  if(c.noSetup){setTimeout(()=>{if(B)us.forEach(u=>float(u,'Erzfeind!','#e0622f',1.1,1))},400);return}
+  showOverlay(`<span class="label">${intro.some(([n])=>n.met)?'Ein alter Bekannter':'Ein Name, den man kennt'}</span>${intro.map(([n,q])=>{const last=(n.mem||[]).slice(-1)[0];return `<div class="nem-intro"><span class="fig nem-fig">${figureSVG(nemFig(n))}</span><div><h2>${esc(nemFull(n))}</h2><p class="sub">${esc(nemRankN(n))} · ${esc(FOES[n.foe].name)}${n.rival!=null&&nemMercName(n.rival)?' · Rivale: '+esc(nemMercName(n.rival)):''}</p><blockquote>${esc(q)}</blockquote></div></div>${last?`<p class="muted" style="font-size:.85rem">Zuletzt: ${esc(last.t)}</p>`:''}${nemChips(n)}`}).join('<hr class="nem-hr">')}<div style="margin-top:.8rem"><button class="primary" id="nem-go">Zum Kampf</button></div>`);
+  const g=$('nem-go');if(g){g.onclick=closeOverlay;g.focus()}}
+function nemAfter(outcome){const c=B.contract||{},lines=[];ensureNem();
+  const P=B.units.filter(u=>u.side==='p'&&u.ref),died=u=>u.dead&&(!u.downed||outcome==='loss');
+  const foes=B.units.filter(u=>u.side==='e'),where=c.place?` bei ${c.place}`:(c.title?` (${c.title})`:'');
+  const alivePs=id=>S.roster.some(m=>m.id===id)&&!P.some(x=>x.ref.id===id&&died(x));
+  const topHurt=u=>{let best=null,bv=0;for(const[id,v]of Object.entries(u.hurtBy||{}))if(v>bv&&alivePs(+id)){bv=v;best=+id}return best};
+  const realKills=u=>(u.slain||[]).filter(s=>{const p=P.find(x=>x.ref.id===s.id);return p&&died(p)});
+  for(const u of foes.filter(u=>u.nem!=null)){const n=nemById(u.nem);if(!n||!n.alive)continue;n.met++;n.seen=S.day;if(n.met>=2)n.known=1;if(c.bandId&&n.band===c.bandId&&outcome==='win')n.band=null;
+    for(const s of(u.slain||[])){if(realKills(u).includes(s)){n.kills.push(s.name);nemMem(n,`Erschlug ${s.name}${where}.`);nemGain(n,3,lines);lines.push(`${u.name} hat ${s.name} erschlagen. Die Kompanie wird das nicht vergessen.`)}else{nemMem(n,`Streckte ${s.name} nieder${where}.`);nemGain(n,1,lines)}}
+    if(u.dead&&!u.fled){const killer=u.killedBy!=null?S.roster.find(m=>m.id===u.killedBy):null;
+      const ch=n.beast?(n.cheat<1?.15:0):(n.rank>=1&&n.cheat<2?.25:0);
+      if(Math.random()<ch){n.cheat++;n.back=1;n.band=null;const sc=nemScar(n);n.mood='groll';if(killer)n.rival=killer.id;
+        nemMem(n,`Wurde${killer?' von '+killer.name:''}${where} niedergestreckt und für tot gehalten. Überlebte.${sc?' '+sc+' bleibt als Erinnerung.':''}`);
+        lines.push(`${u.name} fällt. Doch als ihr später die Toten zählt, fehlt der Leichnam von ${n.name} …`)}
+      else{n.alive=false;n.band=null;n.died=S.day;n.fate=(killer?`Gefallen durch ${killer.name}`:'Gefallen')+where;nemMem(n,n.fate+'.');
+        if(!n.beast)lines.push(`Letzte Worte von ${n.name}: ${pick(NEM_Q.stirbt)}`);
+        let gold=n.bounty;if(n.quest){gold+=n.quest.reward;const T=townById(n.quest.town);if(n.quest.fac)changeRep(n.quest.fac,10,lines);lines.push(`Kopfgeld-Auftrag${T?' aus '+T.name:''} erfüllt: +${n.quest.reward} Gold.`);n.quest=null}
+        S.gold+=gold;const rn=2+n.rank*2;S.renown=(S.renown||0)+rn;lines.push(`Erzfeind ${u.name} ist tot. Kopfgeld: +${n.bounty} Gold, Ruhm +${rn}.`);
+        if(!n.beast&&WEAPONS[n.weapon]&&!WEAPONS[n.weapon].natural&&!WEAPONS[n.weapon].legendary){const it={t:'w',k:n.weapon};const q=Math.min(3,Math.ceil(n.rank/2));if(q)it.q=q;S.stash.push(it);lines.push(`Trophäe: ${itemName(it)} von ${n.name}.`)}
+        if(n.rank>=4&&Math.random()<.3)giveLegendary(lines);
+        if(killer){killer.nemSlain=(killer.nemSlain||0)+1;bioAdd(killer,`Erschlug den Erzfeind ${u.name}${where}.`);gainXp(killer,25+n.rank*15,B.ups||(B.ups=[]));
+          if(n.rival===killer.id)lines.push(`${killer.name} hat die alte Rechnung mit ${n.name} beglichen.`)}
+        if(n.kills.length)lines.push(`${n.kills.join(', ')} ${n.kills.length>1?'sind':'ist'} gerächt.`);
+        chron(`Erzfeind ${u.name} fiel${where}.`)}}
+    else if(outcome==='win'||u.fled){n.flights++;nemMem(n,`Entkam der Kompanie${where}.`);nemGain(n,1,lines);
+      if(u.hp<u.hpMax*.35&&Math.random()<.6){const sc=nemScar(n);if(sc)nemMem(n,sc+' stammt aus diesem Kampf.')}
+      const h=topHurt(u);if(h!=null){if(n.mood==='furcht'||Math.random()<.25){n.fear=h;if(!n.weak.includes('angst'))n.weak.push('angst');n.mood='furcht'}else n.rival=h}
+      lines.push(`${u.name} ist entkommen. ${n.beast?pick(NEM_Q.tierflucht):nemFill(pick(NEM_Q.flieht),n)}`)}
+    else{n.wins++;nemMem(n,outcome==='retreat'?`Schlug die Kompanie${where} in die Flucht.`:`Rieb die Kompanie${where} auf.`);nemGain(n,outcome==='retreat'?3:5,lines);if(Math.random()<.6)n.mood='verachtung';lines.push(`${u.name} hat euch diesmal geschlagen. ${n.name} wird das überall erzählen.`)}}
+  if(!c.story&&!c.crisisBoss&&!c.arena){
+    const room=NEM_MAXMET-nemAlive().filter(n=>n.met>0).length;
+    const cand=foes.filter(u=>u.nem==null&&u.foe&&FOES[u.foe]&&!NEM_STORY.has(u.foe)&&(!u.dead||u.fled)).map(u=>{let s=0;if(u.fled)s++;if(outcome!=='win'&&!u.dead)s++;if(u.vet)s++;if(FOES[u.foe].boss)s+=2;if((FOES[u.foe].xp||0)>=45)s++;s+=(u.slain||[]).length*2;if(u.hp<u.hpMax*.5)s++;return{u,s}})
+      .filter(x=>x.s>=2||Math.random()<.3).sort((a,b)=>b.s-a.s);
+    for(const{u}of cand.slice(0,Math.max(0,Math.min(room,outcome==='win'?1:2)))){
+      const rk=realKills(u),comrades=foes.filter(x=>x!==u&&x.dead&&!x.fled).length,hurt=topHurt(u);
+      let kind=rk.length?'moerder':outcome!=='win'?'sieg':u.hp<u.hpMax*.4?'wunde':comrades>=3?'rache':'flucht';
+      const mood=kind==='sieg'||kind==='moerder'?'verachtung':kind==='wunde'?pick(['furcht','groll']):kind==='rache'?'groll':pick(['groll','furcht','ehrgeiz']);
+      const n=nemCreate({foe:u.foe,weapon:u.weapon,armor:u.armorKey,kind,mood,rival:hurt,origin:'kompanie'});n.met=1;n.heard=1;n.seen=S.day;
+      const fn=FOES[u.foe].name;
+      nemMem(n,{moerder:`Erschlug ${rk.map(s=>s.name).join(' und ')}${where}.`,sieg:`Schlug die Kompanie${where}.`,wunde:`Überlebte${where} schwer verwundet.`,rache:`Sah${where} ${comrades} Gefährten fallen und entkam als einzige Person.`,flucht:`Floh als ${fn} vor der Kompanie${where}.`}[kind]);
+      if(rk.length)n.kills.push(...rk.map(s=>s.name));
+      if(u.hp<u.hpMax*.4)nemScar(n);
+      if(mood==='furcht'&&hurt!=null){n.fear=hurt;n.weak.push('angst');n.rival=null}
+      nemGain(n,kind==='sieg'||kind==='moerder'?3:1,null);
+      const rm=n.rival!=null?S.roster.find(m=>m.id===n.rival):null;if(rm)bioAdd(rm,`Hat sich ${nemFull(n)} zum Feind gemacht.`);
+      lines.push(`Neuer Erzfeind: ${nemFull(n)} (${fn}) wird sich an euch erinnern.${rm?' Im Visier: '+rm.name+'.':n.fear!=null?' Fürchtet seither '+nemMercName(n.fear)+'.':''}`);
+      chron(`${nemFull(n)} schwört der Kompanie Rache.`)}}
+  if(!lines.length)return'';
+  return `<div class="nem-res"><span class="label">Erzfeinde</span><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`}
+
+/* --- Kopfgeld-Aufträge am Anschlagbrett --- */
+function nemQuestFor(T){if(!T)return[];return nemAlive().filter(n=>!n.quest&&(n.heard||n.met)&&(n.rank>=1||n.kills.length||Object.keys(n.deeds).length)).sort((a,b)=>b.rank-a.rank).slice(0,2).map(n=>{
+  const d=n.deeds||{},bits=[];if(d.haendler)bits.push(`${d.haendler} Händlerzüge geplündert`);if(d.patrouille)bits.push(`${d.patrouille} Patrouillen aufgerieben`);if(d.banden)bits.push(`${d.banden} andere Banden zerschlagen`);if(n.kills.length)bits.push(`${n.kills.join(', ')} erschlagen`);if(n.wins)bits.push(`eure Kompanie ${n.wins}× geschlagen`);
+  return{n,reward:Math.round((120+n.rank*110+(d.haendler||0)*30)*(T?rewMult(T.faction):1)),text:`${house(T.faction)?house(T.faction).name:'Der Rat'} setzt ein Kopfgeld auf ${nemFull(n)} aus${bits.length?': '+bits.join(', ')+'.':'.'} ${n.story||''}`}})}
+function nemQuestHTML(T){const l=nemQuestFor(T);if(!l.length)return'';return `<span class="label" style="display:block;margin:.6rem 0 .3rem">Kopfgelder</span><div class="grid-cards">${l.map(({n,reward,text})=>`<div class="card nem-card"><div class="card-row"><div class="merc-head"><span class="fig small">${figureSVG(nemFig(n))}</span><div><h3>Kopfgeld: ${esc(nemFull(n))}</h3><p class="sub">${esc(nemRankN(n))} · ${esc(FOES[n.foe].name)}</p></div></div><span class="skulls">${'✠'.repeat(Math.min(5,1+n.rank))}</span></div><p class="muted">${esc(text)}</p><div class="card-row"><span class="num">${reward} Gold + Kopfgeld ${n.bounty} · Ruf +10</span><button class="primary" data-act="nemquest" data-id="${n.id}">Annehmen</button></div></div>`).join('')}</div>`}
+
+/* --- Übersicht --- */
+const nemLure=n=>50+n.rank*30;
+function nemWhere(n){if(!n.alive)return esc(n.fate||'Tot');const b=n.band!=null&&S.bands.find(x=>x.id===n.band);if(!b)return 'Verschwunden. Sammelt neue Leute.';
+  const vis=wtile(b.c,b.r)&&wtile(b.c,b.r).v&&((n.tracked||-99)>=S.day-3||hdist(b.c,b.r,S.party.c,S.party.r)<=W_SIGHT+2);
+  return `Führt ${esc(b.name)} an (${b.foes.length} Köpfe)${b.hunt?' · jagt euch':''} · ${vis?travelLabel(S.party,b)+' entfernt':'Aufenthalt unbekannt'}`}
+function nemCard(n){const md=NEM_MOOD[n.mood]||NEM_MOOD.groll,T=townHere(),rv=nemMercName(n.rival),b=n.band!=null&&S.bands.find(x=>x.id===n.band);
+  return `<div class="card nem-card ${n.alive?'':'nem-gone'}">
+  <div class="card-row"><div class="merc-head"><span class="fig small">${figureSVG(nemFig(n))}</span><div><h3>${esc(nemFull(n))}</h3><p class="sub">${esc(nemRankN(n))} · ${esc(FOES[n.foe]?FOES[n.foe].name:'')}${n.origin==='welt'&&!n.met?' · nur Gerüchte':''}</p></div></div>${n.alive?`<span class="chip" style="color:${md[1]};box-shadow:inset 0 0 0 1px ${md[1]}">${md[0]}</span>`:'<span class="chip">✝ erlegt</span>'}</div>
+  <div class="nem-rank" title="Rang ${n.rank} von 5">${'◆'.repeat(n.rank)}<span class="muted">${'◇'.repeat(5-n.rank)}</span></div>
+  ${n.story?`<p class="story nem-story">${esc(n.story)}</p>`:''}
+  ${rv&&n.alive?`<p class="nem-rv">Rivale: <b>${esc(rv)}</b></p>`:''}
+  ${nemChips(n)}
+  ${n.scars.length?`<p class="hint">Narben: ${n.scars.map(esc).join(' · ')}</p>`:''}
+  <p class="num muted" style="font-size:.82rem">Begegnungen ${n.met} · Siege gegen euch ${n.wins} · Fluchten ${n.flights}${n.kills.length?' · erschlug '+esc(n.kills.join(', ')):''}</p>
+  <p class="muted" style="font-size:.85rem">${nemWhere(n)}</p>
+  ${n.alive?`<p class="num">Kopfgeld: ${n.bounty} Gold${n.quest?` · Auftrag offen: +${n.quest.reward}`:''}</p>`:''}
+  <details><summary class="label" style="cursor:pointer">Erinnerungen (${(n.mem||[]).length})</summary><ul class="bio">${(n.mem||[]).slice().reverse().map(x=>`<li><span class="num muted">Tag ${x.d}</span> ${esc(x.t)}</li>`).join('')}</ul></details>
+  ${n.alive?`<div class="card-row nem-act" style="flex-wrap:wrap;gap:.4rem">${b?`<button data-act="nemtrack" data-id="${n.id}" ${S.gold<25?'disabled':''}>Fährte aufnehmen <span class="num">25</span></button>`:`<button data-act="nemlure" data-id="${n.id}" ${S.gold<nemLure(n)||!S.roster.length?'disabled':''}>Herausfordern <span class="num">${nemLure(n)}</span></button>`}${!n.known&&n.weak.length?`<button data-act="nemintel" data-id="${n.id}" ${T&&S.gold>=40?'':'disabled'} title="Nur in Städten">Schwächen erkunden <span class="num">40</span></button>`:''}</div>`:''}
+ </div>`}
+function nemVisible(){return ensureNem().list.filter(n=>n.met>0||n.heard)}
+function nemBadge(){return nemVisible().filter(n=>n.alive&&n.band!=null&&S.bands.some(b=>b.id===n.band&&b.hunt)).length}
+function nemPane(){const vis=nemVisible(),al=vis.filter(n=>n.alive).sort((a,b)=>b.rank-a.rank||b.seen-a.seen),dead=vis.filter(n=>!n.alive).reverse();
+  return `<section class="sec"><div class="sec-head"><h2>Erzfeinde</h2><span class="muted">${al.length} am Leben · ${dead.length} erlegt</span></div>
+  <p class="hint">Wer euch entkommt, euch schlägt oder eure Leute tötet, vergisst das nicht. Solche Gegner steigen auf, sammeln Gefolge und kehren zurück. Auch Trupps auf der Karte wachsen durch eigene Taten: Händlerzüge ausrauben, Patrouillen aufreiben, andere Banden zerschlagen. Wer einen Erzfeind erlegt, bekommt Kopfgeld und eine Trophäe. In Tavernen hört man Gerüchte über ihre Schwächen.</p>
+  <div class="grid-cards">${al.map(nemCard).join('')||'<p class="muted">Noch hat sich niemand euer Gesicht gemerkt.</p>'}</div>
+  ${dead.length?`<details style="margin-top:.8rem"><summary class="label" style="cursor:pointer">Erlegte und gefallene Erzfeinde (${dead.length})</summary><div class="grid-cards">${dead.map(nemCard).join('')}</div></details>`:''}</section>`}
+function nemWorldCard(){const l=nemVisible().filter(n=>n.alive).sort((a,b)=>b.rank-a.rank).slice(0,3);if(!l.length)return'';
+  return `<div class="card nem-wcard"><div class="card-row"><span class="label" style="color:#e0622f">Erzfeinde</span><button id="w-nem" style="padding:.2rem .6rem">Alle ansehen</button></div>${l.map(n=>{const b=n.band!=null&&S.bands.find(x=>x.id===n.band);return `<p class="num" style="margin:.2rem 0">${esc(nemFull(n))} <span class="muted">· ${esc(nemRankN(n))}${b&&b.hunt?' · jagt euch':!b?' · verschwunden':''}</span></p>`}).join('')}</div>`}
+function nemHover(b){const n=nemById(b.nem);if(!n||!n.alive)return'';n.heard=1;return `<p style="color:#e0622f">Angeführt von ${esc(nemFull(n))} · ${esc(nemRankN(n))}${b.hunt?' · jagt euch':''}</p>`}
+function nemBandMark(ctx,bd,x,y,HS,now){const n=nemById(bd.nem);if(!n||!n.alive)return;const px=x-HS*.62,py=y-HS*.72,r=HS*.36,p=.5+.5*Math.sin(now/300);
+  if(bd.hunt){ctx.strokeStyle=`rgba(224,98,47,${.35+.35*p})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,HS*(1.05+.08*p),0,7);ctx.stroke()}
+  ctx.fillStyle='#e0622f';ctx.beginPath();ctx.moveTo(px,py-r*1.15);ctx.lineTo(px+r,py);ctx.lineTo(px,py+r*1.15);ctx.lineTo(px-r,py);ctx.closePath();ctx.fill();ctx.strokeStyle='#f3d68a';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#1a110a';ctx.font=`700 ${Math.max(8,Math.round(HS*.42))}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.rank,px,py+1)}
+function nemMark(ctx,v,x,gy,now){const p=.5+.5*Math.sin(now/280);ctx.save();ctx.strokeStyle=`rgba(224,98,47,${.45+.35*p})`;ctx.lineWidth=2.5+p*1.5;ctx.beginPath();ctx.ellipse(x,gy,HS*.7,HS*.28,0,0,7);ctx.stroke();ctx.restore()}
+function nemAct(act,T,b){const n=nemById(+b.dataset.id);if(!n||!n.alive)return true;
+  if(act==='nemtrack'){const bd=n.band!=null&&S.bands.find(x=>x.id===n.band);if(!bd||S.gold<25)return true;S.gold-=25;reveal(bd.c,bd.r,2);markDirty&&markDirty(bd.c,bd.r);n.tracked=S.day;chron(`Kundschafter finden die Fährte von ${nemFull(n)}: ${travelLabel(S.party,bd)} entfernt.`);return true}
+  if(act==='nemlure'){const c=nemLure(n);if(S.gold<c||n.band!=null)return true;const bd=nemSpawnBand(n,true);if(!bd)return true;S.gold-=c;reveal(bd.c,bd.r,2);n.tracked=S.day;chron(`Ihr lasst ausrufen, dass die Kompanie ${nemFull(n)} herausfordert. Die Antwort kommt schnell: ${travelLabel(S.party,bd)} entfernt.`);return true}
+  if(act==='nemintel'){if(!T||S.gold<40||n.known)return true;S.gold-=40;n.known=1;chron(`Ein Spitzel in ${T.name} verrät die Schwächen von ${nemFull(n)}: ${n.weak.map(k=>nemWeakN(n,k)).join(', ')||'keine'}.`);return true}
+  if(act==='nemquest'){if(!T||n.quest)return true;const q=nemQuestFor(T).find(x=>x.n===n);if(!q)return true;n.quest={town:T.id,fac:T.faction,reward:q.reward,d:S.day};
+    let bd=n.band!=null&&S.bands.find(x=>x.id===n.band);if(!bd)bd=nemSpawnBand(n,false);if(bd){reveal(bd.c,bd.r,2);n.tracked=S.day}
+    chron(`Kopfgeld auf ${nemFull(n)} angenommen${bd?': zuletzt '+travelLabel(S.party,bd)+' entfernt gesehen':''}.`);return true}
+  return false}
+
+/* --- Einhängen --- */
+{const _uff=unitFromFoe;unitFromFoe=function(k){if(NEM_PEND.length){const n=NEM_PEND.shift();try{return nemUnit(n,_uff)}catch(e){console.warn(e)}}return _uff.apply(this,arguments)}}
+{const _sb3=startBattle;startBattle=function(contract){NEM_PEND=[];
+  try{if(S&&contract){ensureNem();const c=contract,bd=c.bandId&&S.bands.find(x=>x.id===c.bandId),bn=bd&&nemById(bd.nem);
+    if(bn&&bn.alive)NEM_PEND.push(bn);
+    else if(!c.story&&!c.crisisBoss&&!c.arena&&!c.pq&&!c.vquest&&!c.noNem&&!c.clash&&Math.random()<.14){const cand=nemAlive().filter(n=>n.band==null&&n.met>0&&S.day-(n.seen||0)>=2&&n.mood!=='furcht');if(cand.length){const n=pick(cand);NEM_PEND.push(n);nemMem(n,`Tauchte unerwartet bei ${c.title||'einem Auftrag'} der Kompanie auf.`)}}}}catch(e){console.warn(e)}
+  const r=_sb3.apply(this,arguments);NEM_PEND=[];try{nemBattleStart()}catch(e){console.warn(e)}return r}}
+{const _ad3=applyDamage;applyDamage=function(t,D0,w){const a=LEG_ATK;if(a&&a.nemFx&&a.nemFx.rache&&t.ref&&t.ref.id===a.nemRival)D0=Math.round(D0*1.2);const r=_ad3.call(this,t,D0,w);
+  try{if(a&&a.ref&&t.side!=='p'){t.hurtBy=t.hurtBy||{};t.hurtBy[a.ref.id]=(t.hurtBy[a.ref.id]||0)+r.hp}
+    if(a&&a.nemFx&&a.nemFx.blut&&r.hp>0&&!a.dead)a.hp=Math.min(a.hpMax,a.hp+Math.round(r.hp*.25));
+    if(t.nem!=null&&t.hp>0&&t.hp<=t.hpMax*.3&&!t.nemTry){t.nemTry=1;const n=nemById(t.nem);const ch=t.nemFx&&t.nemFx.furchtlos?0:({furcht:.65,ehrgeiz:.4,verachtung:.3,groll:.2}[n&&n.mood]||.3)+(n&&n.weak.includes('feige')?.2:0);
+      if(Math.random()<ch){t.nemEsc=1;setTimeout(()=>{if(B&&!t.dead)float(t,'sucht das Weite …','#e3b866',.85,1)},D(500))}}}catch(e){}
+  return r}}
+{const _da3=doAttack;doAttack=async function(a,t,abil){const was=!!(t&&t.dead);const r=await _da3.apply(this,arguments);
+  try{if(t&&!was&&t.dead&&!t.fled){if(a&&a.side==='p'&&a.ref&&t.side!=='p')t.killedBy=a.ref.id;if(t.side==='p'&&t.ref&&a&&a.side!=='p'&&!(a.slain||[]).some(s=>s.id===t.ref.id))(a.slain=a.slain||[]).push({id:t.ref.id,name:t.ref.name})}}catch(e){}return r}}
+{const _ku=killUnit;killUnit=function(t,a){const was=t.dead;const r=_ku.apply(this,arguments);try{if(!was&&t.dead&&a){if(a.ref&&t.side!=='p')t.killedBy=a.ref.id;if(t.ref&&a.side!=='p'&&!(a.slain||[]).some(s=>s.id===t.ref.id))(a.slain=a.slain||[]).push({id:t.ref.id,name:t.ref.name})}}catch(e){}return r}}
+{const _cm=changeMorale;changeMorale=function(u,d){if(u&&u.nemFx&&u.nemFx.furchtlos&&d<0)return;return _cm.apply(this,arguments)}}
+{const _tv=targetValue;targetValue=function(u,t){const v=_tv.apply(this,arguments);return u&&u.nemRival!=null&&t&&t.ref&&t.ref.id===u.nemRival?v*1.5+5:v}}
+{const _bt2=beginTurn;beginTurn=function(u){if(B&&!B.over&&u&&!u.dead&&u.nemEsc){u.dead=true;u.fled=true;const n=nemById(u.nem);
+    const q=n?(n.beast?pick(NEM_Q.tierflucht):nemFill(pick(NEM_Q.flieht),n)):'';addLog(`${u.name} entkommt vom Schlachtfeld. ${q}`,'kill');float(u,'entkommt!','#e3b866',1,1);
+    B.busy=true;renderPanel();setTimeout(()=>{if(!B||B.over)return;B.busy=false;advance()},D(900));return}
+  return _bt2.apply(this,arguments)}}
+{const _fb=finishBattle;finishBattle=function(outcome){if(B&&!B.over){let h='';try{h=nemAfter(outcome)}catch(e){console.warn(e)}B.nemHTML=h}return _fb.apply(this,arguments)}}
+{const _so=showOverlay;showOverlay=function(html,wide){try{if(B&&B.over&&B.nemHTML&&/^\s*<h2>(Sieg|Rückzug|Niederlage)<\/h2>/.test(html)){const i=html.indexOf('</ul>');if(i>=0)html=html.slice(0,i+5)+B.nemHTML+html.slice(i+5)}}catch(e){}return _so.call(this,html,wide)}}
+{const _ah=advanceHours;advanceHours=function(h,notes){const d0=S.day;const r=_ah.apply(this,arguments);try{for(let d=d0;d<S.day;d++)nemDay()}catch(e){console.warn(e)}return r}}
+{const _mb=moveBands;moveBands=function(){const r=_mb.apply(this,arguments);try{nemBands()}catch(e){console.warn(e)}return r}}
+{const _ta=travAuto;travAuto=function(x,b){const had=S.bands.includes(b);const r=_ta.apply(this,arguments);
+  try{if(had&&!S.bands.includes(b)){x.glory=(x.glory||0)+1;if(x.glory%3===0&&x.foes){const i=x.foes.findIndex(k=>FOE_UP[k]);if(i>=0){x.foes[i]=FOE_UP[x.foes[i]];if(hdist(x.c,x.r,S.party.c,S.party.r)<=14)chron(`${x.name} gewinnt an Erfahrung und Härte.`)}else if(x.foes.length<6)x.foes.push(x.foes[x.foes.length-1])}nemBandLost(b,x.name)}
+    else if(x.gone&&S.bands.includes(b))bandDeed(b,x.k==='m'?'haendler':'patrouille',x.k==='m'?1:2,x.k==='m'?`Plünderte den ${x.name}.`:`Rieb ${x.name} auf.`)}catch(e){console.warn(e)}
+  return r}}
+{const _ea=ecoAct;ecoAct=function(act,T,b){if(act&&String(act).startsWith('nem')&&b){try{return nemAct(act,T,b)}catch(e){console.warn(e);return true}}return _ea.apply(this,arguments)}}
+{const _tA=townAct;townAct=function(act,T){const g=S.gold;const r=_tA.apply(this,arguments);
+  try{if(act==='rumor'&&T&&S.gold<g){const l=nemAlive().filter(n=>!n.known&&n.weak.length&&(n.met||n.heard));const u=nemAlive().filter(n=>!n.heard&&!n.met);
+    if(u.length){const n=pick(u);n.heard=1;chron(`Gerücht in ${T.name}: ${nemFull(n)} ${n.band!=null?'führt eine Bande an':'treibt sich herum'}. ${n.story}`)}
+    else if(l.length){const n=pick(l);n.known=1;chron(`Gerücht in ${T.name}: ${nemFull(n)} hat Schwächen: ${n.weak.map(k=>nemWeakN(n,k)).join(', ')}.`)}}}catch(e){}return r}}
+{const _rw=renderWorld;renderWorld=function(){const r=_rw.apply(this,arguments);const b=$('w-nem');if(b)b.onclick=()=>{campTab='erzfeinde';campAnim=true;showView('camp')};return r}}
+{const _sh2=storyHTML;storyHTML=function(m){const h=_sh2.apply(this,arguments);try{const l=ensureNem().list.filter(n=>n.alive&&(n.rival===m.id||n.fear===m.id));const d=m.nemSlain||0;if(!l.length&&!d)return h;
+  return `<div class="nem-merc">${l.map(n=>`<p><span class="label" style="color:#e0622f">${n.rival===m.id?'Erzfeind':'Wird gefürchtet von'}</span> ${esc(nemFull(n))} · ${esc(nemRankN(n))}</p>`).join('')}${d?`<p class="muted">Hat ${d} Erzfeind${d>1?'e':''} erlegt.</p>`:''}</div>`+h}catch(e){return h}}}
+{const st=document.createElement('style');st.textContent=`.chip.nem-s{color:#a9d690;box-shadow:inset 0 0 0 1px #4f7a3e}.chip.nem-w{color:#f0a08a;box-shadow:inset 0 0 0 1px #8a3626}
+.nem-card{box-shadow:0 0 0 1px #070809,0 0 0 2px #6e2a1a}.nem-gone{opacity:.72;filter:grayscale(.5)}.nem-rank{color:#e0622f;letter-spacing:.18em;font-size:.85rem;margin:.15rem 0}
+.nem-story{font-size:.88rem;margin:.3rem 0}.nem-rv{margin:.2rem 0;color:#f0c3a0}.nem-intro{display:flex;gap:.8rem;align-items:center;margin:.4rem 0}.nem-intro .nem-fig{width:84px;height:84px}.nem-intro .fig svg{width:100%;height:100%}
+.nem-intro h2{margin:0}.nem-intro blockquote{margin:.4rem 0 0;font-style:italic;color:#f0d9b0}.nem-hr{border:0;border-top:1px solid #4a2a1a;margin:.8rem 0}.nem-res{margin:.6rem 0;padding:.5rem .7rem;border-left:3px solid #e0622f;background:rgba(224,98,47,.07)}.nem-res ul{margin:.3rem 0 0}
+.nem-merc{margin-bottom:.5rem;padding:.4rem .6rem;border-left:3px solid #e0622f}.nem-merc p{margin:.15rem 0}`;document.head.appendChild(st)}
+
 /* ================= Start ================= */
 initTree();
 
@@ -5190,5 +5512,5 @@ function autoEndCheck(){if(!B||B.over||B.setup||B.busy||!autoEndOn())return;cons
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612021454').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612030415').catch(()=>{}));</script>
 </body></html>
