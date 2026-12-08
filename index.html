@@ -596,6 +596,8 @@ button.wide{width:100%}
   body.in-battle .bhead{flex:none;margin:0!important;gap:.35rem}
   body.in-battle .bhead h2#b-title{font-size:.92rem}
   body.in-battle #b-zoom,body.in-battle #b-flee{display:inline-block;padding:.25rem .5rem;font-size:.75rem;white-space:nowrap}
+  body.in-battle #b-restart{padding:.25rem .45rem;font-size:.75rem;white-space:nowrap}
+  #b-restart.arm{background:#7a4a1a;color:#fff}
   body.in-battle #b-flee.arm{background:#7a2a1a;color:#fff}
   body.in-battle .battle{flex:1;min-height:0;display:flex!important;flex-direction:column;gap:4px}
   body.in-battle .map-col{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
@@ -944,7 +946,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=55;
+const BUILD=56;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -5697,7 +5699,25 @@ function autoEndCheck(){if(!B||B.over||B.setup||B.busy||!autoEndOn())return;cons
 {const _sw=slotsWire;slotsWire=function(){const r=_sw.apply(this,arguments);const c=$('opt-autoend');if(c)c.onchange=()=>{try{localStorage.setItem('soldundstahl-autoend',c.checked?'1':'0')}catch(e){}};return r}}
 
 /* v52: Handy hochkant: Schlachtfeld 7 breit, 10-13 hoch (passend zur Bildschirmhöhe), sonst 10 x 7 */
-{const _sb2=startBattle;startBattle=function(){if(phoneB()){COLS=7;SETUP_COLS=2;const ah=window.innerHeight-262,aw=window.innerWidth-12;ROWS=clamp(Math.floor((ah/aw*SQ3*7.5-3.1)/1.5)+1,10,13)}else{COLS=10;ROWS=7;SETUP_COLS=3}if(cv)cv.width=0;return _sb2.apply(this,arguments)}}
+{const _sb2=startBattle;startBattle=function(){if(phoneB()){COLS=7;SETUP_COLS=2;const ah=window.innerHeight-262,aw=window.innerWidth-12;ROWS=clamp(Math.floor((ah/aw*SQ3*7.5-3.1)/1.5)+1,10,13)}else{COLS=10;ROWS=7;SETUP_COLS=3}if(cv)cv.width=0;return _sb2.apply(this,arguments)}}/* v56: Kampf neu beginnen (Stand vom Kampfbeginn wiederherstellen) */
+let RESTART=null,RS_NOW=false,rsArm=false;
+{const _sbR=startBattle;startBattle=function(contract){if(!RS_NOW){try{RESTART={s:JSON.stringify(S),c:contract}}catch(e){RESTART=null}}rsArm=false;const r=_sbR.apply(this,arguments);rsBtn();return r}}
+function canRestart(){return !!(RESTART&&B&&!B.over&&!B.busy&&(B.setup||(active()&&active().side==='p')))}
+function restartBattle(){if(!RESTART)return;const o=JSON.parse(RESTART.s);for(const k of Object.keys(S))delete S[k];Object.assign(S,o);
+  if(typeof legSync==='function')try{legSync()}catch(e){}
+  closeOverlay();B=null;retreatArm=false;rsArm=false;RS_NOW=true;try{startBattle(RESTART.c)}finally{RS_NOW=false}save();addLog('Der Kampf beginnt von vorn.','sys');renderPanel()}
+function rsBtn(){const b=$('b-restart');if(!b)return;b.disabled=!canRestart();b.classList.toggle('arm',rsArm);b.textContent=rsArm?'Wirklich neu?':'↺ Neu'}
+(function(){const h=document.querySelector('#view-battle .bhead > span');if(!h)return;
+  const b=document.createElement('button');b.className='small';b.id='b-restart';b.type='button';b.title='Kampf von vorn beginnen';b.textContent='↺ Neu';
+  b.onclick=()=>{if(!canRestart())return;if(!rsArm){rsArm=true;rsBtn();setTimeout(()=>{if(rsArm){rsArm=false;rsBtn()}},3500);return}restartBattle()};
+  const fl=$('b-flee');if(fl)fl.before(b);else h.appendChild(b)})();
+{const _rpR=renderPanel;renderPanel=function(){const r=_rpR.apply(this,arguments);rsBtn();return r}}
+{const _fbR=finishBattle;finishBattle=function(outcome){const r=_fbR.apply(this,arguments);
+  if(outcome!=='win'&&RESTART){const add=()=>{const t=$('ov-back')||$('ov-new');if(!t||$('ov-restart'))return;const b=document.createElement('button');b.id='ov-restart';b.type='button';b.textContent='↺ Kampf wiederholen';b.style.marginRight='.5rem';
+    b.onclick=()=>{showView('battle');restartBattle()};t.before(b)};add();const ob=new MutationObserver(add);ob.observe($('overlay-root'),{childList:true});setTimeout(()=>ob.disconnect(),600000);RS_OBS=ob}
+  return r}}
+let RS_OBS=null;{const _sbR2=startBattle;startBattle=function(){if(RS_OBS){RS_OBS.disconnect();RS_OBS=null}return _sbR2.apply(this,arguments)}}
+
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
