@@ -1619,11 +1619,11 @@ function renderTree(){
         ${st==='open'?`<button class="primary" data-tal="${n.id}">Lernen (1 Punkt)</button>`:`<span class="state">${st==='style'?`Braucht ${TIER_NEED[ti]} × ${brName(br)} (bisher ${sc})`:lab[st]}</span>`}</div>`}).join('')}</div>${capsHTML(m,br,bi)}
     </div>`}).join('');
   showOverlay(`<div class="tree-head"><div class="merc-head"><span class="fig">${figureSVG(figOf(m))}</span><div class="who"><h2 style="font-size:1.6rem">${esc(m.name)}</h2><p class="sub">${JOBS[m.job].name} · Stufe ${m.lvl}${mercTitle(m)?' · '+esc(mercTitle(m)):''}</p></div></div>
-    <div><span class="label">Talentpunkte</span><div class="num" style="font-size:1.5rem;color:var(--brass)">${m.tp}</div></div></div>
+    <div style="display:flex;align-items:center;gap:.8rem"><div><span class="label">Talentpunkte</span><div class="num" style="font-size:1.5rem;color:var(--brass)">${m.tp}</div></div><button id="tree-close-top" class="${m.tp>0?'small':'primary'}" type="button">${m.tp>0?'✕':'Fertig · Schließen'}</button></div></div>
     <p class="muted">Jeder Ast wächst mit der Spielweise. Was ein Söldner im Kampf oft tut, schaltet die Stufen frei. Talentpunkte gibt es nur im Kampf: ${FIGHT_TP.length} für bestandene Kämpfe (bei ${FIGHT_TP.slice(0,4).join(', ')} … ${FIGHT_TP[FIGHT_TP.length-1]}) und ${TATEN.length} für besondere Taten (siehe Reiter Wesen). Höchstens ${TP_MAX}, bisher verdient: ${tpEarned(m)}. Höhere Stufen wirken stärker, ab 5 und ab 10 Talenten eines Astes gibt es einen Ast-Bonus. Wer einen Ast ganz lernt, kann eines von zwei <b>Sonder-Talenten</b> meistern (${CAP_COST} Punkte). Mit ${TP_MAX} Punkten reicht es für höchstens zwei. Bei ${TREE.reduce((a,b)=>a+b.nodes.length,0)} Talenten muss sich jeder Söldner entscheiden, wer er ist.</p>
     <div class="tree2"><div class="tb-list">${list}</div><div class="tb-main">${cols}</div></div><button id="tree-close">Schließen</button>`,true);
   {const on=document.querySelector('.tb-it.on'),l=on&&on.parentElement;if(l){if(l.scrollWidth>l.clientWidth)l.scrollLeft=on.offsetLeft-l.offsetLeft-8;else l.scrollTop=on.offsetTop-l.offsetTop-8}}
-  $('tree-close').onclick=()=>{treeFor=null;closeOverlay();if(window.__afterTree){const f=window.__afterTree;window.__afterTree=null;f()}else renderCamp()};
+  $('tree-close').onclick=$('tree-close-top').onclick=()=>{treeFor=null;closeOverlay();if(window.__afterTree){const f=window.__afterTree;window.__afterTree=null;f()}else renderCamp()};
 }
 function initTree(){$('overlay-root').addEventListener('click',e=>{const tb=e.target.closest('button[data-tbr]');if(tb&&treeFor!=null){treeBr=+tb.dataset.tbr;renderTree();return}const b=e.target.closest('button[data-tal]');if(!b||treeFor==null)return;const m=S.roster.find(x=>x.id===treeFor);const id=b.dataset.tal;
   TREE.forEach((br,bi)=>br.nodes.forEach((n,ti)=>{if(n.id===id&&nodeState(m,bi,ti)==='open'){const h0=talBonus(m).hp;m.talents.push(id);m.tp--;m.hp+=talBonus(m).hp-h0;chron(m.name+' lernt '+n.name+'.')}}));save();renderTree()});}
@@ -2988,7 +2988,7 @@ const BIOMES={
 };
 const TILE_INFO={gras:'Gras: 2 AP',wald:'Wald: 3 AP, −10 für Pfeile aufs Ziel',huegel:'Anhöhe: 3 AP, von oben je Stufe +10 Treffer, +10 % Schaden, Schützen +1 Reichweite',fels:'Fels: unpassierbar',sumpf:'Morast: 4 AP, Ziel −5 Abwehr, Angreifer −5'};
 function biomeOf(){return BIOMES[B.biome]||BIOMES.ebene}
-function rr(g,x,y,rx,ry,c0,c1,lx=-.35,ly=-.45){rx=Math.max(.5,rx);ry=Math.max(.5,ry);const gr=g.createRadialGradient(x+rx*lx,y+ry*ly,1,x,y,Math.max(rx,ry)*1.1);gr.addColorStop(0,c0);gr.addColorStop(1,c1);g.fillStyle=gr;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
+function rr(g,x,y,rx,ry,c0,c1,lx=-.35,ly=-.45){if(!isFinite(x)||!isFinite(y)||!isFinite(rx)||!isFinite(ry))return;rx=Math.max(.5,rx);ry=Math.max(.5,ry);const gr=g.createRadialGradient(x+rx*lx,y+ry*ly,1,x,y,Math.max(rx,ry)*1.1);gr.addColorStop(0,c0);gr.addColorStop(1,c1);g.fillStyle=gr;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
 function drawTree(g,x,y,s,rnd,bio){
   g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(x+s*.45,y+s*.12,s*1.0,s*.36,0,0,7);g.fill();
   const conifer=bio==='wald'?rnd()<.55:bio==='sumpf'?rnd()<.2:rnd()<.35;const dead=bio==='sumpf'&&rnd()<.35;
@@ -3038,7 +3038,7 @@ function cliffFace(g,x,y,yb,L,rnd){if(L<1)return;const R=HS+.3,V=(i,yy)=>{const 
   g.strokeStyle='rgba(20,16,10,.38)';g.lineWidth=1;for(let k=2.5;k<L;k+=Math.max(2.5,L/3)){g.beginPath();[4,3,2,1,0].forEach((i,j)=>{const[px,py]=V(i,yb-k);g[j?'lineTo':'moveTo'](px,py+(rnd()-.5)*1.2)});g.stroke()}
   for(let i=0;i<5;i++){const[px,py]=V(1+Math.floor(rnd()*3),yb);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(px+(rnd()-.5)*HS*.6,py-rnd()*L,1.6,2.2)}
   g.restore()}
-function coverFront(ctx,v,x,gy,now){if(FXLOW||!B.tiles)return;const t=B.tiles[v.r]&&B.tiles[v.r][v.c];if(!t)return;
+function coverFront(ctx,v,x,gy,now){if(FXLOW||!B||!B.tiles)return;const t=B.tiles[v.r]&&B.tiles[v.r][v.c];if(!t)return;
   if(t.t==='wald'){const bio=biomeOf(),sw=Math.sin(now/900+v.c)*HS*.03;ctx.save();ctx.globalAlpha=.88;
     for(const[dx,dy,r]of[[-.42,.02,.3],[.4,.06,.28],[-.1,.16,.26],[.18,.12,.24]]){rr(ctx,x+dx*HS+sw,gy+dy*HS,r*HS,r*HS*.75,B.biome==='huegel'?'#8a9550':'#6f8f48','#1f2c18')}ctx.restore()}
   else if(t.t==='sumpf'){const k=(now/1400+v.c*.3)%1;ctx.strokeStyle=`rgba(190,220,210,${.35*(1-k)})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(x,gy+HS*.05,HS*(.35+k*.35),HS*(.12+k*.12),0,0,7);ctx.stroke();
