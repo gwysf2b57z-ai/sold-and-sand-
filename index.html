@@ -500,6 +500,8 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 .sheet-facts{display:flex;gap:.5rem;flex-wrap:wrap}.sheet-facts span{flex:1;min-width:90px;display:flex;flex-direction:column;align-items:center;padding:.35rem;border-radius:3px;background:#110e0d;box-shadow:inset 0 0 0 1px #27211f}
 .sheet-facts small{font-family:var(--font-sc);font-size:.68rem;letter-spacing:.12em;color:#97877b}.sheet-facts b{font-size:1.15rem;color:#e27e5a}
 .perks.glow{padding:.55rem .6rem;border-radius:3px;background:linear-gradient(#231b18,#16110f);box-shadow:0 0 0 1px #070605,0 0 0 2px #b2461f,0 0 18px rgba(219,95,50,0.25)}
+.perk-top{display:flex;align-items:center;gap:.6rem}.perk-pt{flex:0 0 auto;width:64px;height:80px;overflow:hidden;border-radius:3px;box-shadow:0 0 0 1px #070605,0 0 0 2px #b2461f;background:#120e0c;display:flex;align-items:flex-end;justify-content:center}.perk-pt img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}.perk-pt svg{width:56px;height:76px}.perk-who{display:flex;flex-direction:column;gap:.1rem;min-width:0}.perk-who b{font-family:var(--font-display,inherit);font-size:1.05rem;color:#f0e4d4;line-height:1.1}.perk-who small{color:#e27e5a;font-size:.78rem}
+@media (min-width:861px){.perk-pt{width:48px;height:60px}}
 button.wide{width:100%}
 .pulse{animation:pulseG 1.8s ease-in-out infinite}@keyframes pulseG{50%{box-shadow:inset 0 1px 0 rgba(226,126,90,0.8),0 0 0 1px #211713,0 0 22px rgba(226,126,90,0.6)}}
 .emblem{display:inline-grid;place-items:center;border-radius:50%;flex:none;background:radial-gradient(circle at 40% 30%,color-mix(in srgb,var(--jc) 70%,#000000),#090706 80%);box-shadow:0 0 0 2px color-mix(in srgb,var(--jc) 70%,#db5f32),0 0 0 3px #070605,0 2px 6px #000000}
@@ -946,7 +948,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=56;
+const BUILD=57;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -2297,7 +2299,7 @@ function sheetHTML(m,dep){
       ${statRow('Initiative',e.init,STAT_SCALE.init)}${statRow('Aktionspunkte',e.ap,12,'ap')}
       ${statRow('Moral',baseMorale(m),100,'mo')}</div>
     <div class="sheet-facts"><span><small>Sold</small><b class="num">${m.wage}</b></span><span><small>Siege</small><b class="num">${m.kills||0}</b></span><span><small>Erfahrung</small><b class="num">${m.xp}/${xpNeed(m.lvl)}</b></span></div>
-    ${m.points?`<div class="perks glow"><span class="label">Steigerung wählen · ${m.points} offen</span><div class="perk-row">${Object.entries(PERKS).map(([k,p])=>`<button data-act="perk" data-k="${k}" data-id="${m.id}">${p.n}</button>`).join('')}</div></div>`:''}
+    ${m.points?`<div class="perks glow"><div class="perk-top"><span class="perk-pt">${portOf(m)?ptImg(m):figureSVG(figOf(m),true)}</span><div class="perk-who"><b>${esc(m.name)}</b><small>Stufe ${m.lvl} erreicht</small><span class="label">Steigerung wählen · ${m.points} offen</span></div></div><div class="perk-row">${Object.entries(PERKS).map(([k,p])=>`<button data-act="perk" data-k="${k}" data-id="${m.id}">${p.n}</button>`).join('')}</div></div>`:''}
     <button data-act="tree" data-id="${m.id}" class="${m.tp&&availableCount(m)?'primary':''} wide">Talentbaum${m.tp?` · ${m.tp} Punkt${m.tp>1?'e':''}`:''}</button>`;
   if(sheetTab==='laufbahn'){
     const line=lineOf(m).filter(j=>j!=='rekrut');
