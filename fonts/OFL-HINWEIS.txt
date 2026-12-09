@@ -1,0 +1,3 @@
+Schriften: Grenze Gotisch, UnifrakturMaguntia, Alegreya, Alegreya Sans, Alegreya Sans SC.
+Alle unter der SIL Open Font License 1.1 (https://openfontlicense.org), bezogen über Google Fonts.
+Lokal mitgeliefert, damit das Spiel offline läuft und keine Anfragen an fremde Server gehen.

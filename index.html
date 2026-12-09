@@ -14,9 +14,20 @@
 </head><body>
 <title>Sold und Stahl</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=UnifrakturMaguntia&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&display=swap">
+<style>/* Freie Schriften (SIL OFL), lokal mitgeliefert: fonts/ */
+@font-face{font-family:'Alegreya';font-style:italic;font-weight:400;font-display:swap;src:url(fonts/alegreya-400i.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/alegreya-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/alegreya-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-style:italic;font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-400i.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans SC';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-sc-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans SC';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-sc-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Grenze Gotisch';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/grenze-gotisch-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Grenze Gotisch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/grenze-gotisch-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'UnifrakturMaguntia';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/unifrakturmaguntia-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
 <style>
 /* Layout: Lagerbuch (Kompanie) links, Anschlagbrett/Werbung/Zeughaus rechts; Gefecht: Hexkarte links, Befehlstafel rechts. Bewusst nur ein dunkles Thema (Eisen, Messing, Blut). */
 :root{
@@ -698,6 +709,119 @@ header.top,.top{background:linear-gradient(#1c1816,#121010)!important;border-bot
 .stage.has-pt{background:radial-gradient(ellipse at 50% 35%,#2a2420,#0f0d0c)!important}
 .minifig{background:#1a1613!important;border-color:#5a3a2a!important}
 .fig.pt-on{border-color:#5a3a2a!important;background:#1a1613!important}
+
+/* ===== v58: Oberfläche überarbeitet (Schrift, Knöpfe, Pergament, Handy-Leiste) ===== */
+/* 1 Pergament: Geschichten, Herkunft und Prägungen auf gealtertem Papier statt Orange */
+.saga-text,.story{font-family:'Alegreya',Georgia,serif;color:#2b1e14;
+  background:var(--parch-tex),radial-gradient(120% 90% at 50% 40%,#e6d6b3 0%,#d8c39a 70%,#c4a877 100%);
+  border:1px solid #6e5436;box-shadow:inset 0 0 0 3px #e9dcbd,inset 0 0 0 4px #8b6b45,inset 0 0 40px rgba(90,60,30,.35),0 6px 18px rgba(0,0,0,.55)}
+.saga-text{padding:1.1rem 1.3rem;font-size:1.08rem;line-height:1.6}
+.saga-text::first-letter{font-family:'UnifrakturMaguntia',serif;font-size:2.7em;float:left;line-height:.88;margin:.06em .08em 0 0;color:#8e2f12}
+.story{padding:.75rem .9rem;line-height:1.55}
+.story p{color:#2b1e14}.story .bio li{color:#2b1e14}.story .muted{color:#5e4a36}.story summary{color:#4a3826}
+.chip.praeg{background:linear-gradient(#e3d1ac,#cdb68a);color:#2b1e14;box-shadow:0 0 0 1px #070605,0 0 0 2px #8b6b45}.chip.praeg .num{color:#4a3826}
+
+/* 2 Ruhigere Schrift: normale Schreibweise statt Kapitälchen */
+button{font-family:var(--font-body);letter-spacing:.01em;font-weight:700;font-size:.98rem}
+.tab,.subtabs button{font-family:var(--font-body);letter-spacing:.01em}
+.label{font-family:var(--font-body);font-variant:normal;text-transform:none;letter-spacing:.01em;font-size:.84rem;font-style:italic;color:#b49d8c}
+summary.label{font-style:italic}
+.eq-b small,.medal small{text-transform:none;font-family:var(--font-body);letter-spacing:.02em;font-style:italic;font-size:.72rem}
+
+/* 3 Rangfolge: ein glühender Hauptknopf, Nebenknöpfe gerahmt, Gefahr dunkelrot */
+button.primary{font-family:'Grenze Gotisch',var(--font-display),serif;font-weight:700;font-size:1.14rem;letter-spacing:.02em;line-height:1.1;padding:.45rem 1.1rem .52rem}
+.dialog button.primary{font-size:1.2rem}
+.actions>button:not(.primary):not(.danger),.camp-top button:not(.primary):not(.danger),.sheet-pane>button.wide:not(.primary),.sec>.card-row>button:not(.primary):not(.danger){
+  background:linear-gradient(#1d1715,#141010);color:#ecd2c1;box-shadow:inset 0 0 0 1px #57443a,0 1px 2px rgba(0,0,0,.5)}
+.actions>button:not(.primary):not(.danger):hover:not(:disabled),.camp-top button:not(.primary):not(.danger):hover:not(:disabled),.sheet-pane>button.wide:not(.primary):hover:not(:disabled){
+  filter:none;box-shadow:inset 0 0 0 1px #e0622f,0 0 10px rgba(224,98,47,.2)}
+button.danger{background:linear-gradient(#3e1d18,#2a1210);color:#f3c1b2;box-shadow:inset 0 0 0 1px #7a3226,0 1px 2px rgba(0,0,0,.5)}
+
+/* 9 Proviant knapp: Glut-Rot im Kopf */
+.purse>div.warn .v{color:#ff6a3d}
+.purse>div.warn{box-shadow:inset 0 0 0 1px #a8361b,0 0 12px rgba(224,98,47,.25)}
+@media (prefers-reduced-motion:no-preference){.purse>div.warn svg{animation:warnPulse 1.6s ease-in-out infinite}}
+@keyframes warnPulse{50%{opacity:.45}}
+.crest-h{display:flex;align-items:center;gap:.5rem}.crest-btn{width:2.1rem;height:2.5rem;padding:0;border:0;background:none;box-shadow:none;flex:none}.crest-btn svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px #000)}.crest-btn:hover:not(:disabled){box-shadow:none;filter:brightness(1.15)}
+
+/* 6 Weltkarte: ein Block „Lage“ mit aufklappbaren Zeilen statt vieler Kästen */
+.wbook{padding:.35rem .9rem!important}
+.wrow{border-top:1px solid rgba(224,119,81,.14)}
+.wrow:first-child{border-top:0}
+.wrow>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.6rem;align-items:baseline;padding:.6rem 0;cursor:pointer}
+.wrow>summary::-webkit-details-marker{display:none}
+.wrow>summary .wt{font-style:italic;color:#c9b2a2;font-size:.92rem}
+.wrow>summary .ws{color:#8f7d71;font-size:.84rem;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow>summary::after{content:"";grid-column:1/-1;display:none}
+.wrow>summary .wt::before{content:"";display:inline-block;width:.42rem;height:.42rem;margin:0 .5rem .1rem 0;border-right:1.5px solid #e0622f;border-bottom:1.5px solid #e0622f;transform:rotate(-45deg);transition:transform .15s}
+.wrow[open]>summary .wt::before{transform:rotate(45deg)}
+.wrow[open]>summary .ws{display:none}
+.wrow .wbody{padding:0 0 .7rem}
+.wrow .wbody>.label:first-child,.wrow .wbody>.card-row:first-child>.label{display:none}
+.wrow.hot>summary .wt{color:#ff9b6e}
+
+/* 4 Handy: schmaler Kopf, ☰-Menü, Leiste unten */
+#bnav,#menu-btn{display:none}
+@media (max-width:700px){
+  .top .tag{display:none}
+  .top{position:relative;padding:.45rem 12px .5rem;gap:.3rem}
+  .top h1{font-size:1.45rem;padding-right:48px}
+  .top-right{width:100%;gap:.4rem}
+  .top-right>button{display:none}
+  .top.menu-open .top-right>button{display:inline-flex;flex:1;justify-content:center}
+  .purse{flex-wrap:nowrap;overflow-x:auto;width:calc(100% - 50px);justify-content:space-between;scrollbar-width:none}
+  .purse::-webkit-scrollbar{display:none}
+  .purse>div{background:none!important;box-shadow:none;padding:.1rem .15rem}
+  .purse>div.warn{box-shadow:inset 0 -2px 0 #e0622f}
+  #menu-btn{display:grid;place-items:center;position:absolute;right:12px;top:.45rem;width:40px;height:36px;padding:0;font-size:1.25rem;line-height:1;
+    background:linear-gradient(#1d1715,#141010);color:#e0622f;box-shadow:inset 0 0 0 1px #57443a}
+  .top.menu-open #menu-btn{box-shadow:inset 0 0 0 1px #e0622f}
+  body:not(.in-battle) #app{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  body:not(.in-battle) #bnav{display:grid}
+  #bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;grid-template-columns:repeat(4,1fr);
+    background:linear-gradient(#1b1513,#0f0c0b);border-top:1px solid #3a2c25;box-shadow:0 -6px 18px rgba(0,0,0,.6);
+    padding:.25rem 0 calc(.3rem + env(safe-area-inset-bottom))}
+  #bnav button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:.1rem;color:#a8968a;
+    font:600 .78rem var(--font-body);padding:.35rem 0 .2rem;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #bnav button:focus-visible{outline:2px solid #e0622f;outline-offset:-3px}
+  #bnav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  #bnav button.on{color:#ff8a55}
+  #bnav button.on::before{content:"";position:absolute;top:-.25rem;left:24%;right:24%;height:2px;background:#e0622f;box-shadow:0 0 10px #e0622f}
+  #bnav .n{position:absolute;top:.1rem;left:57%;min-width:1rem;background:#e0622f;color:#140d0a;border-radius:8px;font-size:.66rem;line-height:1rem;padding:0 .3rem;font-weight:800;text-align:center}
+
+  /* 5 Kompanie: Söldner untereinander, Namen ungekürzt */
+  .rlist{flex-direction:column;overflow:visible;gap:.3rem}
+  .rentry{min-width:0;grid-template-columns:42px 1fr auto}
+  .rentry .fig.small{width:42px;height:42px}
+  .rinfo b{white-space:normal;overflow:visible}
+
+  /* 7 Dialoge schieben sich von unten herein */
+  body:not(.in-battle) .overlay{place-items:end stretch;padding:0;padding-top:calc(24px + env(safe-area-inset-top,0px))}
+  body:not(.in-battle) .dialog{max-width:none;width:100%;max-height:88vh;border-radius:12px 12px 0 0;
+    padding:1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom));animation:sheetUp .28s cubic-bezier(.2,.8,.3,1)}
+  body:not(.in-battle) .dialog button.primary{align-self:stretch}
+}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.dialog{animation:none!important}}
+
+/* 10 Söldnerbogen: großes Porträt mit Namen, schlanke Balken, Zuwachs am Wert */
+.stage.has-pt{height:330px}
+.pcap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:2.2rem .8rem .55rem;pointer-events:none;
+  background:linear-gradient(transparent,rgba(10,8,7,.82) 55%,rgba(10,8,7,.95))}
+.pcap b{display:block;font-family:var(--font-display);font-weight:400;font-size:1.35rem;line-height:1.05;color:#f0d9c8;text-shadow:0 2px 0 #000}
+.pcap small{display:block;color:#c9a993;font-size:.82rem;margin-top:.1rem}
+.stage.has-pt .minifig{bottom:auto;top:6px;right:6px;width:28%}
+.strack{height:5px}
+.srow{transition:background .15s}
+.srow .gain{font-style:normal;font-weight:700;font-size:.74rem;color:#9bd17a;margin-left:.3rem;opacity:.75}
+.srow.hl{background:rgba(224,98,47,.1);box-shadow:0 0 0 4px rgba(224,98,47,.1);border-radius:2px}
+.srow.hl .gain{opacity:1}
+.srow.hl .strack i{box-shadow:0 0 10px rgba(224,98,47,.8)}
+@media (max-width:860px){
+  .doll{grid-template-columns:1fr}
+  .stage.has-pt{height:300px}
+  .doll .slots{grid-column:1/-1}
+}
 </style>
 
 <div id="app">
@@ -958,7 +1082,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=58;
+const BUILD=59;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){}return null}
@@ -5863,5 +5987,72 @@ $('b-fx').addEventListener('click',()=>{if(FXLOW){if(PX.app){PX.app.stop();PX.ap
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};
 </script>
 
+<script>
+/* ===== v58: Oberfläche (Handy-Leiste, ☰-Menü, Lage-Block der Weltkarte, Söldnerbogen, Proviant-Warnung) ===== */
+(function(){
+  const $q=(s,r)=>(r||document).querySelector(s),$a=(s,r)=>[...(r||document).querySelectorAll(s)];
+  const top=$q('header.top');
+
+  /* ☰-Menü am Handy: blendet „Spielstand“ und „Neues Spiel“ ein */
+  if(top&&!$q('#menu-btn')){const b=document.createElement('button');b.id='menu-btn';b.type='button';b.setAttribute('aria-label','Menü');b.setAttribute('aria-expanded','false');b.textContent='☰';
+    b.onclick=()=>{const o=top.classList.toggle('menu-open');b.setAttribute('aria-expanded',o)};top.appendChild(b);
+    top.addEventListener('click',e=>{if(e.target.closest('.top-right>button'))top.classList.remove('menu-open')});}
+
+  /* Leiste unten am Handy */
+  const IC={karte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',kompanie:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+    stadt:'<path d="M3 21V10l4-3 4 3v11M11 21V6l5-3 5 3v15M3 21h18"/>',tross:'<path d="M3 16h13l3-5h2v5"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/><path d="M4 16V8h10v8"/>',lager:'<path d="M3 20L12 4l9 16z"/><path d="M12 4v16M8 20l4-6 4 6"/>'};
+  const nav=document.createElement('nav');nav.id='bnav';nav.setAttribute('aria-label','Hauptbereiche');document.body.appendChild(nav);
+  const STADT=['stadt','auftraege','werber','zeughaus'];
+  function town(){try{return typeof townHere==='function'?townHere():null}catch(e){return null}}
+  function go(k){if(B&&!B.over)return;closeOverlay();
+    if(k==='karte'){showView('world');return}
+    campTab=k==='kompanie'?'kompanie':k==='lager'?'lager':(town()?'stadt':'zeughaus');campAnim=true;showView('camp')}
+  window.uiNav=function(){if(!S)return;const T=town(),camp=!$('view-camp').hidden,world=!$('view-world').hidden;
+    const pts=(S.roster||[]).reduce((a,m)=>a+(m.points?1:0)+(m.tp&&typeof availableCount==='function'&&availableCount(m)?1:0),0);
+    const items=[['karte','Karte',0,world],['kompanie','Kompanie',pts,camp&&campTab==='kompanie'],[T?'stadt':'tross',T?'Stadt':'Tross',T&&!S.active?(T.contracts||[]).length:0,camp&&STADT.includes(campTab)],['lager','Lager',0,camp&&campTab==='lager']];
+    nav.innerHTML=items.map(([k,t,c,on])=>`<button type="button" data-k="${k}" class="${on?'on':''}" ${on?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}${c?`<span class="n">${c}</span>`:''}</button>`).join('')};
+  nav.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)go(b.dataset.k==='tross'?'stadt':b.dataset.k)});
+
+  /* Proviant-Warnung im Kopf */
+  {const _rp=renderPurse;renderPurse=function(){const r=_rp.apply(this,arguments);try{
+    const d=$q('#purse>div[title="Proviant"]');if(d&&S&&(S.roster||[]).length){const days=typeof foodDays==='function'?foodDays():99;d.classList.toggle('warn',days<3||!!S.hunger);d.title=days<3?`Proviant reicht nur noch ${days} Tag${days===1?'':'e'}`:'Proviant'}
+    uiNav()}catch(e){}return r}}
+
+  /* Weltkarte: Info-Kästen werden zu einem Block mit aufklappbaren Zeilen */
+  const OPEN_KEY='soldundstahl-lage';let open;try{open=JSON.parse(localStorage.getItem(OPEN_KEY)||'null')}catch(e){}
+  if(!open)open={'Auftrag':1,'Krise':1,'Das Graue Banner':1,'Persönliche Geschichte':1,'Erzfeinde':1};
+  const keyOf=t=>t.replace(/\s*·.*$/,'').trim();
+  const LIVE=['Auftrag','Krise','Persönliche Geschichte','Erzfeinde'];
+  {const _rw=renderWorld;renderWorld=function(){const r=_rw.apply(this,arguments);try{lage()}catch(e){}return r}}
+  function lage(){const p=$('wpanel');if(!p||$q('.wbook',p))return;
+    const cards=$a(':scope>.card',p).filter(c=>{const l=$q(':scope>.label,:scope>.card-row>.label,:scope>details>summary.label',c);return l&&!/^Kompanie$/.test(l.textContent.trim())});
+    if(cards.length<2)return;const book=document.createElement('div');book.className='card wbook';cards[0].before(book);
+    for(const c of cards){const det0=$q(':scope>details',c);let lab,sum,body;
+      if(det0){lab=$q('summary',det0).textContent.trim();body=[...det0.childNodes].filter(n=>n.nodeName!=='SUMMARY');sum=''}
+      else{const l=$q(':scope>.label,:scope>.card-row>.label',c);lab=l.textContent.trim();
+        const h=$q('h3',c),pm=$a('p',c)[0];sum=h?h.textContent:pm?pm.textContent:'';
+        if(/^Adelshäuser/.test(lab))sum=(S.rep?Object.keys(S.rep).length:3)+' Häuser';
+        if(/^Völker/.test(lab)){const n=$a('.injs>*',c).length;sum=n?n+' bekannt':'noch keine'}
+        body=[...c.childNodes]}
+      const k=keyOf(lab),hot=LIVE.includes(k)&&!/Kein Auftrag/.test(sum);
+      const d=document.createElement('details');d.className='wrow'+(hot?' hot':'');d.dataset.k=k;if(open[k])d.open=true;
+      const s=document.createElement('summary');s.innerHTML=`<span class="wt"></span><span class="ws"></span>`;s.firstChild.textContent=lab;s.lastChild.textContent=sum.length>60?sum.slice(0,58)+'…':sum;
+      const b=document.createElement('div');b.className='wbody';b.append(...body);d.append(s,b);book.appendChild(d);c.remove();
+      d.addEventListener('toggle',()=>{open[k]=d.open?1:0;try{localStorage.setItem(OPEN_KEY,JSON.stringify(open))}catch(e){}})}}
+
+  /* Söldnerbogen: Name im Porträt, Zuwachs der Steigerung am Wert */
+  const PK={'Leben':'hp','Nahkampf':'ms','Fernkampf':'rs','Abwehr Nahkampf':'md','Abwehr Fernkampf':'rd','Initiative':'init'};
+  {const _rc=renderCamp;renderCamp=function(){const r=_rc.apply(this,arguments);try{sheetUp()}catch(e){}try{uiNav()}catch(e){}return r}}
+  function sheetUp(){const sh=$q('#view-camp .sheet');if(!sh)return;const inp=$q('input[data-act="deploy"]',sh);const m=inp&&S.roster.find(x=>String(x.id)===inp.dataset.id);if(!m)return;
+    const st=$q('.stage.has-pt',sh);if(st&&!$q('.pcap',st)){const c=document.createElement('span');c.className='pcap';c.innerHTML='<b></b><small></small>';c.firstChild.textContent=m.name;c.lastChild.textContent='Stufe '+m.lvl+' · '+JOBS[m.job].name;st.appendChild(c);const h=$q('.sh-who h2',sh);if(h)h.style.display='none'}
+    if(m.points)for(const row of $a('.srow',sh)){const k=PK[$q('.slbl',row).textContent.trim()];if(!k||!PERKS[k])continue;row.dataset.k=k;const v=(PERKS[k].n.match(/\+\d+/)||[''])[0];if(v&&!$q('.gain',row)){const g=document.createElement('em');g.className='gain';g.textContent=v;$q('.sval',row).appendChild(g)}}}
+  const hl=(k,on)=>{const r=$q(`#view-camp .srow[data-k="${k}"]`);if(r)r.classList.toggle('hl',on)};
+  for(const ev of['pointerover','focusin'])document.addEventListener(ev,e=>{const b=e.target.closest&&e.target.closest('button[data-act="perk"]');if(b)hl(b.dataset.k,true)});
+  for(const ev of['pointerout','focusout'])document.addEventListener(ev,e=>{const b=e.target.closest&&e.target.closest('button[data-act="perk"]');if(b)hl(b.dataset.k,false)});
+
+  {const _sv=showView;showView=function(){const r=_sv.apply(this,arguments);try{uiNav()}catch(e){}return r}}
+  try{uiNav()}catch(e){}
+})();
+</script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612030900').catch(()=>{}));</script>
 </body></html>
