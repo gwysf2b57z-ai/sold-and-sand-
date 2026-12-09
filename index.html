@@ -4372,8 +4372,14 @@ function wxParts(ctx,now,W,H,wx,str){if(FXLOW&&wx!=='nebel')str*=.5;
   if(wx==='nebel'){for(let i=0;i<6;i++){const x=((i*W/5+now*.01*(i%2?1:-1))%(W+500)+W+500)%(W+500)-250,y=H*(.1+i*.16);rr(ctx,x,y,Math.max(W,H)*.35,H*.12,'rgba(210,220,215,.16)','rgba(210,220,215,0)',0,0)}}}
 function todShade(ctx,W,H,T,lights,str){if(T.warm>0){ctx.fillStyle=`rgba(255,140,60,${.13*T.warm})`;ctx.fillRect(0,0,W,H)}
   if(T.night>0){ctx.fillStyle=`rgba(10,18,48,${str*T.night})`;ctx.fillRect(0,0,W,H);ctx.save();ctx.globalCompositeOperation='lighter';for(const[x,y,r]of lights){const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,`rgba(255,190,100,${.32*T.night})`);g.addColorStop(1,'rgba(255,190,100,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}ctx.restore()}}
+/** v58.1: Tageszeit auf der Karte gleitet weich nach. Beim Reisen springt S.hours je Feld um 3-8 Stunden;
+    früher flackerte die Karte dadurch bei jedem Schritt zwischen Tag und Nacht. Während der Bewegung bleibt das Licht stehen. */
+function worldHour(){const tgt=((((S.hours==null?12:S.hours)%24)+24)%24),now=performance.now(),dt=Math.min(100,now-(W.hT||now));W.hT=now;
+  if(W.hShow==null){W.hShow=tgt;return tgt}if(W.moving)return W.hShow;
+  const d=((tgt-W.hShow)%24+36)%24-12;if(Math.abs(d)<.01){W.hShow=tgt;return tgt}
+  W.hShow=((W.hShow+Math.sign(d)*Math.min(Math.abs(d),dt*Math.max(.003,Math.abs(d)/800)))%24+24)%24;return W.hShow}
 function worldLight(ctx,now,HS,seen,cam,Wd,Hd){
-  const T=todOf(S.hours||12),wx=wxAt(S.party.c,S.party.r);W.wx=wx;
+  const T=todOf(worldHour()),wx=wxAt(S.party.c,S.party.r);W.wx=wx;
   ctx.save();
   if(T.night>0||T.warm>0){const L=[];for(const t of S.towns){if(!seen(t.c,t.r))continue;const[x,y]=wcenter(t.c,t.r);if(x<cam.x-80||x>cam.x+Wd+80||y<cam.y-80||y>cam.y+Hd+80)continue;L.push([x-cam.x,y-cam.y,HS*(2+tsz(t)*.4)])}const[px,py]=wcenter(S.party.c,S.party.r);L.push([px-cam.x,py-cam.y,HS*1.6]);todShade(ctx,Wd,Hd,T,L,.5)}
   ctx.restore();
