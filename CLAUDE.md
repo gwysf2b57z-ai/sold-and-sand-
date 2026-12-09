@@ -24,9 +24,9 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 ## Technology Stack
 
 - **Engine**: Web (kein Framework)
-- **Language**: JavaScript, HTML, CSS, alles in einer Datei: `index.html`
+- **Language**: JavaScript, HTML, CSS. `index.html` (Gerüst + CSS) lädt den Spielcode aus `js/` (klassische Skripte, Reihenfolge in `js/manifest.json`); Aufbau und Regeln: `AUTODEV.md`, Abschnitt „Code-Aufbau und Graphify“
 - **Version Control**: Git, trunk-based, direkt auf `main` (GitHub Pages)
-- **Build System**: keins, `index.html` wird unverändert ausgeliefert
+- **Build System**: keins, alle Dateien werden unverändert ausgeliefert (`dev/split.py` war die einmalige Aufteilung)
 - **Asset Pipeline**: Porträts als WebP in `portraits/`, App-Icons im Wurzelordner
 - **Test**: `node dev/smoketest.js 18 40` (Playwright, Desktop und Handy)
 

@@ -27,7 +27,7 @@ framework:
 # precedence order.
 
 # --- Sold und Stahl ---------------------------------------------------------
-# Das Spiel ist eine einzelne Web-Datei (index.html) im Repo-Wurzelordner,
+# Das Spiel: index.html (Gerüst) + Spielcode in js/ im Repo-Wurzelordner,
 # ausgeliefert über GitHub Pages. Kein Build-Schritt.
 engine:
   name: "Web"

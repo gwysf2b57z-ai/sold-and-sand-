@@ -34,6 +34,30 @@ Maßgeblich ist das heutige Datum in Europe/Berlin.
    Änderung verwerfen (`git checkout -- .`), nichts pushen und das Problem im Protokoll beschreiben.
 8. **Nichts löschen**, was der Spieler schon hat (Systeme, Gegenstände, Porträts), außer es ist ein Fehler.
 
+## Code-Aufbau und Graphify
+
+Der Spielcode liegt **nicht mehr inline in `index.html`**, sondern in `js/` (klassische Skripte,
+gleicher globaler Bereich wie früher). Ladereihenfolge: `js/manifest.json` bzw. die `<script src>`-Zeilen
+in `index.html`. `js/fehlerwache.js` lädt zuerst. Kartensymbole liegen in `sprites/`.
+
+- **Neue Datei** in `js/`: in `index.html` UND `js/manifest.json` eintragen (sw.js lädt danach vor).
+- **Regel:** Beim Laden (oberste Ebene) darf keine Funktion aus einer SPÄTEREN Datei aufgerufen oder
+  umhüllt werden. Zur Laufzeit ist alles erlaubt. Der Rauchtest meldet Verstöße als `… is not defined`.
+- **Einhänge-Ketten:** Eine Funktion zu erweitern heißt: neue benannte Schicht
+  `const name__NN_vor=name; function name__NN(…){… name__NN_vor(…) …} name=name__NN;`
+  (NN = Datei-Nummer). Übersicht: `docs/architecture/hook-ketten.md`, neu erzeugen mit
+  `python3 dev/hookketten.py > docs/architecture/hook-ketten.md`.
+- **Fehler beim Speichern** nie still verschlucken: `catch(e){saveFailed(e,'was')}`, sonstige Fehler
+  mit `errLog(art, meldung, ort)` protokollieren (sichtbar unter Spielstand → Fehlerprotokoll).
+
+**Graphify zuerst fragen** (Connector `Graphify`, Repo `gwysf2b57z-ai/sold-and-sand-`), bevor du Code liest:
+1. `graphify_find` / `query_graph`: Wo ist ein System umgesetzt?
+2. `graphify_callers` und `graphify_impact`: Wer hängt an der Funktion, die du ändern willst?
+   Bei Ketten (siehe oben) alle Schichten prüfen.
+3. Der Graph zeigt den Stand von `main` beim letzten Index (`commitSha`). Weicht er von `HEAD` ab,
+   die geänderten Dateien direkt lesen.
+4. Ist Graphify nicht erreichbar, normal mit `grep` weiterarbeiten und das im Protokoll vermerken.
+
 ## Phase 1: Bug-Test (bis 15.12.)
 
 Jeden Tag einen **anderen Bereich** gründlich prüfen. Reihenfolge (nächsten offenen nehmen, siehe Protokoll):
