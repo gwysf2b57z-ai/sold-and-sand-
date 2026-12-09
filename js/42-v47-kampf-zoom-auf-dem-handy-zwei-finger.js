@@ -19,7 +19,9 @@ function phApplyZoom(z,ax,ay){const w=$('map-wrap'),s=phSizer();if(!phoneB()){s.
 function phSaveZ(){try{localStorage.setItem('soldundstahl-z',String(PH.z))}catch(e){}}
 /* Grundgröße fürs Handy: immer die „Nah“-Größe rendern, Zoom passiert per Skalierung */
 phoneHS=function(wrap,avail){const ah=Math.max(160,window.innerHeight-262);const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1));return Math.max(16,Math.min(hsH,48))};
-{const _rs=resize;resize=function(){_rs.apply(this,arguments);if(phoneB()){const r=$('map-wrap').getBoundingClientRect();phApplyZoom(PH.z,r.left+(PH.offX||0),r.top+(PH.offY||0))}else phApplyZoom(1)}}
+const resize__42_vor=resize;
+function resize__42(){resize__42_vor.apply(this,arguments);if(phoneB()){const r=$('map-wrap').getBoundingClientRect();phApplyZoom(PH.z,r.left+(PH.offX||0),r.top+(PH.offY||0))}else phApplyZoom(1)}
+resize=resize__42;
 phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w)return;const[x,y]=center(u.c,u.r),z=PH.za||1;
   const L=x*z+(PH.offX||0)-w.clientWidth/2,T=y*z+(PH.offY||0)-w.clientHeight/2;try{w.scrollTo({left:L,top:T,behavior:RM?'auto':'smooth'})}catch(e){w.scrollLeft=L;w.scrollTop=T}};
 (function(){
@@ -48,9 +50,15 @@ function phFitUnits(){if(!phoneB()||!B||!B.units)return;const w=$('map-wrap');co
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const u of us){const[x,y]=center(u.c,u.r);x0=Math.min(x0,x-HS*1.2);x1=Math.max(x1,x+HS*1.2);y0=Math.min(y0,y-HS*2.6);y1=Math.max(y1,y+HS*.9)}
   const z=Math.min(1,(w.clientWidth-6)/(x1-x0),(w.clientHeight-6)/(y1-y0));phApplyZoom(z);
   const zz=PH.za;w.scrollLeft=((x0+x1)/2)*zz+(PH.offX||0)-w.clientWidth/2;w.scrollTop=((y0+y1)/2)*zz+(PH.offY||0)-w.clientHeight/2;PH.noCenter=performance.now()}
-{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);PH.fitT=performance.now();setTimeout(phFitUnits,150);return r}}
-{const _bf=beginFight;beginFight=function(){const r=_bf.apply(this,arguments);setTimeout(phFitUnits,60);return r}}
-{const _pc=phoneCenter;phoneCenter=function(u){if(PH.noCenter&&B&&B.round<=1&&performance.now()-PH.noCenter<4000)return;return _pc(u)}}
+const startBattle__42_vor=startBattle;
+function startBattle__42(){const r=startBattle__42_vor.apply(this,arguments);PH.fitT=performance.now();setTimeout(phFitUnits,150);return r}
+startBattle=startBattle__42;
+const beginFight__42_vor=beginFight;
+function beginFight__42(){const r=beginFight__42_vor.apply(this,arguments);setTimeout(phFitUnits,60);return r}
+beginFight=beginFight__42;
+const phoneCenter__42_vor=phoneCenter;
+function phoneCenter__42(u){if(PH.noCenter&&B&&B.round<=1&&performance.now()-PH.noCenter<4000)return;return phoneCenter__42_vor(u)}
+phoneCenter=phoneCenter__42;
 
 function phoneReveal(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap'),r=w.getBoundingClientRect(),cr=cv.getBoundingClientRect(),z=cr.width/(cv.clientWidth||1);const[x,y]=center(u.c,u.r);
   const X=cr.left+x*z,Y=cr.top+y*z,m=HS*z;if(X>r.left+m*.5&&X<r.right-m*.5&&Y-m*1.6>r.top&&Y<r.bottom-m*.3)return;
@@ -61,14 +69,24 @@ function nothingLeft(u){if(!u||u.side!=='p'||u.dead)return false;if(u.ap>=apCost
 function autoEndCheck(){if(!B||B.over||B.setup||B.busy||!autoEndOn())return;const u=active();if(!nothingLeft(u))return;
   const tok=B.round+':'+B.idx;if(B.aeTok===tok)return;B.aeTok=tok;float(u,'Keine AP mehr','#ffd27a',.8);
   setTimeout(()=>{if(!B||B.over||B.busy||B.round+':'+B.idx!==tok||active()!==u||!nothingLeft(u))return;retreatArm=false;PH.self=null;endTurn()},D(750))}
-{const _rp2=renderPanel;renderPanel=function(){const r=_rp2.apply(this,arguments);try{autoEndCheck()}catch(e){}return r}}
-{const _sh=slotsHTML;slotsHTML=function(){return _sh.apply(this,arguments)+`<span class="label" style="display:block;margin-top:1rem">Einstellungen</span><label class="card-row" style="gap:.6rem;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="opt-autoend" ${autoEndOn()?'checked':''}><span>Zug automatisch beenden, wenn keine AP mehr für Angriff, Fähigkeit oder Bewegung reichen</span></label>`}}
-{const _sw=slotsWire;slotsWire=function(){const r=_sw.apply(this,arguments);const c=$('opt-autoend');if(c)c.onchange=()=>{try{localStorage.setItem('soldundstahl-autoend',c.checked?'1':'0')}catch(e){}};return r}}
+const renderPanel__42_vor=renderPanel;
+function renderPanel__42(){const r=renderPanel__42_vor.apply(this,arguments);try{autoEndCheck()}catch(e){}return r}
+renderPanel=renderPanel__42;
+const slotsHTML__42_vor=slotsHTML;
+function slotsHTML__42(){return slotsHTML__42_vor.apply(this,arguments)+`<span class="label" style="display:block;margin-top:1rem">Einstellungen</span><label class="card-row" style="gap:.6rem;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="opt-autoend" ${autoEndOn()?'checked':''}><span>Zug automatisch beenden, wenn keine AP mehr für Angriff, Fähigkeit oder Bewegung reichen</span></label>`}
+slotsHTML=slotsHTML__42;
+const slotsWire__42_vor=slotsWire;
+function slotsWire__42(){const r=slotsWire__42_vor.apply(this,arguments);const c=$('opt-autoend');if(c)c.onchange=()=>{try{localStorage.setItem('soldundstahl-autoend',c.checked?'1':'0')}catch(e){}};return r}
+slotsWire=slotsWire__42;
 
 /* v52: Handy hochkant: Schlachtfeld 7 breit, 10-13 hoch (passend zur Bildschirmhöhe), sonst 10 x 7 */
-{const _sb2=startBattle;startBattle=function(){if(phoneB()){COLS=7;SETUP_COLS=2;const ah=window.innerHeight-262,aw=window.innerWidth-12;ROWS=clamp(Math.floor((ah/aw*SQ3*7.5-3.1)/1.5)+1,10,13)}else{COLS=10;ROWS=7;SETUP_COLS=3}if(cv)cv.width=0;return _sb2.apply(this,arguments)}}/* v56: Kampf neu beginnen (Stand vom Kampfbeginn wiederherstellen) */
+const startBattle__42b_vor=startBattle;
+function startBattle__42b(){if(phoneB()){COLS=7;SETUP_COLS=2;const ah=window.innerHeight-262,aw=window.innerWidth-12;ROWS=clamp(Math.floor((ah/aw*SQ3*7.5-3.1)/1.5)+1,10,13)}else{COLS=10;ROWS=7;SETUP_COLS=3}if(cv)cv.width=0;return startBattle__42b_vor.apply(this,arguments)}
+startBattle=startBattle__42b;/* v56: Kampf neu beginnen (Stand vom Kampfbeginn wiederherstellen) */
 let RESTART=null,RS_NOW=false,rsArm=false;
-{const _sbR=startBattle;startBattle=function(contract){if(!RS_NOW){try{RESTART={s:JSON.stringify(S),c:contract}}catch(e){RESTART=null}}rsArm=false;const r=_sbR.apply(this,arguments);rsBtn();return r}}
+const startBattle__42c_vor=startBattle;
+function startBattle__42c(contract){if(!RS_NOW){try{RESTART={s:JSON.stringify(S),c:contract}}catch(e){RESTART=null}}rsArm=false;const r=startBattle__42c_vor.apply(this,arguments);rsBtn();return r}
+startBattle=startBattle__42c;
 function canRestart(){return !!(RESTART&&B&&!B.over&&!B.busy&&(B.setup||(active()&&active().side==='p')))}
 function restartBattle(){if(!RESTART)return;const o=JSON.parse(RESTART.s);for(const k of Object.keys(S))delete S[k];Object.assign(S,o);
   if(typeof legSync==='function')try{legSync()}catch(e){}
@@ -78,12 +96,18 @@ function rsBtn(){const b=$('b-restart');if(!b)return;b.disabled=!canRestart();b.
   const b=document.createElement('button');b.className='small';b.id='b-restart';b.type='button';b.title='Kampf von vorn beginnen';b.textContent='↺ Neu';
   b.onclick=()=>{if(!canRestart())return;if(!rsArm){rsArm=true;rsBtn();setTimeout(()=>{if(rsArm){rsArm=false;rsBtn()}},3500);return}restartBattle()};
   const fl=$('b-flee');if(fl)fl.before(b);else h.appendChild(b)})();
-{const _rpR=renderPanel;renderPanel=function(){const r=_rpR.apply(this,arguments);rsBtn();return r}}
-{const _fbR=finishBattle;finishBattle=function(outcome){const r=_fbR.apply(this,arguments);
+const renderPanel__42b_vor=renderPanel;
+function renderPanel__42b(){const r=renderPanel__42b_vor.apply(this,arguments);rsBtn();return r}
+renderPanel=renderPanel__42b;
+const finishBattle__42_vor=finishBattle;
+function finishBattle__42(outcome){const r=finishBattle__42_vor.apply(this,arguments);
   if(outcome!=='win'&&RESTART){const add=()=>{const t=$('ov-back')||$('ov-new');if(!t||$('ov-restart'))return;const b=document.createElement('button');b.id='ov-restart';b.type='button';b.textContent='↺ Kampf wiederholen';b.style.marginRight='.5rem';
     b.onclick=()=>{showView('battle');restartBattle()};t.before(b)};add();const ob=new MutationObserver(add);ob.observe($('overlay-root'),{childList:true});setTimeout(()=>ob.disconnect(),600000);RS_OBS=ob}
-  return r}}
-let RS_OBS=null;{const _sbR2=startBattle;startBattle=function(){if(RS_OBS){RS_OBS.disconnect();RS_OBS=null}return _sbR2.apply(this,arguments)}}
+  return r}
+finishBattle=finishBattle__42;
+let RS_OBS=null;const startBattle__42d_vor=startBattle;
+function startBattle__42d(){if(RS_OBS){RS_OBS.disconnect();RS_OBS=null}return startBattle__42d_vor.apply(this,arguments)}
+startBattle=startBattle__42d;
 
 /* ================= v58: Glanz – Klang (Howler), weiche Animationen (GSAP), Glut-Ebene (PixiJS) =================
    Alles ist optional: fehlt eine Bibliothek (offline, alter Browser), läuft das Spiel wie vorher.
@@ -119,17 +143,23 @@ function banner(text,sub,big){if(!GS()||SPEED>4)return;let el=$('fx-banner');if(
     .fromTo(ls,{scaleX:0},{scaleX:1,duration:.5,ease:'power2.out',stagger:.05},'<.1').fromTo(el.querySelector('.fb-s')||{},{opacity:0,y:6},{opacity:1,y:0,duration:.35},'<.15')
     .to(el,{autoAlpha:0,y:-18,duration:.45,ease:'power2.in'},big?'+=0.9':'+=0.45')}
 // Dialoge springen weich auf, Inhalt kommt gestaffelt
-{const _so=showOverlay;showOverlay=function(){const r=_so.apply(this,arguments);if(GS()){const d=document.querySelector('#overlay-root .dialog');if(d){
+const showOverlay__42_vor=showOverlay;
+function showOverlay__42(){const r=showOverlay__42_vor.apply(this,arguments);if(GS()){const d=document.querySelector('#overlay-root .dialog');if(d){
   gsap.fromTo(d,{opacity:0,y:18,scale:.94},{opacity:1,y:0,scale:1,duration:.38,ease:'back.out(1.5)',clearProps:'transform'});
-  const kids=[...d.children].slice(0,10);if(kids.length>1)gsap.fromTo(kids,{opacity:0,y:6},{opacity:1,y:0,duration:.3,stagger:.035,delay:.08,ease:'power2.out',clearProps:'opacity,transform'})}}return r}}
+  const kids=[...d.children].slice(0,10);if(kids.length>1)gsap.fromTo(kids,{opacity:0,y:6},{opacity:1,y:0,duration:.3,stagger:.035,delay:.08,ease:'power2.out',clearProps:'opacity,transform'})}}return r}
+showOverlay=showOverlay__42;
 // Goldzähler läuft hoch, Münzen klingen
-{const _rp=renderPurse;renderPurse=function(){const r=_rp.apply(this,arguments);if(!S)return r;const g=S.gold,old=GL.gold;GL.gold=g;
+const renderPurse__42_vor=renderPurse;
+function renderPurse__42(){const r=renderPurse__42_vor.apply(this,arguments);if(!S)return r;const g=S.gold,old=GL.gold;GL.gold=g;
   if(old!=null&&g!==old){const el=document.querySelector('#purse .v.gold,#purse .v.debt');if(g>old)snd('muenzen',{vol:clamp(.4+(g-old)/400,.4,1),gap:250});
     if(el&&GS()){const o={v:old};gsap.to(o,{v:g,duration:.8,ease:'power2.out',onUpdate:()=>{if(el.isConnected)el.textContent=Math.round(o.v)}});
       gsap.fromTo(el,{color:g>old?'#ffd27a':'#ff6a4a',textShadow:'0 0 10px rgba(224,98,47,.9)'},{color:'',textShadow:'0 0 0 rgba(0,0,0,0)',duration:1.1,clearProps:'color,textShadow'})}}
-  return r}}
+  return r}
+renderPurse=renderPurse__42;
 // Am Zug: Einheitenkarte gleitet herein
-{const _bt=beginTurn;beginTurn=function(u){const r=_bt.apply(this,arguments);if(GS()&&u&&u.side==='p'&&SPEED<=4){const c=document.querySelector('#panel .unitcard,#panel .ph-unit');if(c)gsap.fromTo(c,{opacity:.2,x:-10},{opacity:1,x:0,duration:.3,ease:'power2.out',clearProps:'opacity,transform'})}return r}}
+const beginTurn__42_vor=beginTurn;
+function beginTurn__42(u){const r=beginTurn__42_vor.apply(this,arguments);if(GS()&&u&&u.side==='p'&&SPEED<=4){const c=document.querySelector('#panel .unitcard,#panel .ph-unit');if(c)gsap.fromTo(c,{opacity:.2,x:-10},{opacity:1,x:0,duration:.3,ease:'power2.out',clearProps:'opacity,transform'})}return r}
+beginTurn=beginTurn__42;
 
 /* ---------- PixiJS: Glut-Ebene über dem Schlachtfeld ---------- */
 const PX={app:null,loading:false,fail:false,w:0,h:0,parts:[],pool:[],embers:[],fog:[]};
@@ -199,20 +229,44 @@ function pxTick(dt){const on=B&&!FXLOW&&!$('view-battle').hidden;const c=PX.app.
 function pxStart(){if(FXLOW)return;if(!PX.app){pxInit().then(()=>{if(PX.app&&B){pxScene();PX.app.start()}});return}pxScene();PX.app.start()}
 
 /* ---------- Anbindung ans Spiel ---------- */
-{const _da=doAttack;doAttack=function(a,t,abil){try{const w=WEAPONS[a.weapon];if(w&&w.ranged){const k=projKind(w,a);snd(k==='bolt'?'armbrust':k==='stone'?'hieb':'bogen')}else setTimeout(()=>snd('hieb'),D(110))}catch(e){}return _da.apply(this,arguments)}}
-{const _fh=fxHit;fxHit=function(t,hp,arm,sev){const r=_fh.apply(this,arguments);try{if(sev==null)sev=hitSev(t,hp,arm);snd('treffer',{vol:.55+Math.min(.45,sev*.45)});if(arm)snd('ruestung',{vol:clamp(.35+arm/30,.35,1)});if(sevTier(sev)===3)snd('wucht');pxHit(t,hp,arm,sev)}catch(e){}return r}}
-{const _fm=fxMiss;fxMiss=function(a,t,w){const r=_fm.apply(this,arguments);try{if(!w.ranged&&/schild/.test(lookW(t.weapon)||''))snd('block')}catch(e){}return r}}
-{const _of=onFall;onFall=function(t,a){const r=_of.apply(this,arguments);try{setTimeout(()=>snd('fall'),D(120));pxFall(t)}catch(e){}return r}}
-{const _ma=moveAlong;moveAlong=function(u,path){try{const n=Math.min(6,path.length);for(let i=0;i<n;i++)setTimeout(()=>snd('schritt',{gap:60}),D(125)*i+D(40))}catch(e){}return _ma.apply(this,arguments)}}
-{const _sbG=startBattle;startBattle=function(){const r=_sbG.apply(this,arguments);try{snd('horn');windOn(true);pxStart()}catch(e){}return r}}
-{const _bfG=beginFight;beginFight=function(){const had=B&&B.setup;const r=_bfG.apply(this,arguments);if(had&&B&&!B.setup)banner('Zum Gefecht!',B.contract&&B.contract.title||'',true);return r}}
-{const _srG=startRound;startRound=function(){const r=_srG.apply(this,arguments);try{if(B&&B.round>1){snd('trommel');banner('Runde '+B.round)}}catch(e){}return r}}
-{const _fbG=finishBattle;finishBattle=function(outcome){windOn(false);const r=_fbG.apply(this,arguments);try{snd(outcome==='win'?'sieg':'niederlage',{rate:1})}catch(e){}return r}}
-{const _gx=gainXp;gainXp=function(m){const l0=m&&m.lvl;const r=_gx.apply(this,arguments);if(m&&m.lvl>l0&&performance.now()-GL.lvlT>1500){GL.lvlT=performance.now();setTimeout(()=>snd('stufe',{rate:1}),900)}return r}}
+const doAttack__42_vor=doAttack;
+function doAttack__42(a,t,abil){try{const w=WEAPONS[a.weapon];if(w&&w.ranged){const k=projKind(w,a);snd(k==='bolt'?'armbrust':k==='stone'?'hieb':'bogen')}else setTimeout(()=>snd('hieb'),D(110))}catch(e){}return doAttack__42_vor.apply(this,arguments)}
+doAttack=doAttack__42;
+const fxHit__42_vor=fxHit;
+function fxHit__42(t,hp,arm,sev){const r=fxHit__42_vor.apply(this,arguments);try{if(sev==null)sev=hitSev(t,hp,arm);snd('treffer',{vol:.55+Math.min(.45,sev*.45)});if(arm)snd('ruestung',{vol:clamp(.35+arm/30,.35,1)});if(sevTier(sev)===3)snd('wucht');pxHit(t,hp,arm,sev)}catch(e){}return r}
+fxHit=fxHit__42;
+const fxMiss__42_vor=fxMiss;
+function fxMiss__42(a,t,w){const r=fxMiss__42_vor.apply(this,arguments);try{if(!w.ranged&&/schild/.test(lookW(t.weapon)||''))snd('block')}catch(e){}return r}
+fxMiss=fxMiss__42;
+const onFall__42_vor=onFall;
+function onFall__42(t,a){const r=onFall__42_vor.apply(this,arguments);try{setTimeout(()=>snd('fall'),D(120));pxFall(t)}catch(e){}return r}
+onFall=onFall__42;
+const moveAlong__42_vor=moveAlong;
+function moveAlong__42(u,path){try{const n=Math.min(6,path.length);for(let i=0;i<n;i++)setTimeout(()=>snd('schritt',{gap:60}),D(125)*i+D(40))}catch(e){}return moveAlong__42_vor.apply(this,arguments)}
+moveAlong=moveAlong__42;
+const startBattle__42e_vor=startBattle;
+function startBattle__42e(){const r=startBattle__42e_vor.apply(this,arguments);try{snd('horn');windOn(true);pxStart()}catch(e){}return r}
+startBattle=startBattle__42e;
+const beginFight__42b_vor=beginFight;
+function beginFight__42b(){const had=B&&B.setup;const r=beginFight__42b_vor.apply(this,arguments);if(had&&B&&!B.setup)banner('Zum Gefecht!',B.contract&&B.contract.title||'',true);return r}
+beginFight=beginFight__42b;
+const startRound__42_vor=startRound;
+function startRound__42(){const r=startRound__42_vor.apply(this,arguments);try{if(B&&B.round>1){snd('trommel');banner('Runde '+B.round)}}catch(e){}return r}
+startRound=startRound__42;
+const finishBattle__42b_vor=finishBattle;
+function finishBattle__42b(outcome){windOn(false);const r=finishBattle__42b_vor.apply(this,arguments);try{snd(outcome==='win'?'sieg':'niederlage',{rate:1})}catch(e){}return r}
+finishBattle=finishBattle__42b;
+const gainXp__42_vor=gainXp;
+function gainXp__42(m){const l0=m&&m.lvl;const r=gainXp__42_vor.apply(this,arguments);if(m&&m.lvl>l0&&performance.now()-GL.lvlT>1500){GL.lvlT=performance.now();setTimeout(()=>snd('stufe',{rate:1}),900)}return r}
+gainXp=gainXp__42;
 $('b-fx').addEventListener('click',()=>{if(FXLOW){if(PX.app){PX.app.stop();PX.app.canvas.style.display='none'}}else if(B)pxStart()});
 (function(){const h=document.querySelector('#view-battle .bhead > span');if(!h)return;const b=document.createElement('button');b.className='small';b.id='b-ton';b.type='button';b.title='Klang an oder aus';
   b.textContent=GL.on?'♪':'♪ ✕';b.onclick=()=>setTon(!GL.on);const fx=$('b-fx');if(fx)fx.after(b);else h.appendChild(b)})();
-{const _sh=slotsHTML;slotsHTML=function(){return _sh.apply(this,arguments)+`<label class="card-row" style="gap:.6rem;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="opt-ton" ${GL.on?'checked':''}><span>Klang und Geräusche</span></label>`}}
-{const _sw=slotsWire;slotsWire=function(){const r=_sw.apply(this,arguments);const c=$('opt-ton');if(c)c.onchange=()=>setTon(c.checked);return r}}
+const slotsHTML__42b_vor=slotsHTML;
+function slotsHTML__42b(){return slotsHTML__42b_vor.apply(this,arguments)+`<label class="card-row" style="gap:.6rem;justify-content:flex-start;cursor:pointer"><input type="checkbox" id="opt-ton" ${GL.on?'checked':''}><span>Klang und Geräusche</span></label>`}
+slotsHTML=slotsHTML__42b;
+const slotsWire__42b_vor=slotsWire;
+function slotsWire__42b(){const r=slotsWire__42b_vor.apply(this,arguments);const c=$('opt-ton');if(c)c.onchange=()=>setTon(c.checked);return r}
+slotsWire=slotsWire__42b;
 
 window.__game={get S(){return S},get B(){return B},startBattle:c=>startBattle({...c,noSetup:c.noSetup!==false}),beginFight,setupClick,endTurn,playerAct,finishBattle,travel,showView,runEvent,startCrisis,lairBattle,giveLegendary};

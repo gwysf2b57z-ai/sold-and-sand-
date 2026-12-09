@@ -244,7 +244,6 @@ function checkEnd(){
 }
 
 /* --- Eingaben des Spielers --- */
-function playerAbility(u){return JOBS[u.job]&&JOBS[u.job].ability}
 async function playerAct(k){
   const u=active();if(!u||u.side!=='p'||B.busy||B.over)return;
   const[c,r]=unkey(k);const t=unitAt(c,r);
@@ -263,7 +262,6 @@ function afterPlayerAction(u){
   B.busy=false;if(checkEnd())return;
   B.reach=reach(u);B.preview=null;B.tapKey=null;renderPanel();
 }
-function useSelfAbility(){useSelf(active(),'wall')}
 
 function setPreview(k){
   const u=active();if(!u||u.side!=='p'||B.busy){B.preview=null;return}

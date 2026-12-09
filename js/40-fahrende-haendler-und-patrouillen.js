@@ -366,46 +366,80 @@ function nemAct(act,T,b){const n=nemById(+b.dataset.id);if(!n||!n.alive)return t
   return false}
 
 /* --- Einhängen --- */
-{const _uff=unitFromFoe;unitFromFoe=function(k){if(NEM_PEND.length){const n=NEM_PEND.shift();try{return nemUnit(n,_uff)}catch(e){console.warn(e)}}return _uff.apply(this,arguments)}}
-{const _sb3=startBattle;startBattle=function(contract){NEM_PEND=[];
+const unitFromFoe__40_vor=unitFromFoe;
+function unitFromFoe__40(k){if(NEM_PEND.length){const n=NEM_PEND.shift();try{return nemUnit(n,unitFromFoe__40_vor)}catch(e){console.warn(e)}}return unitFromFoe__40_vor.apply(this,arguments)}
+unitFromFoe=unitFromFoe__40;
+const startBattle__40_vor=startBattle;
+function startBattle__40(contract){NEM_PEND=[];
   try{if(S&&contract){ensureNem();const c=contract,bd=c.bandId&&S.bands.find(x=>x.id===c.bandId),bn=bd&&nemById(bd.nem);
     const hn=c.nemHold!=null&&(()=>{const p=(S.pois||[]).find(x=>x.id===c.nemHold);return p&&nemById(p.nemHold)})();
     if(hn&&hn.alive&&!hn.captive)NEM_PEND.push(hn);
     else if(bn&&bn.alive&&!bn.captive)NEM_PEND.push(bn);
     else if(!c.story&&!c.crisisBoss&&!c.arena&&!c.pq&&!c.vquest&&!c.noNem&&!c.clash&&Math.random()<.14){const cand=nemAlive().filter(n=>n.band==null&&!n.captive&&n.hold==null&&n.met>0&&S.day-(n.seen||0)>=2&&n.mood!=='furcht');if(cand.length){const n=pick(cand);NEM_PEND.push(n);nemMem(n,`Tauchte unerwartet bei ${c.title||'einem Auftrag'} der Kompanie auf.`)}}}}catch(e){console.warn(e)}
   try{const f=NEM_PEND[0],al=f&&nemById(f.ally);if(al&&al.alive&&!al.captive&&al.hold==null&&Math.random()<.45){NEM_PEND.push(al);nemMem(al,`Eilte ${f.name} im Kampf gegen die Kompanie zu Hilfe.`);B_ALLYMSG=`${nemFull(al)} eilt dem Paktbruder ${f.name} zu Hilfe!`}}catch(e){}
-  const r=_sb3.apply(this,arguments);NEM_PEND=[];if(B&&B_ALLYMSG){addLog(B_ALLYMSG,'sys');B_ALLYMSG=''}try{nemBattleStart()}catch(e){console.warn(e)}return r}}
-{const _ad3=applyDamage;applyDamage=function(t,D0,w){const a=LEG_ATK;if(a&&a.nemFx&&a.nemFx.rache&&t.ref&&t.ref.id===a.nemRival)D0=Math.round(D0*1.2);const r=_ad3.call(this,t,D0,w);
+  const r=startBattle__40_vor.apply(this,arguments);NEM_PEND=[];if(B&&B_ALLYMSG){addLog(B_ALLYMSG,'sys');B_ALLYMSG=''}try{nemBattleStart()}catch(e){console.warn(e)}return r}
+startBattle=startBattle__40;
+const applyDamage__40_vor=applyDamage;
+function applyDamage__40(t,D0,w){const a=LEG_ATK;if(a&&a.nemFx&&a.nemFx.rache&&t.ref&&t.ref.id===a.nemRival)D0=Math.round(D0*1.2);const r=applyDamage__40_vor.call(this,t,D0,w);
   try{if(a&&a.ref&&t.side!=='p'){t.hurtBy=t.hurtBy||{};t.hurtBy[a.ref.id]=(t.hurtBy[a.ref.id]||0)+r.hp}
     if(a&&a.nemFx&&a.nemFx.blut&&r.hp>0&&!a.dead)a.hp=Math.min(a.hpMax,a.hp+Math.round(r.hp*.25));
     if(t.nem!=null&&t.hp>0&&t.hp<=t.hpMax*.3&&!t.nemTry){t.nemTry=1;const n=nemById(t.nem);const ch=t.nemFx&&t.nemFx.furchtlos?0:({furcht:.65,ehrgeiz:.4,verachtung:.3,groll:.2}[n&&n.mood]||.3)+(n&&n.weak.includes('feige')?.2:0);
       if(Math.random()<ch){t.nemEsc=1;setTimeout(()=>{if(B&&!t.dead)float(t,'sucht das Weite …','#e3b866',.85,1)},D(500))}}}catch(e){}
-  return r}}
-{const _da3=doAttack;doAttack=async function(a,t,abil){const was=!!(t&&t.dead);const r=await _da3.apply(this,arguments);
-  try{if(t&&!was&&t.dead&&!t.fled){if(a&&a.side==='p'&&a.ref&&t.side!=='p')t.killedBy=a.ref.id;if(t.side==='p'&&t.ref&&a&&a.side!=='p'&&!(a.slain||[]).some(s=>s.id===t.ref.id))(a.slain=a.slain||[]).push({id:t.ref.id,name:t.ref.name})}}catch(e){}return r}}
-{const _ku=killUnit;killUnit=function(t,a){const was=t.dead;const r=_ku.apply(this,arguments);try{if(!was&&t.dead&&a){if(a.ref&&t.side!=='p')t.killedBy=a.ref.id;if(t.ref&&a.side!=='p'&&!(a.slain||[]).some(s=>s.id===t.ref.id))(a.slain=a.slain||[]).push({id:t.ref.id,name:t.ref.name})}}catch(e){}return r}}
-{const _cm=changeMorale;changeMorale=function(u,d){if(u&&u.nemFx&&u.nemFx.furchtlos&&d<0)return;return _cm.apply(this,arguments)}}
-{const _tv=targetValue;targetValue=function(u,t){const v=_tv.apply(this,arguments);return u&&u.nemRival!=null&&t&&t.ref&&t.ref.id===u.nemRival?v*1.5+5:v}}
-{const _bt2=beginTurn;beginTurn=function(u){if(B&&!B.over&&u&&!u.dead&&u.nemEsc){u.dead=true;u.fled=true;const n=nemById(u.nem);
+  return r}
+applyDamage=applyDamage__40;
+const doAttack__40_vor=doAttack;
+async function doAttack__40(a,t,abil){const was=!!(t&&t.dead);const r=await doAttack__40_vor.apply(this,arguments);
+  try{if(t&&!was&&t.dead&&!t.fled){if(a&&a.side==='p'&&a.ref&&t.side!=='p')t.killedBy=a.ref.id;if(t.side==='p'&&t.ref&&a&&a.side!=='p'&&!(a.slain||[]).some(s=>s.id===t.ref.id))(a.slain=a.slain||[]).push({id:t.ref.id,name:t.ref.name})}}catch(e){}return r}
+doAttack=doAttack__40;
+const killUnit__40_vor=killUnit;
+function killUnit__40(t,a){const was=t.dead;const r=killUnit__40_vor.apply(this,arguments);try{if(!was&&t.dead&&a){if(a.ref&&t.side!=='p')t.killedBy=a.ref.id;if(t.ref&&a.side!=='p'&&!(a.slain||[]).some(s=>s.id===t.ref.id))(a.slain=a.slain||[]).push({id:t.ref.id,name:t.ref.name})}}catch(e){}return r}
+killUnit=killUnit__40;
+const changeMorale__40_vor=changeMorale;
+function changeMorale__40(u,d){if(u&&u.nemFx&&u.nemFx.furchtlos&&d<0)return;return changeMorale__40_vor.apply(this,arguments)}
+changeMorale=changeMorale__40;
+const targetValue__40_vor=targetValue;
+function targetValue__40(u,t){const v=targetValue__40_vor.apply(this,arguments);return u&&u.nemRival!=null&&t&&t.ref&&t.ref.id===u.nemRival?v*1.5+5:v}
+targetValue=targetValue__40;
+const beginTurn__40_vor=beginTurn;
+function beginTurn__40(u){if(B&&!B.over&&u&&!u.dead&&u.nemEsc){u.dead=true;u.fled=true;const n=nemById(u.nem);
     const q=n?(n.beast?pick(NEM_Q.tierflucht):nemFill(pick(NEM_Q.flieht),n)):'';addLog(`${u.name} entkommt vom Schlachtfeld. ${q}`,'kill');float(u,'entkommt!','#e3b866',1,1);
     B.busy=true;renderPanel();setTimeout(()=>{if(!B||B.over)return;B.busy=false;advance()},D(900));return}
-  return _bt2.apply(this,arguments)}}
-{const _fb=finishBattle;finishBattle=function(outcome){if(B&&!B.over){let h='';try{h=nemAfter(outcome)}catch(e){console.warn(e)}B.nemHTML=h}return _fb.apply(this,arguments)}}
-{const _so=showOverlay;showOverlay=function(html,wide){try{if(B&&B.over&&B.nemHTML&&/^\s*<h2>(Sieg|Rückzug|Niederlage)<\/h2>/.test(html)){const i=html.indexOf('</ul>');if(i>=0)html=html.slice(0,i+5)+B.nemHTML+html.slice(i+5)}}catch(e){}return _so.call(this,html,wide)}}
-{const _ah=advanceHours;advanceHours=function(h,notes){const d0=S.day;const r=_ah.apply(this,arguments);try{for(let d=d0;d<S.day;d++)nemDay()}catch(e){console.warn(e)}return r}}
-{const _mb=moveBands;moveBands=function(){const r=_mb.apply(this,arguments);try{nemBands()}catch(e){console.warn(e)}return r}}
-{const _ta=travAuto;travAuto=function(x,b){const had=S.bands.includes(b);const r=_ta.apply(this,arguments);
+  return beginTurn__40_vor.apply(this,arguments)}
+beginTurn=beginTurn__40;
+const finishBattle__40_vor=finishBattle;
+function finishBattle__40(outcome){if(B&&!B.over){let h='';try{h=nemAfter(outcome)}catch(e){console.warn(e)}B.nemHTML=h}return finishBattle__40_vor.apply(this,arguments)}
+finishBattle=finishBattle__40;
+const showOverlay__40_vor=showOverlay;
+function showOverlay__40(html,wide){try{if(B&&B.over&&B.nemHTML&&/^\s*<h2>(Sieg|Rückzug|Niederlage)<\/h2>/.test(html)){const i=html.indexOf('</ul>');if(i>=0)html=html.slice(0,i+5)+B.nemHTML+html.slice(i+5)}}catch(e){}return showOverlay__40_vor.call(this,html,wide)}
+showOverlay=showOverlay__40;
+const advanceHours__40_vor=advanceHours;
+function advanceHours__40(h,notes){const d0=S.day;const r=advanceHours__40_vor.apply(this,arguments);try{for(let d=d0;d<S.day;d++)nemDay()}catch(e){console.warn(e)}return r}
+advanceHours=advanceHours__40;
+const moveBands__40_vor=moveBands;
+function moveBands__40(){const r=moveBands__40_vor.apply(this,arguments);try{nemBands()}catch(e){console.warn(e)}return r}
+moveBands=moveBands__40;
+const travAuto__40_vor=travAuto;
+function travAuto__40(x,b){const had=S.bands.includes(b);const r=travAuto__40_vor.apply(this,arguments);
   try{if(had&&!S.bands.includes(b)){x.glory=(x.glory||0)+1;if(x.glory%3===0&&x.foes){const i=x.foes.findIndex(k=>FOE_UP[k]);if(i>=0){x.foes[i]=FOE_UP[x.foes[i]];if(hdist(x.c,x.r,S.party.c,S.party.r)<=14)chron(`${x.name} gewinnt an Erfahrung und Härte.`)}else if(x.foes.length<6)x.foes.push(x.foes[x.foes.length-1])}nemBandLost(b,x.name)}
     else if(x.gone&&S.bands.includes(b))bandDeed(b,x.k==='m'?'haendler':'patrouille',x.k==='m'?1:2,x.k==='m'?`Plünderte den ${x.name}.`:`Rieb ${x.name} auf.`)}catch(e){console.warn(e)}
-  return r}}
-{const _ea=ecoAct;ecoAct=function(act,T,b){if(act&&String(act).startsWith('nem')&&b){try{return nemAct(act,T,b)}catch(e){console.warn(e);return true}}return _ea.apply(this,arguments)}}
-{const _tA=townAct;townAct=function(act,T){const g=S.gold;const r=_tA.apply(this,arguments);
+  return r}
+travAuto=travAuto__40;
+const ecoAct__40_vor=ecoAct;
+function ecoAct__40(act,T,b){if(act&&String(act).startsWith('nem')&&b){try{return nemAct(act,T,b)}catch(e){console.warn(e);return true}}return ecoAct__40_vor.apply(this,arguments)}
+ecoAct=ecoAct__40;
+const townAct__40_vor=townAct;
+function townAct__40(act,T){const g=S.gold;const r=townAct__40_vor.apply(this,arguments);
   try{if(act==='rumor'&&T&&S.gold<g){const l=nemAlive().filter(n=>!n.known&&n.weak.length&&(n.met||n.heard));const u=nemAlive().filter(n=>!n.heard&&!n.met);
     if(u.length){const n=pick(u);n.heard=1;chron(`Gerücht in ${T.name}: ${nemFull(n)} ${n.band!=null?'führt eine Bande an':'treibt sich herum'}. ${n.story}`)}
-    else if(l.length){const n=pick(l);n.known=1;chron(`Gerücht in ${T.name}: ${nemFull(n)} hat Schwächen: ${n.weak.map(k=>nemWeakN(n,k)).join(', ')}.`)}}}catch(e){}return r}}
-{const _rw=renderWorld;renderWorld=function(){const r=_rw.apply(this,arguments);const b=$('w-nem');if(b)b.onclick=()=>{campTab='erzfeinde';campAnim=true;showView('camp')};return r}}
-{const _sh2=storyHTML;storyHTML=function(m){const h=_sh2.apply(this,arguments);try{const l=ensureNem().list.filter(n=>n.alive&&(n.rival===m.id||n.fear===m.id));const d=m.nemSlain||0;if(!l.length&&!d)return h;
-  return `<div class="nem-merc">${l.map(n=>`<p><span class="label" style="color:#e0622f">${n.rival===m.id?'Erzfeind':'Wird gefürchtet von'}</span> ${esc(nemFull(n))} · ${esc(nemRankN(n))}</p>`).join('')}${d?`<p class="muted">Hat ${d} Erzfeind${d>1?'e':''} erlegt.</p>`:''}</div>`+h}catch(e){return h}}}
+    else if(l.length){const n=pick(l);n.known=1;chron(`Gerücht in ${T.name}: ${nemFull(n)} hat Schwächen: ${n.weak.map(k=>nemWeakN(n,k)).join(', ')}.`)}}}catch(e){}return r}
+townAct=townAct__40;
+const renderWorld__40_vor=renderWorld;
+function renderWorld__40(){const r=renderWorld__40_vor.apply(this,arguments);const b=$('w-nem');if(b)b.onclick=()=>{campTab='erzfeinde';campAnim=true;showView('camp')};return r}
+renderWorld=renderWorld__40;
+const storyHTML__40_vor=storyHTML;
+function storyHTML__40(m){const h=storyHTML__40_vor.apply(this,arguments);try{const l=ensureNem().list.filter(n=>n.alive&&(n.rival===m.id||n.fear===m.id));const d=m.nemSlain||0;if(!l.length&&!d)return h;
+  return `<div class="nem-merc">${l.map(n=>`<p><span class="label" style="color:#e0622f">${n.rival===m.id?'Erzfeind':'Wird gefürchtet von'}</span> ${esc(nemFull(n))} · ${esc(nemRankN(n))}</p>`).join('')}${d?`<p class="muted">Hat ${d} Erzfeind${d>1?'e':''} erlegt.</p>`:''}</div>`+h}catch(e){return h}}
+storyHTML=storyHTML__40;
 {const st=document.createElement('style');st.textContent=`.chip.nem-s{color:#a9d690;box-shadow:inset 0 0 0 1px #4f7a3e}.chip.nem-w{color:#f0a08a;box-shadow:inset 0 0 0 1px #8a3626}
 .nem-card{box-shadow:0 0 0 1px #070809,0 0 0 2px #6e2a1a}.nem-gone{opacity:.72;filter:grayscale(.5)}.nem-rank{color:#e0622f;letter-spacing:.18em;font-size:.85rem;margin:.15rem 0}
 .nem-story{font-size:.88rem;margin:.3rem 0}.nem-rv{margin:.2rem 0;color:#f0c3a0}.nem-intro{display:flex;gap:.8rem;align-items:center;margin:.4rem 0}.nem-intro .nem-fig{width:84px;height:84px}.nem-intro .fig svg{width:100%;height:100%}
@@ -481,10 +515,14 @@ function nemCaptiveAct(act,T,n){const c=n.captive;if(!c)return true;
     S.roster.forEach(m=>{if(m.id===n.rival||n.kills.length)bioAdd(m,`Sah zu, wie ${nemFull(n)} hingerichtet wurde.`)});chron(`${nemFull(n)} wurde hingerichtet. +${g} Gold.`);return true}
   return true}
 /* Einhängen */
-{const _op=openPoi;openPoi=async function(p){try{if(p&&p.nemHold!=null){const n=nemById(p.nemHold);if(n&&n.alive&&!n.captive)return await nemHoldDialog(p,n)}}catch(e){console.warn(e)}return _op.apply(this,arguments)}}
-{const _dp=drawPoi;drawPoi=function(ctx,p,x,y,HS,now){const r=_dp.apply(this,arguments);try{if(p.nemHold!=null){const pr=.5+.5*Math.sin(now/320);ctx.save();ctx.strokeStyle=`rgba(224,98,47,${.4+.4*pr})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,HS*(.95+.06*pr),0,7);ctx.stroke();
+const openPoi__40_vor=openPoi;
+async function openPoi__40(p){try{if(p&&p.nemHold!=null){const n=nemById(p.nemHold);if(n&&n.alive&&!n.captive)return await nemHoldDialog(p,n)}}catch(e){console.warn(e)}return openPoi__40_vor.apply(this,arguments)}
+openPoi=openPoi__40;
+const drawPoi__40_vor=drawPoi;
+function drawPoi__40(ctx,p,x,y,HS,now){const r=drawPoi__40_vor.apply(this,arguments);try{if(p.nemHold!=null){const pr=.5+.5*Math.sin(now/320);ctx.save();ctx.strokeStyle=`rgba(224,98,47,${.4+.4*pr})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,HS*(.95+.06*pr),0,7);ctx.stroke();
   ctx.strokeStyle='#2a1a10';ctx.lineWidth=Math.max(1,HS*.07);ctx.beginPath();ctx.moveTo(x+HS*.5,y+HS*.2);ctx.lineTo(x+HS*.5,y-HS*.95);ctx.stroke();ctx.fillStyle='#e0622f';ctx.beginPath();ctx.moveTo(x+HS*.5,y-HS*.95);ctx.lineTo(x+HS*1.05,y-HS*.8);ctx.lineTo(x+HS*.5,y-HS*.6);ctx.closePath();ctx.fill();ctx.restore();
-  const n=nemById(p.nemHold);if(n)nemBandMark(ctx,{nem:n.id},x,y,HS,now)}}catch(e){}return r}}
+  const n=nemById(p.nemHold);if(n)nemBandMark(ctx,{nem:n.id},x,y,HS,now)}}catch(e){}return r}
+drawPoi=drawPoi__40;
 
 /* ================= Start ================= */
 initTree();
@@ -565,12 +603,12 @@ $('btn-save').onclick=openSaveDlg;
 function slotsHTML(){const m=slotMeta();const baks=[];['soldundstahl-bak','soldundstahl-bak2','soldundstahl-bak3'].forEach(k=>{try{const b=JSON.parse(localStorage.getItem(k)||'null');if(b)baks.push({k,slot:b.slot,day:b.day})}catch(e){}});
   const rows=[1,2,3].map(n=>{const has=n===SLOT||!!localStorage.getItem(slotKey(n));const i=m[n];const info=has&&i?`Tag ${i.day} · ${i.gold} Gold · ${i.n} Leute · Ruhm ${i.renown}`:has?'Spielstand vorhanden':'leer';
     return `<div class="card-row" style="margin:.3rem 0"><span><b>Platz ${n}</b>${n===SLOT?' <span class="chip">aktiv</span>':''}<br><small class="muted">${esc(info)}</small></span>${n===SLOT?'':has?`<span style="display:flex;gap:.3rem"><button class="small" data-sl="${n}">Laden</button><button class="small danger" data-sd="${n}">Löschen</button></span>`:`<button class="small" data-sn="${n}">Neues Spiel hier</button>`}</div>`}).join('');
-  return `<p class="hint">Gespeichert wird automatisch nach jedem Schritt. Zusätzlich gibt es jeden Morgen eine Sicherung.</p>${rows}${baks.map(bk=>`<div class="card-row"><span class="muted">Sicherung vom Ende des ${bk.day}. Tages (Platz ${bk.slot})</span><button class="small" data-bak="${bk.k}">Sicherung laden</button></div>`).join('')}`}
+  return `<p class="hint">Gespeichert wird automatisch nach jedem Schritt. Zusätzlich gibt es jeden Morgen eine Sicherung.</p>${rows}${baks.map(bk=>`<div class="card-row"><span class="muted">Sicherung vom Ende des ${bk.day}. Tages (Platz ${bk.slot})</span><button class="small" data-bak="${bk.k}">Sicherung laden</button></div>`).join('')}${errLogHTML()}`}
 function slotsWire(){const root=$('overlay-root');
   root.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sl);location.reload()});
   root.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sn);localStorage.removeItem(slotKey(+b.dataset.sn));location.reload()});
   root.querySelectorAll('[data-sd]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='Wirklich löschen?';return}const n=+b.dataset.sd;localStorage.removeItem(slotKey(n));const m=slotMeta();delete m[n];localStorage.setItem('soldundstahl-meta',JSON.stringify(m));openSaveDlg()}});
-  document.querySelectorAll('[data-bak]').forEach(btn=>btn.onclick=()=>{try{const b=JSON.parse(localStorage.getItem(btn.dataset.bak));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){}})}
+  document.querySelectorAll('[data-bak]').forEach(btn=>btn.onclick=()=>{try{const b=JSON.parse(localStorage.getItem(btn.dataset.bak));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){saveFailed(e,'Sicherung laden')}});errLogWire()}
 $('b-speed').onclick=()=>{SPEED=SPEED===1?2:SPEED===2?4:1;try{localStorage.setItem('soldundstahl-speed',SPEED)}catch(e){}$('b-speed').textContent='Tempo '+SPEED+'×'};$('b-speed').textContent='Tempo '+SPEED+'×';
 $('b-fx').onclick=()=>{FXLOW=!FXLOW;try{localStorage.setItem('soldundstahl-fx',FXLOW?'low':'full')}catch(e){}$('b-fx').textContent=FXLOW?'FX ½':'FX'};$('b-fx').textContent=FXLOW?'FX ½':'FX';
 function ecoMigrate(){if(S.food==null){S.food=Math.max(30,S.roster.length*7);}}

@@ -7,7 +7,7 @@ phoneHS=function(wrap,avail){const ah=Math.max(160,Math.min(wrap.clientHeight+60
   return Math.max(14,PH.zoom==='fit'?Math.min(hsW,hsH):Math.min(hsH,48))}
 phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w||w.scrollWidth<=w.clientWidth+4&&w.scrollHeight<=w.clientHeight+4)return;const[x,y]=center(u.c,u.r);
   try{w.scrollTo({left:x-w.clientWidth/2,top:y-w.clientHeight/2,behavior:RM?'auto':'smooth'})}catch(e){w.scrollLeft=x-w.clientWidth/2}}
-const ABG={self:'⛨',ally:'✚'};
+
 function abGlyph(a){return a.ranged?'➶':a.target==='self'?'⛨':a.target==='ally'?'✚':a.melee?'⚔':'✦'}
 function phoneShort(n){return n.length>13?n.split(' ').map((w,i,arr)=>i===arr.length-1?w:w[0]+'.').join(' '):n}
 function phonePanel(){
@@ -55,8 +55,12 @@ function phonePanel(){
     PH.self=null;B.mode=B.mode===k?'attack':k;renderPanel()});
   const fl=q('b-flee');if(fl){fl.disabled=!mine;fl.classList.toggle('arm',!!retreatArm);fl.textContent=retreatArm?'Wirklich fliehen?':'⚑ Rückzug'}
 }
-{const _rp=renderPanel;renderPanel=function(){if(B&&!B.setup&&phoneB())return phonePanel();const ob=$('b-order');if(ob)ob.innerHTML='';const fl=$('dk-float');if(fl)fl.innerHTML='';return _rp.apply(this,arguments)}}
-{const _bt=beginTurn;beginTurn=function(u){PH.self=null;const r=_bt.apply(this,arguments);if(u&&!u.dead&&u.side==='p'&&B&&!B.over)setTimeout(()=>phoneReveal(u),80);return r}}
+const renderPanel__41_vor=renderPanel;
+function renderPanel__41(){if(B&&!B.setup&&phoneB())return phonePanel();const ob=$('b-order');if(ob)ob.innerHTML='';const fl=$('dk-float');if(fl)fl.innerHTML='';return renderPanel__41_vor.apply(this,arguments)}
+renderPanel=renderPanel__41;
+const beginTurn__41_vor=beginTurn;
+function beginTurn__41(u){PH.self=null;const r=beginTurn__41_vor.apply(this,arguments);if(u&&!u.dead&&u.side==='p'&&B&&!B.over)setTimeout(()=>phoneReveal(u),80);return r}
+beginTurn=beginTurn__41;
 (function(){const h=document.querySelector('#view-battle .bhead > span');if(!h)return;
   const z=document.createElement('button');z.className='small';z.id='b-zoom';z.type='button';
   const lab=()=>z.textContent=PH.zoom==='fit'?'⊕ Nah':'⊖ Alles';lab();

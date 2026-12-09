@@ -36,6 +36,7 @@ JOIN_PREV = [
     'Start',
     'Wirtschaft (v28)',
 ]
+PRE = ['fehlerwache.js']  # js/-Dateien, die zuerst laden und nicht erzeugt werden
 MARK = re.compile(r'/\*\s*=+\s*([^=*\n]{1,80}?)\s*=+\s*\*/')
 
 
@@ -97,10 +98,11 @@ def main():
 
     if os.path.isdir(JS_DIR):
         for f in os.listdir(JS_DIR):
-            if f.endswith('.js'):
+            if re.match(r'\d\d-.*\.js$', f):  # nur erzeugte Teile, handgeschriebene bleiben
                 os.remove(os.path.join(JS_DIR, f))
     os.makedirs(JS_DIR, exist_ok=True)
-    files = []
+    # handgeschriebene Dateien, die VOR allen Teilen laden (z. B. Fehlerwache)
+    files = ['js/' + f for f in PRE if os.path.exists(os.path.join(JS_DIR, f))]
     for i, (name, body) in enumerate(parts):
         fn = f'{i:02d}-{slug(name)}.js'
         head = ("'use strict';\n" if strict else '') + f'/* Sold und Stahl – {name} (Teil {i}, Reihenfolge zählt) */\n'

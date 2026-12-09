@@ -78,7 +78,7 @@ function f3Head(o,a,A,skin,ink){
   if(o.side==='e'&&foeGrp(o)==='bande'&&!(A.helm==='schaller'||A.helm==='topf'||A.helm==='koif'))g+=f3P('M28.4 13 L35.6 13 L35.2 15.6 L33.6 17 L30.4 17 L28.8 15.6Z',shade(foeCol(o),-.25),.6);
   if(o.side==='e'&&foeGrp(o)==='ork'&&foeRank(o)>=1)g+=`<path d="M29 9.2 L30.6 12.4 M30 9 L31 12" stroke="#2a1a10" stroke-width=".45"/>`;
   // Kopfbedeckung / Haar
-  const hcol=A.c?A.c[0]:'#7f878b';
+  
   switch(helm){
     case 'koif':g+=f3P('M27.2 17.6 L26.8 9.2 L28.4 5.8 L32 4.8 L35.6 5.8 L37.2 9.2 L36.8 17.6 L35.6 18.2 L35.7 12.6 L35.3 9 L28.7 9 L28.3 12.6 L28.4 18.2Z','#7f878b',.75)+f3P('M27.2 17.6 L26.8 9.2 L28.4 5.8 L32 4.8 L35.6 5.8 L37.2 9.2 L36.8 17.6 L35.6 18.2 L35.7 12.6 L35.3 9 L28.7 9 L28.3 12.6 L28.4 18.2Z','url(#F3MAIL)',0);break;
     case 'schaller':g+=f3P('M27.2 13.2 L27.6 6.4 L32 4.4 L36.4 6.4 L37 11.8 L39.4 13.6 L36.6 13.8 L27.2 13.8Z','url(#F3STEEL)',.8)+`<path d="M28 10.4 H36.4" stroke="#1d2124" stroke-width="1.1"/>`+f3P('M32.4 4.6 L36.4 6.4 L37 11.8 L39.4 13.6 L36.6 13.8 L32.4 13.8Z','url(#F3HATCH)',0);break;

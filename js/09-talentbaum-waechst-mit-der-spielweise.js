@@ -74,7 +74,7 @@ const TREE=[
 ];
 const brVal=(m,br)=>br.hab?br.hab.reduce((s,k)=>s+((m.hab||{})[k]||0),0):br.cnt?Math.floor((mcnt(m)[br.cnt]||0)/(br.div||1)):(m.style[br.style]||0);
 const brName=br=>br.sname||STYLES[br.style].name,brWhat=br=>br.what||STYLES[br.style].what;
-const TP_CAP=16;
+
 const TATEN=[
   {id:'firstblood',name:'Erstes Blut',desc:'Den ersten Feind getötet',ok:m=>(m.kills||0)>=1},
   {id:'kills25',name:'Schlächter',desc:'25 Feinde getötet',ok:m=>(m.kills||0)>=25},

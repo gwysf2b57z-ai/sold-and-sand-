@@ -38,7 +38,7 @@ const TCOND={
   faster:['der Gegner hat weniger Initiative',(me,fo)=>(me.init||0)>(fo.init||0)],
   losing:['seine Seite ist in der Unterzahl',me=>alive(me.side).length<foesOf(me).length],
 };
-const TFX_SELF=['hill','forest','swamp','flanked','surrounded','duel','alone','pack','r1','late','still','moved','low','crit','bare','losing'];
+
 const TFX={};
 const TSTAT_N={hp:'Leben',ms:'Nahkampf',rs:'Fernkampf',md:'Nahkampfabwehr',rd:'Fernkampfabwehr',init:'Initiative',armor:'Rüstung',mor:'Moral',ap:'Aktionspunkte'};
 function tSlug(n){return 't_'+n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]+/g,'')}

@@ -72,16 +72,23 @@ function legSync(){if(!S)return;if(!S.legSeed)S.legSeed=(((S.seed|0)^0x5bd1e995)
 const LEGFX_TXT={blut:v=>`Blutung ${v}/Rd`,brand:v=>`Brand ${v}/Rd (3 Rd)`,saug:v=>`Lebensraub ${Math.round(v*100)} %`,krit:v=>`${Math.round(v*100)} % Doppelschlag`,henk:v=>`×${v} gg. Verwundete`,schreck:v=>`Schrecken −${v} Moral`,stun:v=>`${Math.round(v*100)} % Betäuben`,spalt:v=>`Spaltet ${v} Rüstung`,rausch:()=>`Blutrausch +2 AP`,praez:v=>`Präzise +${v}`,
   dorn:v=>`Dornen ${Math.round(v*100)} %`,regen:v=>`+${v} Leben/Rd`,leben:v=>`+${v} Leben`,wehr:v=>`+${v} Abwehr`,zaeh:v=>`−${Math.round(v*100)} % Schaden`,mut:v=>`+${v} Moral`,leicht:v=>`Leicht +${v} Ini`};
 const legFxText=d=>{if(!d||!d.lfx)return '';const l=Object.entries(d.lfx).map(([k,v])=>LEGFX_TXT[k]?LEGFX_TXT[k](v):'');if(d.lap)l.push('Leicht −1 AP');if(d.lrng)l.push('Weitschuss +1');return l.filter(Boolean).join(' · ')};
-{const _is=itemStats;itemStats=function(it){const s=_is(it),d=itemDef(it);const x=d&&d.legendary?legFxText(d):'';return x?s+' · ✦ '+x:s}}
-{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);S.legSeed=null;legSync();return r}}
+const itemStats__27_vor=itemStats;
+function itemStats__27(it){const s=itemStats__27_vor(it),d=itemDef(it);const x=d&&d.legendary?legFxText(d):'';return x?s+' · ✦ '+x:s}
+itemStats=itemStats__27;
+const newGame__27_vor=newGame;
+function newGame__27(){const r=newGame__27_vor.apply(this,arguments);S.legSeed=null;legSync();return r}
+newGame=newGame__27;
 let LEG_ATK=null;
-{const _da=doAttack;doAttack=async function(a,t,abil){const p=LEG_ATK;LEG_ATK=a;try{return await _da(a,t,abil)}finally{LEG_ATK=p}}}
-{const _ad=applyDamage;applyDamage=function(t,D,w){
+const doAttack__27_vor=doAttack;
+async function doAttack__27(a,t,abil){const p=LEG_ATK;LEG_ATK=a;try{return await doAttack__27_vor(a,t,abil)}finally{LEG_ATK=p}}
+doAttack=doAttack__27;
+const applyDamage__27_vor=applyDamage;
+function applyDamage__27(t,D,w){
   const a=LEG_ATK,ok=!!(a&&w&&WEAPONS[a.weapon]&&w.name===WEAPONS[a.weapon].name),fx=(ok&&w.lfx)||{},tf=(ARMORS[t.armorKey]&&ARMORS[t.armorKey].lfx)||{};
   if(fx.krit&&Math.random()<fx.krit){D*=2;setTimeout(()=>B&&float(t,'Doppelschlag!','#ffd27a',.95,1),D_(120))}
   if(fx.henk&&t.hp<t.hpMax*.35)D*=fx.henk;
   if(tf.zaeh)D*=1-tf.zaeh;
-  const r=_ad(t,Math.round(D),w);
+  const r=applyDamage__27_vor(t,Math.round(D),w);
   if(!ok)return r;
   if(fx.spalt&&t.armor>0){const x=Math.min(t.armor,fx.spalt);t.armor-=x;r.arm+=x}
   if(t.hp>0){
@@ -92,8 +99,11 @@ let LEG_ATK=null;
   }else if(fx.rausch){a.ap+=fx.rausch;setTimeout(()=>B&&float(a,'Blutrausch +'+fx.rausch+' AP','#ff7a4a',.85),D_(250))}
   if(fx.saug&&r.hp>0&&a.hp>0&&a.hp<a.hpMax){const h=Math.min(a.hpMax-a.hp,Math.max(1,Math.round(r.hp*fx.saug)));a.hp+=h;setTimeout(()=>B&&float(a,'+'+h,'#9cc46a',.8),D_(260))}
   if(tf.dorn&&!w.ranged&&r.hp>0&&a.hp>1){const x=Math.min(a.hp-1,Math.max(1,Math.round(r.hp*tf.dorn)));a.hp-=x;setTimeout(()=>B&&float(a,'−'+x+' Dornen','#c58cff',.8),D_(300))}
-  return r}}
-{const _uf=unitFromMerc;unitFromMerc=function(m){const u=_uf(m),a=ARMORS[m.armor],fx=a&&a.lfx;if(u&&fx){if(fx.regen)u.regen=Math.max(u.regen||0,fx.regen);if(fx.mut)u.morale=Math.min(100,(u.morale||0)+fx.mut)}return u}}
+  return r}
+applyDamage=applyDamage__27;
+const unitFromMerc__27_vor=unitFromMerc;
+function unitFromMerc__27(m){const u=unitFromMerc__27_vor(m),a=ARMORS[m.armor],fx=a&&a.lfx;if(u&&fx){if(fx.regen)u.regen=Math.max(u.regen||0,fx.regen);if(fx.mut)u.morale=Math.min(100,(u.morale||0)+fx.mut)}return u}
+unitFromMerc=unitFromMerc__27;
 /* ================= v55: Talentbäume ausgebaut, Ast-Boni, Sonder-Talente ================= */
 const CAP_COST=2;
 const tR5=v=>v<10?Math.round(v):Math.round(v/5)*5;
@@ -162,12 +172,19 @@ function capState(m,bi,ci){const br=TREE[bi],n=br.caps[ci];
 const capList=u=>tList(u).filter(f=>f.cap);
 const spOk=(f,me,fo,w)=>{for(const g of f.scs)if(!g(me,fo||me,w||WEAPONS[me.weapon]))return false;return true};
 function capV(u,k,fo,w){let v=0;for(const f of capList(u))if(f.sp[k]&&spOk(f,u,fo,w))v=Math.max(v,f.sp[k]===true?1:f.sp[k]);return v}
-{const _tb=talBonus;talBonus=function(m){const o=_tb(m);for(const br of TREE){const l=brLevel(m,br);if(l)for(const k in br.bonus)o[k]=(o[k]||0)+br.bonus[k]*l}return o}}
-{const _th=talHit;talHit=function(a,t,w){const o=_th(a,t,w);if(!B)return o;
+const talBonus__27_vor=talBonus;
+function talBonus__27(m){const o=talBonus__27_vor(m);for(const br of TREE){const l=brLevel(m,br);if(l)for(const k in br.bonus)o[k]=(o[k]||0)+br.bonus[k]*l}return o}
+talBonus=talBonus__27;
+const talHit__27_vor=talHit;
+function talHit__27(a,t,w){const o=talHit__27_vor(a,t,w);if(!B)return o;
   const au=(side,k)=>{let b=0,nm='';for(const x of B.units){if(x.dead||team(x)!==team(side)||udist(x,side)>2)continue;for(const f of capList(x))if(f.sp.aura&&f.sp.aura[k]>b){b=f.sp.aura[k];nm=f.n}}return[b,nm]};
-  const[h,hn]=au(a,'hit');if(h)o.push([hn+' (Aura)',h]);const[d,dn]=au(t,'def');if(d)o.push([dn+' (Aura, Ziel)',-d]);return o}}
-{const _td=talDmg;talDmg=function(a,t,w){let m=_td(a,t,w);const k=capV(a,'krit',t,w);if(k&&Math.random()<k){m*=2;float(a,'Sonder-Talent: Kritisch!','#ffd27a',.9,1)}return m}}
-{const _ta=talAfterHit;talAfterHit=function(a,t,r){const w=WEAPONS[a.weapon];
+  const[h,hn]=au(a,'hit');if(h)o.push([hn+' (Aura)',h]);const[d,dn]=au(t,'def');if(d)o.push([dn+' (Aura, Ziel)',-d]);return o}
+talHit=talHit__27;
+const talDmg__27_vor=talDmg;
+function talDmg__27(a,t,w){let m=talDmg__27_vor(a,t,w);const k=capV(a,'krit',t,w);if(k&&Math.random()<k){m*=2;float(a,'Sonder-Talent: Kritisch!','#ffd27a',.9,1)}return m}
+talDmg=talDmg__27;
+const talAfterHit__27_vor=talAfterHit;
+function talAfterHit__27(a,t,r){const w=WEAPONS[a.weapon];
   if(t.hp>0){const ex=capV(a,'exec',t,w);if(ex&&t.hp<t.hpMax*ex){t.hp=0;float(a,'Hingerichtet!','#ffd27a',.95,1)}}
   if(t.hp>0){
     const bl=capV(a,'blut',t,w);if(bl)(t.dots=t.dots||[]).push({dmg:bl,turns:2,name:'Blutet',src:a});
@@ -177,24 +194,39 @@ function capV(u,k,fo,w){let v=0;for(const f of capList(u))if(f.sp[k]&&spOk(f,u,f
     const sp=capV(a,'spalt',t,w);if(sp&&t.armor>0){const x=Math.min(t.armor,sp);t.armor-=x;r.arm+=x}
     const mk=capV(a,'mark',t,w);if(mk){t.markUntil=B.round+1;t.markV=Math.max(t.markV&&t.markUntil>=B.round?t.markV:0,mk)}}
   const sg=capV(a,'saug',t,w);if(sg&&r.hp>0&&a.hp>0&&a.hp<a.hpMax){const h=Math.min(a.hpMax-a.hp,Math.max(1,Math.round(r.hp*sg)));a.hp+=h;setTimeout(()=>B&&float(a,'+'+h,'#9cc46a',.8),D_(260))}
-  return _ta(a,t,r)}}
-{const _tk=tKill;tKill=function(a,t){_tk(a,t);if(!a||!B)return;const v=capV(a,'terror',t);if(v)for(const x of B.units)if(!x.dead&&team(x)===team(t)&&udist(x,t)<=3)changeMorale(x,-v,'Schrecken')}}
-{const _tt=tTurn;tTurn=function(u){_tt(u);if(!B)return;if(capV(u,'ripost'))u.ripost=true;
-  const h=capV(u,'auraHeal');if(h)for(const x of B.units)if(!x.dead&&team(x)===team(u)&&udist(x,u)<=2&&x.hp<x.hpMax){const d=Math.min(h,x.hpMax-x.hp);x.hp+=d;float(x,'+'+d,'#9cc46a',.8)}}}
-{const _ad=applyDamage;applyDamage=function(t,D,w){const a=LEG_ATK;const r=_ad(t,D,w);if(!B)return r;
+  return talAfterHit__27_vor(a,t,r)}
+talAfterHit=talAfterHit__27;
+const tKill__27_vor=tKill;
+function tKill__27(a,t){tKill__27_vor(a,t);if(!a||!B)return;const v=capV(a,'terror',t);if(v)for(const x of B.units)if(!x.dead&&team(x)===team(t)&&udist(x,t)<=3)changeMorale(x,-v,'Schrecken')}
+tKill=tKill__27;
+const tTurn__27_vor=tTurn;
+function tTurn__27(u){tTurn__27_vor(u);if(!B)return;if(capV(u,'ripost'))u.ripost=true;
+  const h=capV(u,'auraHeal');if(h)for(const x of B.units)if(!x.dead&&team(x)===team(u)&&udist(x,u)<=2&&x.hp<x.hpMax){const d=Math.min(h,x.hpMax-x.hp);x.hp+=d;float(x,'+'+d,'#9cc46a',.8)}}
+tTurn=tTurn__27;
+const applyDamage__27b_vor=applyDamage;
+function applyDamage__27b(t,D,w){const a=LEG_ATK;const r=applyDamage__27b_vor(t,D,w);if(!B)return r;
   if(t.hp<=0&&!t.phx){const p=capV(t,'phx');if(p){t.phx=1;t.hp=Math.max(1,Math.round(t.hpMax*p));setTimeout(()=>B&&float(t,'Nicht heute!','#ffd27a',1,1),D_(200));addLog(`${t.name} steht wieder auf.`,'sys')}}
   if(a&&a!==t&&!w.ranged&&r.hp>0&&a.hp>1){const dn=capV(t,'dorn',a,w);if(dn){const x=Math.min(a.hp-1,Math.max(1,Math.round(r.hp*dn)));a.hp-=x;setTimeout(()=>B&&float(a,'−'+x+' Dornen','#c58cff',.8),D_(320))}}
-  return r}}
-{const _uf=unitFromMerc;unitFromMerc=function(m){const u=_uf(m);if(u&&u.tal)for(const id of(m.talents||[])){const f=TFX[id];if(f&&f.gives)f.gives.forEach(g=>u.tal.add(g))}if(u)u._tl=null;return u}}
-{const _mt=mercTitle;mercTitle=function(m){if(m.ptitle)return m.ptitle;const c=(m.talents||[]).filter(isCap);if(c.length)return TFX[c[c.length-1]].n;return _mt(m)}}
-{const _ac=availableCount;availableCount=function(m){let n=_ac(m);TREE.forEach((br,bi)=>br.caps.forEach((c,ci)=>{const s=capState(m,bi,ci);if(s==='open'||s==='nopoints')n++}));return n}}
+  return r}
+applyDamage=applyDamage__27b;
+const unitFromMerc__27b_vor=unitFromMerc;
+function unitFromMerc__27b(m){const u=unitFromMerc__27b_vor(m);if(u&&u.tal)for(const id of(m.talents||[])){const f=TFX[id];if(f&&f.gives)f.gives.forEach(g=>u.tal.add(g))}if(u)u._tl=null;return u}
+unitFromMerc=unitFromMerc__27b;
+const mercTitle__27_vor=mercTitle;
+function mercTitle__27(m){if(m.ptitle)return m.ptitle;const c=(m.talents||[]).filter(isCap);if(c.length)return TFX[c[c.length-1]].n;return mercTitle__27_vor(m)}
+mercTitle=mercTitle__27;
+const availableCount__27_vor=availableCount;
+function availableCount__27(m){let n=availableCount__27_vor(m);TREE.forEach((br,bi)=>br.caps.forEach((c,ci)=>{const s=capState(m,bi,ci);if(s==='open'||s==='nopoints')n++}));return n}
+availableCount=availableCount__27;
 function capsHTML(m,br,bi){if(!br.caps||!br.caps.length)return '';
   const lab={learned:'Gemeistert',taken:'Anderer Weg gewählt',locked:`Erst alle ${br.nodes.length} Stufen lernen`,nopoints:`Braucht ${CAP_COST} Talentpunkte`};
   return `<div class="caps"><div class="caps-h"><b>✦ Sonder-Talent</b><small>Krönung des Astes. Nur eines der beiden, kostet ${CAP_COST} Punkte.</small></div><div class="tb-nodes">${br.caps.map((n,ci)=>{const st=capState(m,bi,ci);
     return `<div class="node cap ${st}"><div class="card-row"><strong>✦ ${n.name}</strong><span class="num muted">Sonder</span></div><p>${n.desc}</p>${st==='open'?`<button class="primary" data-cap="${n.id}">Meistern (${CAP_COST} Punkte)</button>`:`<span class="state">${lab[st]}</span>`}</div>`}).join('')}</div></div>`}
 function brBonusHTML(m,br){const l=brLevel(m,br),n=brLearned(m,br);return `<p class="hint br-bon">Ast-Bonus: <b>${brBonTxt(br.bonus)}</b> ab 5 Talenten, noch einmal ab 10. ${l?`Aktiv: <b>${brBonTxt(Object.fromEntries(Object.entries(br.bonus).map(([k,v])=>[k,v*l])))}</b>`:`Noch ${5-n} Talent${5-n>1?'e':''} bis zum ersten Bonus`}.</p>`}
-{const _it=initTree;initTree=function(){_it();$('overlay-root').addEventListener('click',e=>{const b=e.target.closest('button[data-cap]');if(!b||treeFor==null)return;const m=S.roster.find(x=>x.id===treeFor);if(!m)return;const id=b.dataset.cap;
-  TREE.forEach((br,bi)=>br.caps.forEach((n,ci)=>{if(n.id===id&&capState(m,bi,ci)==='open'){const h0=talBonus(m).hp;m.talents.push(id);m.tp-=CAP_COST;m.hp+=talBonus(m).hp-h0;chron(m.name+' meistert das Sonder-Talent '+n.name+'.');bioAdd(m,'Sonder-Talent gemeistert: '+n.name+'.')}}));save();renderTree()})}}
+const initTree__27_vor=initTree;
+function initTree__27(){initTree__27_vor();$('overlay-root').addEventListener('click',e=>{const b=e.target.closest('button[data-cap]');if(!b||treeFor==null)return;const m=S.roster.find(x=>x.id===treeFor);if(!m)return;const id=b.dataset.cap;
+  TREE.forEach((br,bi)=>br.caps.forEach((n,ci)=>{if(n.id===id&&capState(m,bi,ci)==='open'){const h0=talBonus(m).hp;m.talents.push(id);m.tp-=CAP_COST;m.hp+=talBonus(m).hp-h0;chron(m.name+' meistert das Sonder-Talent '+n.name+'.');bioAdd(m,'Sonder-Talent gemeistert: '+n.name+'.')}}));save();renderTree()})}
+initTree=initTree__27;
 const TRINKETS={
   hasenpfote:{name:'Hasenpfote',icon:'paw',fx:{init:5},price:120,tier:0},
   wolfszahn:{name:'Wolfszahnkette',icon:'tooth',fx:{ms:4},price:150,tier:0},
