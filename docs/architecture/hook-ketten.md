@@ -3,7 +3,7 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-57 Funktionen, 95 Schichten.
+57 Funktionen, 96 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
@@ -11,9 +11,9 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `applyDamage` | 23 | `applyDamage__27` (27) → `applyDamage__27b` (27) → `applyDamage__40` (40) → `applyDamage__43` (43) → `applyDamage__43b` (43) |
 | `finishBattle` | 24 | `finishBattle__40` (40) → `finishBattle__42` (42) → `finishBattle__42b` (42) → `finishBattle__43` (43) → `finishBattle__44` (44) |
 | `doAttack` | 23 | `doAttack__27` (27) → `doAttack__40` (40) → `doAttack__42` (42) → `doAttack__44` (44) |
+| `showOverlay` | 24 | `showOverlay__40` (40) → `showOverlay__42` (42) → `showOverlay__44` (44) → `showOverlay__45` (45) |
 | `beginTurn` | 23 | `beginTurn__40` (40) → `beginTurn__41` (41) → `beginTurn__42` (42) |
 | `renderPanel` | 24 | `renderPanel__41` (41) → `renderPanel__42` (42) → `renderPanel__42b` (42) |
-| `showOverlay` | 24 | `showOverlay__40` (40) → `showOverlay__42` (42) → `showOverlay__44` (44) |
 | `targetValue` | 23 | `targetValue__40` (40) → `targetValue__43` (43) → `targetValue__44` (44) |
 | `beginFight` | 23 | `beginFight__42` (42) → `beginFight__42b` (42) |
 | `gainXp` | 08 | `gainXp__42` (42) → `gainXp__44` (44) |
