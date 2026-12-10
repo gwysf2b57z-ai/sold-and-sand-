@@ -58,14 +58,14 @@ function abkCompact(){
   const rest=[];const restCount={n:0};
   if(ul){const keep=[...ul.querySelectorAll('li')].filter(li=>!/^Belohnung: \+\d+ Gold$|^Erbeutet: \+\d+ Gold$/.test(li.textContent.trim()));
     if(keep.length){restCount.n+=keep.length;rest.push(ul)}else ul.remove()}
-  for(const [lab,p] of Object.entries(sec)){if(lab==='Gefallen'||lab==='Beute ins Lager'){p.remove();continue}restCount.n+=abkLines(p).length;rest.push(p)}
+  for(const [lab,p] of Object.entries(sec)){if(lab==='Gefallen'||(lab==='Beute ins Lager'&&loot.length<=3)){p.remove();continue}restCount.n+=abkLines(p).length;rest.push(p)}
   const perks=d.querySelector(':scope>.perks');
   [...d.children].forEach(el=>{if(el===h||el===sub||el===perks||el.tagName==='BUTTON'||rest.includes(el))return;if(el.textContent.trim()||el.querySelector('img,svg')){rest.push(el);restCount.n++}});
   const anchor=sub||h;anchor.after(sum);let last=sum;
   const kinds=[];if(sec['Aufstiege'])kinds.push(abkLines(sec['Aufstiege']).length+' Aufstieg'+(abkLines(sec['Aufstiege']).length>1?'e':''));
-  if(sec['Charakter'])kinds.push('Taten');if(sec['Spielweise prägt'])kinds.push('Talente');if(rest.some(el=>!el.matches('p,ul')))kinds.push('Erzfeinde');
+  if(loot.length>3)kinds.push('Beute');if(sec['Charakter'])kinds.push('Taten');if(sec['Spielweise prägt'])kinds.push('Talente');if(rest.some(el=>!el.matches('p,ul')))kinds.push('Erzfeinde');
   if(rest.length){const det=document.createElement('details');det.className='abk abk-more';det.open=ABK.more;
-    det.innerHTML=`<summary><span>Bericht im Einzelnen</span><span class="abk-hint">${kinds.join(' · ')||restCount.n+' Meldungen'}</span></summary><div class="abk-body"></div>`;
+    det.innerHTML=`<summary><span>Bericht im Einzelnen</span><span class="abk-hint">${kinds.join(' · ')||restCount.n+(restCount.n===1?' Meldung':' Meldungen')}</span></summary><div class="abk-body"></div>`;
     const body=det.querySelector('.abk-body');rest.forEach(el=>body.appendChild(el));det.addEventListener('toggle',()=>{ABK.more=det.open});last.after(det);last=det}
   if(perks){const n=perks.querySelectorAll(':scope>div').length;const det=document.createElement('details');det.className='abk abk-pts';det.open=ABK.pts;
     det.innerHTML=`<summary><span>Punkte verteilen</span><span class="abk-hint">${n} Söldner</span></summary><div class="abk-body"></div>`;

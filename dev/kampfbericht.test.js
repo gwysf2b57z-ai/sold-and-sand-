@@ -14,6 +14,8 @@ function serve(){const s=http.createServer((q,r)=>{let p=decodeURIComponent(q.ur
    o.bad=/undefined|NaN/.test(o.txt);const pts=d.querySelector('details.abk-pts');o.pts=!!pts;
    if(pts){pts.open=true;pts.dispatchEvent(new Event('toggle'));const b=pts.querySelector('[data-ppk]');const n0=pts.querySelectorAll('[data-ppk]').length;b&&b.click();await w(300);const p2=document.querySelector('#overlay-root details.abk-pts');o.ptsStillOpen=!p2||p2.open;o.ptsClicked=n0}
    return o},tier);
+  if(tier===1){const lt=await pg.evaluate(()=>{closeOverlay();showOverlay('<h2>Sieg</h2><p class="muted">Probe</p><ul><li>Belohnung: +10 Gold</li></ul><p><span class="label">Beute ins Lager</span><br>A, B, C, D, E</p><button class="primary" id="ov-back">Zur Weltkarte</button>');const d=document.querySelector('#overlay-root .dialog');const t=d.textContent;const ok=(d.querySelector('details.abk-more')?.textContent||'').includes('A, B, C, D, E');const dbg=(d.querySelector('details.abk-more')||{}).textContent||d.innerHTML.slice(0,300);closeOverlay();return ok||dbg});
+   if(lt!==true){bad++;console.log(lt);console.log('!!  Beute über 3 Stücke nicht vollständig im Bericht')}else console.log('OK  Beute über 3 Stücke vollständig im Bericht')}
   if(OUT)await pg.screenshot({path:path.join(OUT,`kampfbericht-${label}-stufe${tier}.png`)});
   const ok=r.tiles.length===4&&r.loose===0&&!r.bad&&(r.ptsStillOpen!==false)&&!errs.length;if(!ok)bad++;
   console.log(ok?'OK ':'!! ',label,r.h,JSON.stringify(r.tiles),'lose Abschnitte:',r.loose,'Punkte offen nach Klick:',r.ptsStillOpen,errs.join(' | '));await ctx.close()}
