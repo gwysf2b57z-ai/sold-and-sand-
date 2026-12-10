@@ -6,7 +6,7 @@ const ROOT = path.resolve(__dirname, '..');
 const LVL = +process.argv[2] || 10, N = +process.argv[3] || 2, TP = +process.argv[4] || 20, MATCH = process.env.MATCH ? +process.env.MATCH : null, DMG = process.env.DMG ? +process.env.DMG : null, KONLY = !!process.env.KONLY;
 function serve() {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
-  const srv = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p);
+  const srv = http.createServer((q, s) => { let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch (e) { s.writeHead(400); return s.end(); } if (p === '/') p = '/index.html'; const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
   return new Promise(r => srv.listen(0, () => r(srv)));
 }

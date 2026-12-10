@@ -57,9 +57,10 @@ function ashDue(){if(ashOn()||!S.roster.length)return false;return S.day>=110||(
 function ashStart(){
   const P=S.party,taken=[];const ok=(c,r)=>!S.towns.some(t=>hdist(t.c,t.r,c,r)<4)&&!taken.some(q=>hdist(q.c,q.r,c,r)<6)&&!(S.pois||[]).some(p=>p.c===c&&p.r===r);
   const sites=[];let id=1;
-  const put=(k,dmin,dmax)=>{const sp=landNear(P.c,P.r,dmin,dmax,ok)||landNear(P.c,P.r,4,dmax+8,(c,r)=>!S.towns.some(t=>t.c===c&&t.r===r));if(!sp)return false;taken.push(sp);sites.push({id:id++,k,c:sp.c,r:sp.r,done:false,hard:0});reveal(sp.c,sp.r,1);return true};
+  const free=(c,r)=>!S.towns.some(t=>t.c===c&&t.r===r)&&!taken.some(q=>q.c===c&&q.r===r)&&!(S.pois||[]).some(p=>p.c===c&&p.r===r);
+  const put=(k,dmin,dmax)=>{const sp=landNear(P.c,P.r,dmin,dmax,ok)||landNear(P.c,P.r,4,dmax+8,free)||landNear(P.c,P.r,2,40,free);if(!sp)return false;taken.push(sp);sites.push({id:id++,k,c:sp.c,r:sp.r,done:false,hard:0});reveal(sp.c,sp.r,1);return true};
   if(!put('schlund',16,24))return false;
-  for(const k of Object.keys(ASH_HERALDS))put(k,8,20);
+  for(const k of Object.keys(ASH_HERALDS))if(!put(k,8,20)){sites.length=0;return false} /* lieber später neu versuchen als ein unerreichbares Siegel */
   S.ash={day0:S.day,stage:1,sites,wave:0,pending:null,king:false,depth:0,best:0,falls:0,runs:0};
   chron('Die Aschenwende beginnt. Der Aschenkönig ist erwacht.');
   S.news={title:'Die Aschenwende',text:'Der Himmel im Osten glüht seit drei Nächten. Aus einem Riss in der Erde, den die Alten den Glutschlund nennen, steigt ein König aus Asche, der vor tausend Jahren begraben wurde. Vier Glutherolde haben je ein Siegel um den Schlund gelegt. Erst wenn alle vier gefallen sind, öffnet sich der Weg zum Thron. Alle 12 Tage steigt die Aschenflut, und mit ihr die Stärke seiner Diener. Dies ist kein Auftrag für eine gewöhnliche Kompanie. Die Glutmale und der Schlund sind auf der Karte markiert.'};
@@ -109,7 +110,7 @@ async function ashTurn(u){const k=u.ashK;if(!k)return false;const st=u.ashSt||(u
     if(ps.length){float(u,'Glutaura!','#ff5a1f',1.1,1);addLog(`Vaskars Glut sengt ${ps.length} Gegner in seiner Nähe.`,'hit');for(const p of ps)ashHurt(p,dmg,u,'Glutaura');await sleep(D(450));if(checkEnd())return true}}
   if(k==='morwen'){st.rev=st.rev||0;if(st.n%2===0&&st.rev<3){const dead=B.units.filter(x=>x.dead&&!x.fled&&x.side===u.side&&x.foe&&!FOES[x.foe].boss);const d=dead[dead.length-1];
     if(d){let sp=unitAt(d.c,d.r)?ashFreeNear(d):[d.c,d.r];if(sp){d.dead=false;d.downed=false;[d.c,d.r]=sp;d.hp=Math.round(d.hpMax*.5);d.armor=Math.round(d.armorMax*.5);d.morale=100;st.rev++;
-      B.order.push(d);float(d,'erhebt sich','#c08ae0',1,1);addLog(`Morwen singt. ${d.name} steht aus der Asche wieder auf.`,'sys');await sleep(D(450))}}}}
+      if(!B.order.includes(d))B.order.push(d);float(d,'erhebt sich','#c08ae0',1,1);addLog(`Morwen singt. ${d.name} steht aus der Asche wieder auf.`,'sys');await sleep(D(450))}}}}
   if(k==='skell'){const deaths=B.units.filter(x=>x.dead&&x!==u).length;if(deaths>st.souls){const nw=deaths-st.souls;st.souls=deaths;const g=nw*12;u.hp=Math.min(u.hpMax+60,u.hp+g);u.hpMax=Math.max(u.hpMax,u.hp);u.ms+=3*nw;u.md+=2*nw;
       float(u,`Seelenfang +${nw}`,'#9ad2ff',1.05,1);addLog(`Skell verschlingt ${nw} Seele${nw>1?'n':''}: +${g} Leben, härtere Schläge.`,'sys');await sleep(D(400))}
     const ps=ashFoesOf(u).filter(x=>x.side==='p'&&udist(x,u)<=3);ps.forEach(x=>changeMorale(x,-8,'Seelenfänger'))}

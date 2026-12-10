@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..');
 const UNTIL = +process.argv[2] || 200, OUT = process.argv[3] || '/tmp/kampagne.json';
 function serve() {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
-  const srv = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p);
+  const srv = http.createServer((q, s) => { let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch (e) { s.writeHead(400); return s.end(); } if (p === '/') p = '/index.html'; const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
   return new Promise(r => srv.listen(0, () => r(srv)));
 }
@@ -95,6 +95,7 @@ const BOT = () => {
       if (/Händler|Wagen|Händlerzug/.test(txt) && btns.some(b => /\d+\s*Gold$/.test(t(b)))) pickB = okB.find(b => avoid.test(t(b)) || /weiter|ziehen lassen|verabschied|nichts/i.test(t(b))) || okB[okB.length - 1] || btns[btns.length - 1];
       else if (/Glutmal|Glutschlund/.test(txt)) pickB = btns.find(b => fight.test(t(b))) || btns[0];
       else if (btns.some(b => /Chance\s*\d+\s*%/.test(t(b)))) { const ch = b => { const m = t(b).match(/Chance\s*(\d+)\s*%/); let v = m ? +m[1] : 0; if (/führt zum Kampf|Gewalt/.test(t(b))) v -= (this.power() < 4 || this.dep().length < 5 ? 25 : 5); return v; }; pickB = okB.slice().sort((a, b) => ch(b) - ch(a))[0] || btns[0]; }
+      else if (btns.some(b => /schwerer Kampf|\(Kampf/i.test(t(b))) && (this.power() < 4.5 || this.hpRatio() < .85 || this.dep().length < 6)) pickB = btns.find(b => avoid.test(t(b))) || btns[btns.length - 1];
       else if (this.hpRatio() < .6 || this.dep().length < 4) pickB = btns.find(b => avoid.test(t(b))) || btns[btns.length - 1];
       else pickB = okB.find(b => b.classList.contains('primary')) || okB[0] || btns[0];
       this.note('Dialog: „' + txt.slice(0, 70) + '…“ → ' + t(pickB).slice(0, 50)); pickB.click(); return true;
@@ -124,10 +125,11 @@ const BOT = () => {
         if (B && !B.over) { await this.battle(); await w(30); continue; }
         if (this.handleOverlay()) { await w(40); continue; }
         if (B && B.over) { B = null; showView('world'); continue; }
-        if (W.moving) { await w(40); continue; }
+        if (W.moving) { this.mv = this.mv || Date.now(); if (Date.now() - this.mv > 60000) { W.moving = false; W.anim = null; W.path = null; this.mv = 0; this.note('Reise hing über 60 s fest, zurückgesetzt.'); } await w(40); continue; } this.mv = 0;
         if (S.day >= this.until) return 'fertig';
         if (S.day !== this.lastDay) { this.lastDay = S.day; this.stuck = 0; if (S.day % 10 === 0) this.snaps.push({ d: S.day, gold: S.gold, roster: S.roster.length, lvls: S.roster.map(m => m.lvl).join('/'), wins: S.wins, renown: S.renown, pw: +this.power().toFixed(1), leg: (S.legOwned || []).length, ash: S.ash ? { st: S.ash.stage, seals: S.ash.sites.filter(s => s.k !== 'schlund' && s.done).length, king: S.ash.king, depth: S.ash.depth, falls: S.ash.falls } : null, crisis: S.crisisDone || 0, story: S.story ? S.story.act : null, nem: S.nem ? S.nem.list.filter(n => n.alive).length : 0 }); }
         if (!S.roster.length) { const T0 = townHere(); const T = (T0 && (T0.recruits || []).length) ? T0 : S.towns.filter(x => wtile(x.c, x.r).v && (x.recruits || []).length).sort((a, b) => hdist(a.c, a.r, S.party.c, S.party.r) - hdist(b.c, b.r, S.party.c, S.party.r))[0]; if (T && T !== T0) { S.party = { c: T.c, r: T.r }; this.note('Ohne Leute nach ' + T.name + ' gezogen.'); } if (townHere()) this.town(townHere()); if (!S.roster.length) { restDay(); this.stuck++; if (this.stuck > 20) { this.note('Keine Leute mehr und kein Geld.'); return 'ende'; } } continue; }
+        if (S.roster.filter(m => m.deployed).length < Math.min(MAX_DEP, S.roster.length)) { S.roster.forEach(m => m.deployed = false); S.roster.slice().sort((a, b) => b.lvl - a.lvl).slice(0, MAX_DEP).forEach(m => m.deployed = true); this.note('Reserve rückt in die Aufstellung.'); }
         const T = townHere(); if (T) { this.town(T); this.pickContract(T); }
         const tg = this.goTownIfNeeded() || this.target();
         if (!tg) { restDay(); continue; }
