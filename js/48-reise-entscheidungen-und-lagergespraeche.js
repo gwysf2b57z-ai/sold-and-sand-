@@ -50,9 +50,9 @@ const WEGE=[
      {t:'Ihn auslachen und vorbeiziehen',a:'wolf',nach:'ritter_rache',run:n=>{w48band(4,n);return'Die ganze Kompanie johlt. Der Ritter wird rot bis unter den Helm.'}},
      {t:'Gold für den Kampf verlangen',a:'gier',run:(n,c)=>{w48gold(40,n);if(c.m){gainXp(c.m,20,n);n.push(c.m.name+': +20 Erfahrung')}return'Er zahlt vorab, verliert, und zahlt noch einmal für den Rückweg.'}}]},
  {id:'gefangene',title:'Der Gefangenenwagen',text:()=>{const T=w48town();EV48.ctx={T};return`Ein Käfigwagen mit dem Wappen von ${T?house(T.faction).name:'einem Adelshaus'}. Ein junger Kerl rüttelt an den Stäben: Er habe nur Brot gestohlen, und man werde ihn trotzdem hängen.`},
-  o:[{t:'Den Wagen aufbrechen',a:'wolf',nach:'befreit_freunde',run:n=>{w48rep(-8,n);w48rekrut(n,'dieb','flink');return'Die Wachen fliehen, bevor es ernst wird. Der Junge will bei euch bleiben.'}},
+  o:[{t:'Den Wagen aufbrechen',a:'wolf',nach:'befreit_freunde',run:n=>{w48rep(-8,n);const m=w48rekrut(n,'dieb','flink');return'Die Wachen fliehen, bevor es ernst wird. '+(m?'Der Junge will bei euch bleiben.':'Für den Jungen ist kein Platz mehr, also drückt er euch zum Dank ein paar gestohlene Münzen in die Hand.')}},
      {t:'Den Wachen Geleit anbieten',a:'ehre',nach:'transport_lohn',run:n=>{w48gold(30,n);w48rep(4,n);return'Ihr bringt den Wagen sicher durch den Hohlweg. Der Junge spuckt euch nach.'}},
-     {t:'Den Wächter bestechen',a:'list',nach:'befreit_freunde',ok:()=>S.gold>=40,run:n=>{w48gold(-40,n);w48rekrut(n,'dieb','gluecklich');return'Ein Beutel wandert in eine Tasche, ein Schloss springt auf. Niemand hat etwas gesehen.'}}]},
+     {t:'Den Wächter bestechen',a:'list',nach:'befreit_freunde',ok:()=>S.gold>=40,run:n=>{w48gold(-40,n);const m=w48rekrut(n,'dieb','gluecklich');return'Ein Beutel wandert in eine Tasche, ein Schloss springt auf. Niemand hat etwas gesehen.'+(m?'':' Der Junge dankt euch und verschwindet, die Kompanie ist voll.')}}]},
  {id:'sterbender',title:'Ein Sterbender',text:()=>'Ein fremder Söldner sitzt an einen Meilenstein gelehnt, das Hemd voller Blut. Er hält euch sein Schwert hin: Bringt es meiner Schwester, sie wohnt an der Straße nach Osten.',
   o:[{t:'Es versprechen',a:'ehre',nach:'schwester',run:n=>'Er stirbt mit einem Lächeln. Ihr begrabt ihn am Stein und nehmt das Schwert mit.'},
      {t:'Das Schwert behalten',a:'gier',nach:'schwert_name',run:n=>{w48waffe(n,['beil','hammer','speer']);return'Totes Eisen nützt niemandem. Die Klinge ist gut, wenn auch fleckig.'}},
@@ -81,7 +81,7 @@ const WEGE=[
 /* Nachklänge: Tage später. Entweder nur Folge (run) oder eigene Antworten (o). */
 const NACH={
  fl_junge:{title:'Ein Junge aus dem Flüchtlingszug',text:'Ein Junge mit zu großen Stiefeln holt euch ein. Er war im Flüchtlingszug, den ihr geleitet habt. Er will kämpfen lernen, egal was es kostet.',
-  o:[{t:'Ihn aufnehmen',a:'schutz',run:n=>{w48rekrut(n,'bauer','lernbegierig');return'Er bekommt einen alten Spieß und einen Platz am Feuer.'}},{t:'Ihm Geld geben und heimschicken',a:'ehre',run:n=>{w48ruhm(2,n);return'Er weint vor Wut, geht aber. In seinem Dorf wird man von euch erzählen.'}}]},
+  o:[{t:'Ihn aufnehmen',a:'schutz',run:n=>{const m=w48rekrut(n,'bauer','lernbegierig');return m?'Er bekommt einen alten Spieß und einen Platz am Feuer.':'Die Kompanie ist voll. Er lässt euch trotzdem seine Ersparnisse da, damit ihr an ihn denkt.'}},{t:'Ihm Geld geben und heimschicken',a:'ehre',run:n=>{w48ruhm(2,n);return'Er weint vor Wut, geht aber. In seinem Dorf wird man von euch erzählen.'}}]},
  fl_kraeuter:{title:'Die Kräuter der Alten',text:'Nach dem letzten Marsch entzünden sich die Wunden. Da erinnert sich jemand an das Bündel der alten Frau aus dem Flüchtlingszug.',run:n=>{w48heal(25,n);S.roster.forEach(m=>(m.injuries||[]).forEach(i=>{if(i.days>1)i.days=Math.max(1,i.days-2)}));n.push('Verletzungen heilen schneller.');return'Der Sud riecht nach Moder und wirkt Wunder.'}},
  fl_geruecht:{title:'Ein Gerücht eilt voraus',text:'In der Schenke erzählt man sich von einer Kompanie, die selbst Flüchtlingen Zoll abnimmt. Ein feister Kaufmann setzt sich zu euch: Genau solche Leute sucht er.',run:n=>{w48gold(R(70,100),n);return'Er zahlt im Voraus dafür, dass ihr einem Schuldner einen Besuch abstattet. Der zahlt sofort, als er euch sieht.'}},
  bandit_dank:{title:'Ein bekanntes Hinken',text:'Ein Mann hinkt aus dem Wald, die Hände offen. Der Bandit, den ihr verschont habt. Er hat seine Bande verlassen und bringt etwas mit.',run:n=>{w48gold(R(60,100),n);w48item(n);return'„Ihr Anteil“, sagt er und legt einen Beutel hin. „Und ein Rat: Meidet die alte Furt.“'}},
@@ -111,14 +111,16 @@ const NACH={
 const EV48={ctx:null};
 /** Freundschaft unter allen: v Punkte für jedes Paar. */
 function w48band(v,n){const r=S.roster;for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i],b=r[j];a.rel=a.rel||{};b.rel=b.rel||{};const nv=clamp((a.rel[b.id]||0)+v,-100,100);a.rel[b.id]=nv;b.rel[a.id]=nv}if(r.length>1)n.push('Die Kompanie rückt zusammen.')}
-function nachDue(){weg48Init();return S.roster.length>0&&S.wegNach.some(x=>x.tag<=S.day)}
+/* Hängt ein Nachklang an einem Kampf (sieg = Siege vor dem Kampf), gilt er nur, wenn seitdem ein Sieg dazukam. */
+const nachGilt=x=>x.sieg==null||(S.wins||0)>x.sieg;
+function nachDue(){weg48Init();S.wegNach=S.wegNach.filter(x=>x.tag>S.day||nachGilt(x));return S.roster.length>0&&S.wegNach.some(x=>x.tag<=S.day)}
 /** Zeigt eine Szene (Weg oder Nachklang) und löst sie auf. Gibt ggf. einen Kampf zurück. */
 function weg48Show(sc,label,ctx,ab){
   return new Promise(res=>{
     const text=typeof sc.text==='function'?sc.text():sc.text;ctx=ctx||EV48.ctx||{};
     const fertig=(o,raw,n)=>{let battle=null,r=raw;if(r&&typeof r==='object'){battle=r.battle;r=r.text}
       if(o&&o.a){wegTat(o.a,ab?1:2,sc.id||'nachklang');}
-      if(o&&o.nach){const[a,b]=WEG48.nachTage;S.wegNach.push({tag:S.day+R(a,b),id:o.nach})}
+      if(o&&o.nach){const[a,b]=WEG48.nachTage;const e={tag:S.day+R(a,b),id:o.nach};if(battle)e.sieg=S.wins||0;S.wegNach.push(e)}
       chron(sc.title+': '+r);save();
       const achse=o&&o.a?`<p class="weg-ruf">Das spricht sich herum. Ruf: <b>${esc(WEG_ACHSE[o.a])}</b></p>`:'';
       const spaeter=o&&o.nach?'<p class="hint">Das wird noch Folgen haben.</p>':'';
@@ -199,10 +201,10 @@ function lagerGespraech(){
   let a,b,art,zeilen,d,weg=null;
   const last=S.wegeLog.slice().reverse().find(x=>S.day-x.tag<=6&&WEG_RUECK[x.id]&&!(S.feuer.besprochen||[]).includes(x.tag+':'+x.id));
   const paare=[];for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)paare.push([r[i],r[j]]);
-  if(last&&Math.random()<.6){
-    const sorted=paare.map(p=>({p,d:meinung48(p[0],last.achse)-meinung48(p[1],last.achse)})).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
-    const top=sorted[0];[a,b]=top.p;if(meinung48(a,last.achse)<meinung48(b,last.achse))[a,b]=[b,a];
-    const gegen=Math.abs(top.d)>=1&&Math.random()<.85;art=gegen?'meinung-':'meinung+';zeilen=(gegen?MEINUNG.gegen:MEINUNG.gleich).slice();weg=WEG_RUECK[last.id];
+  const mPaare=last?paare.map(p=>({p,d:meinung48(p[0],last.achse)-meinung48(p[1],last.achse),m0:meinung48(p[0],last.achse),m1:meinung48(p[1],last.achse)})).filter(x=>x.d!==0||x.m0!==0).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)):[];
+  if(mPaare.length&&Math.random()<.6){
+    const top=mPaare[0];[a,b]=top.p;if(meinung48(a,last.achse)<meinung48(b,last.achse))[a,b]=[b,a];
+    const gegen=Math.abs(top.d)>=1;art=gegen?'meinung-':'meinung+';zeilen=(gegen?MEINUNG.gegen:MEINUNG.gleich).slice();weg=WEG_RUECK[last.id];
     if(gegen)zeilen=['Das mit {weg}, genau so musste es laufen.','Das war nicht recht. Und du weißt es.','Du hast kein Herz im Leib.','Und du keinen Verstand.'];
     zeilen=zeilen.map(z=>z.replace('{weg}',weg));d=gegen?-R(6,10):R(6,10);
     (S.feuer.besprochen=S.feuer.besprochen||[]).push(last.tag+':'+last.id);if(S.feuer.besprochen.length>20)S.feuer.besprochen.shift();
@@ -214,9 +216,9 @@ function lagerGespraech(){
     else{[a,b]=pick(paare);const gg=[['gierig','genuegsam'],['mutig','feige'],['eisern','trinker']].some(([x,y])=>(a.traits||[]).includes(x)&&(b.traits||[]).includes(y)||(a.traits||[]).includes(y)&&(b.traits||[]).includes(x));
       if(gg||Math.random()<.3){art='reibung';d=-R(3,7)}else{art='kennen';d=R(4,8)}}
     if(Math.random()<.5)[a,b]=[b,a];
-    zeilen=pick(GSP[art]).map(z=>fill48(z,a,b));
-    if(art==='kennen'&&zeilen[0].includes('{volkB}'))zeilen=pick(GSP.kennen.slice(0,3)).map(z=>fill48(z,a,b));
-    if(art==='kennen'&&/aus der Nähe/.test(zeilen[0])&&(a.race||'mensch')===(b.race||'mensch'))zeilen=GSP.kennen[0].map(z=>fill48(z,a,b));
+    let roh=pick(GSP[art]);
+    if(roh[0].includes('{volkB}')&&(a.race||'mensch')===(b.race||'mensch'))roh=pick(GSP.kennen.filter(x=>!x[0].includes('{volkB}')));
+    zeilen=roh.map(z=>fill48(z,a,b));
   }
   const rs=relSet48(a,b,d);
   const g={tag:S.day,a:a.id,b:b.id,an:a.name,bn:b.name,art,z:zeilen,d,nv:rs.nv,w:rs.wechsel};
