@@ -3,20 +3,25 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-51 Funktionen, 73 Schichten.
+54 Funktionen, 83 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
 | `startBattle` | 23 | `startBattle__40` (40) → `startBattle__42` (42) → `startBattle__42b` (42) → `startBattle__42c` (42) → `startBattle__42d` (42) → `startBattle__42e` (42) |
-| `applyDamage` | 23 | `applyDamage__27` (27) → `applyDamage__27b` (27) → `applyDamage__40` (40) → `applyDamage__43` (43) |
+| `applyDamage` | 23 | `applyDamage__27` (27) → `applyDamage__27b` (27) → `applyDamage__40` (40) → `applyDamage__43` (43) → `applyDamage__43b` (43) |
+| `finishBattle` | 24 | `finishBattle__40` (40) → `finishBattle__42` (42) → `finishBattle__42b` (42) → `finishBattle__43` (43) |
 | `beginTurn` | 23 | `beginTurn__40` (40) → `beginTurn__41` (41) → `beginTurn__42` (42) |
 | `doAttack` | 23 | `doAttack__27` (27) → `doAttack__40` (40) → `doAttack__42` (42) |
-| `finishBattle` | 24 | `finishBattle__40` (40) → `finishBattle__42` (42) → `finishBattle__42b` (42) |
 | `renderPanel` | 24 | `renderPanel__41` (41) → `renderPanel__42` (42) → `renderPanel__42b` (42) |
 | `beginFight` | 23 | `beginFight__42` (42) → `beginFight__42b` (42) |
+| `nemAfter` | 40 | `nemAfter__43` (43) → `nemAfter__43b` (43) |
+| `nemBattleStart` | 40 | `nemBattleStart__43` (43) → `nemBattleStart__43b` (43) |
+| `nemEnd` | 40 | `nemEnd__43` (43) → `nemEnd__43b` (43) |
+| `openPoi` | 29 | `openPoi__40` (40) → `openPoi__43` (43) |
 | `showOverlay` | 24 | `showOverlay__40` (40) → `showOverlay__42` (42) |
 | `slotsHTML` | 40 | `slotsHTML__42` (42) → `slotsHTML__42b` (42) |
 | `slotsWire` | 40 | `slotsWire__42` (42) → `slotsWire__42b` (42) |
+| `storyHTML` | 24 | `storyHTML__40` (40) → `storyHTML__43` (43) |
 | `targetValue` | 23 | `targetValue__40` (40) → `targetValue__43` (43) |
 | `unitFromMerc` | 23 | `unitFromMerc__27` (27) → `unitFromMerc__27b` (27) |
 | `advanceHours` | 29 | `advanceHours__40` (40) |
@@ -33,22 +38,20 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `mercTitle` | 10 | `mercTitle__27` (27) |
 | `moveAlong` | 23 | `moveAlong__42` (42) |
 | `moveBands` | 29 | `moveBands__40` (40) |
-| `nemAfter` | 40 | `nemAfter__43` (43) |
-| `nemBattleStart` | 40 | `nemBattleStart__43` (43) |
+| `nemCard` | 40 | `nemCard__43` (43) |
 | `nemChips` | 40 | `nemChips__43` (43) |
-| `nemEnd` | 40 | `nemEnd__43` (43) |
+| `nemDay` | 40 | `nemDay__43` (43) |
 | `nemGain` | 40 | `nemGain__43` (43) |
+| `nemPane` | 40 | `nemPane__43` (43) |
 | `nemUnit` | 40 | `nemUnit__43` (43) |
 | `newGame` | 08 | `newGame__27` (27) |
 | `onFall` | 15 | `onFall__42` (42) |
-| `openPoi` | 29 | `openPoi__40` (40) |
 | `phoneCenter` | ? | `phoneCenter__42` (42) |
 | `renderPurse` | 20 | `renderPurse__42` (42) |
 | `renderWorld` | 29 | `renderWorld__40` (40) |
 | `resize` | 25 | `resize__42` (42) |
 | `runAI` | 23 | `runAI__43` (43) |
 | `startRound` | 23 | `startRound__42` (42) |
-| `storyHTML` | 24 | `storyHTML__40` (40) |
 | `tKill` | 10 | `tKill__27` (27) |
 | `tTurn` | 10 | `tTurn__27` (27) |
 | `talAfterHit` | 09 | `talAfterHit__27` (27) |

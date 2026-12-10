@@ -505,7 +505,7 @@ function nemCaptiveAct(act,T,n){const c=n.captive;if(!c)return true;
   if(act==='nemca'){if(!T)return true;const notes=[];const g=nemPayout(n,notes);changeRep(T.faction,6,notes);S.renown=(S.renown||0)+2+n.rank*2;nemEnd(n,`Ausgeliefert in ${T.name}`);chron(`${nemFull(n)} wurde in ${T.name} ausgeliefert. +${g} Gold.`);notes.forEach(chron);return true}
   if(act==='nemcl'){const g=80+n.rank*70;S.gold+=g;n.captive=null;n.seen=S.day;n.mood=pick(['ehrgeiz','verachtung','groll']);nemMem(n,`Wurde gegen ${g} Gold Lösegeld freigelassen.`);chron(`${nemFull(n)} wurde gegen Lösegeld freigelassen: +${g} Gold. Ob das klug war?`);return true}
   if(act==='nemcr'){const bg=NEM_BG[n.race];if(!bg||c.r||S.roster.length>=MAX_ROSTER)return true;c.r=1;
-    const ch=({ehrgeiz:.7,furcht:.6,verachtung:.3,groll:.15}[n.mood]||.3)-(n.kills.length?.2:0)+(c.v?-.1:0);
+    const ch=n.turned?1:({ehrgeiz:.7,furcht:.6,verachtung:.3,groll:.15}[n.mood]||.3)-(n.kills.length?.2:0)+(c.v?-.1:0);
     if(Math.random()>ch){nemMem(n,'Spuckte der Kompanie vor die Füße, als man ein Angebot machte.');chron(`${n.name} lehnt ab: „Eher sterbe ich.“`);return true}
     const m=makeMerc(bg,{lvl:Math.min(9,2+n.rank),weapon:WEAPONS[n.weapon]?n.weapon:undefined,armor:ARMORS[n.armor]?n.armor:undefined});for(let i=1;i<m.lvl;i++)levelStats(m);
     m.name=nemFull(n);m.hpMax+=n.rank*5;m.ms+=n.rank*3;m.rs+=n.rank*2;m.hp=m.hpMax;m.wage=Math.round((m.wage||10)*1.5+n.rank*3);if(n.pt&&PORTRAITS[n.pt])m.portrait=n.pt;
