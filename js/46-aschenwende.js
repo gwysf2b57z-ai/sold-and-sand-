@@ -110,7 +110,7 @@ async function ashTurn(u){const k=u.ashK;if(!k)return false;const st=u.ashSt||(u
     if(ps.length){float(u,'Glutaura!','#ff5a1f',1.1,1);addLog(`Vaskars Glut sengt ${ps.length} Gegner in seiner Nähe.`,'hit');for(const p of ps)ashHurt(p,dmg,u,'Glutaura');await sleep(D(450));if(checkEnd())return true}}
   if(k==='morwen'){st.rev=st.rev||0;if(st.n%2===0&&st.rev<3){const dead=B.units.filter(x=>x.dead&&!x.fled&&x.side===u.side&&x.foe&&!FOES[x.foe].boss);const d=dead[dead.length-1];
     if(d){let sp=unitAt(d.c,d.r)?ashFreeNear(d):[d.c,d.r];if(sp){d.dead=false;d.downed=false;[d.c,d.r]=sp;d.hp=Math.round(d.hpMax*.5);d.armor=Math.round(d.armorMax*.5);d.morale=100;st.rev++;
-      if(!B.order.slice(B.idx+1).includes(d))B.order.push(d);float(d,'erhebt sich','#c08ae0',1,1);addLog(`Morwen singt. ${d.name} steht aus der Asche wieder auf.`,'sys');await sleep(D(450))}}}}
+      if(!B.order.includes(d))B.order.push(d);float(d,'erhebt sich','#c08ae0',1,1);addLog(`Morwen singt. ${d.name} steht aus der Asche wieder auf.`,'sys');await sleep(D(450))}}}}
   if(k==='skell'){const deaths=B.units.filter(x=>x.dead&&x!==u).length;if(deaths>st.souls){const nw=deaths-st.souls;st.souls=deaths;const g=nw*12;u.hp=Math.min(u.hpMax+60,u.hp+g);u.hpMax=Math.max(u.hpMax,u.hp);u.ms+=3*nw;u.md+=2*nw;
       float(u,`Seelenfang +${nw}`,'#9ad2ff',1.05,1);addLog(`Skell verschlingt ${nw} Seele${nw>1?'n':''}: +${g} Leben, härtere Schläge.`,'sys');await sleep(D(400))}
     const ps=ashFoesOf(u).filter(x=>x.side==='p'&&udist(x,u)<=3);ps.forEach(x=>changeMorale(x,-8,'Seelenfänger'))}
