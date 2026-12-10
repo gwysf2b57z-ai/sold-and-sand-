@@ -129,6 +129,7 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   // Umhang
   const cc=o.side==='e'?foeCol(o):jc;
   s+=f3P(o.side==='e'?'M24 19.4 L40 19.4 L43.4 51 L40 49 L37 52 L34 49.4 L31 52.4 L28 49.4 L25 52 L21 50.6Z':'M24 19.4 L40 19.4 L43.6 52 L32 53.4 L20.4 52Z',shade(cc,-.2),.8)+f3P('M32 19.4 L40 19.4 L43.6 52 L32 53.4Z','url(#F3HATCH)',0);
+  if(o.side==='p'&&(o.rk47||0)>=3)s+=`<path d="M20.6 51.8 L32 53.2 L43.4 51.8" stroke="${gold}" stroke-width="1.3" fill="none"/>`;
   // Beine
   const leg=o.side==='e'?'#3e3428':shade(cloth,-.35);
   s+=f3P('M26.2 41 L30.6 41 L30.3 55.5 L26.8 55.5Z',leg)+f3P('M33.4 41 L37.8 41 L37.2 55.5 L33.7 55.5Z',shade(leg,-.15))+f3P('M35.4 41 L37.8 41 L37.2 55.5 L35.6 55.5Z','url(#F3HATCH)',0);
@@ -173,7 +174,7 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   // Hals + Kopf
   s+=f3P('M30.4 15.4 L33.6 15.4 L33.9 19.2 L30.1 19.2Z',shade(skin[1],-.05),.6);
   s+=`<g transform="translate(32 18.4) scale(1.1) translate(-32 -18.4)">${f3Head(o,a,A,skin)}`;
-  if(deco==='plume'||(rk===2&&!/nord|zwerg/.test(g)))s+=f3P('M33 5.4 L35 .6 L40 .4 L36.6 2.6 L34.4 6Z',deco==='plume'?J.col:'#b8402a',.5);
+  if(deco==='plume'||(rk===2&&!/nord|zwerg/.test(g))||(o.side==='p'&&(o.rk47||0)>=4&&!deco))s+=f3P('M33 5.4 L35 .6 L40 .4 L36.6 2.6 L34.4 6Z',deco==='plume'?J.col:o.side==='p'&&!deco?'#e3b64c':'#b8402a',.5);
   if(deco==='horns')s+=f3P('M28.4 7.4 L25 5.6 L24.4 1.6 L27 4.4 L29.4 6.2Z','#e9dfc6',.5)+f3P('M35.6 7.4 L39 5.6 L39.6 1.6 L37 4.4 L34.6 6.2Z','#e9dfc6',.5);
   if(deco==='crown'||t3)s+=f3P('M28.6 6.6 L28.6 4 L30.2 5.4 L32 3 L33.8 5.4 L35.4 4 L35.4 6.6Z',gold,.5);
   s+=`</g>`;
