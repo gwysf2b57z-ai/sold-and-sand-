@@ -3,7 +3,7 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-67 Funktionen, 115 Schichten.
+72 Funktionen, 121 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
@@ -17,6 +17,7 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `runAI` | 23 | `runAI__43` (43) → `runAI__44` (44) → `runAI__46` (46) |
 | `targetValue` | 23 | `targetValue__40` (40) → `targetValue__43` (43) → `targetValue__44` (44) |
 | `unitFromFoe` | 23 | `unitFromFoe__40` (40) → `unitFromFoe__44` (44) → `unitFromFoe__46` (46) |
+| `advanceHours` | 29 | `advanceHours__40` (40) → `advanceHours__48` (48) |
 | `beginFight` | 23 | `beginFight__42` (42) → `beginFight__42b` (42) |
 | `gainXp` | 08 | `gainXp__42` (42) → `gainXp__44` (44) |
 | `nemAfter` | 40 | `nemAfter__43` (43) → `nemAfter__43b` (43) |
@@ -29,7 +30,6 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `storyHTML` | 24 | `storyHTML__40` (40) → `storyHTML__43` (43) |
 | `townAct` | 34 | `townAct__40` (40) → `townAct__44` (44) |
 | `unitFromMerc` | 23 | `unitFromMerc__27` (27) → `unitFromMerc__27b` (27) |
-| `advanceHours` | 29 | `advanceHours__40` (40) |
 | `applyRace` | 35 | `applyRace__47` (47) |
 | `availableCount` | 10 | `availableCount__27` (27) |
 | `baseMorale` | 15 | `baseMorale__44` (44) |
@@ -60,8 +60,13 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `onFall` | 15 | `onFall__42` (42) |
 | `openTrav` | 40 | `openTrav__46` (46) |
 | `phoneCenter` | ? | `phoneCenter__42` (42) |
+| `renderCamp` | 21 | `renderCamp__48` (48) |
 | `renderPurse` | 20 | `renderPurse__42` (42) |
 | `resize` | 25 | `resize__42` (42) |
+| `restDay` | 29 | `restDay__48` (48) |
+| `runEvent` | 12 | `runEvent__48` (48) |
+| `runSaga` | 13 | `runSaga__48` (48) |
+| `sagaDue` | 13 | `sagaDue__48` (48) |
 | `showView` | 29 | `showView__46` (46) |
 | `stadtPane` | 34 | `stadtPane__44` (44) |
 | `startRound` | 23 | `startRound__42` (42) |
