@@ -361,12 +361,12 @@ const FLUT_NACH_TATEN=true;
 if(typeof ashDue==='function'){
   const ashDue__47_vor=ashDue;
   /** Schicht 47: Die Aschenwende beginnt mit dem Ruhmesrang „Heerbann“, nie durch bloßes Warten. */
-  var ashDue__47=function(){try{if(typeof ashOn==='function'&&ashOn())return false;return !!(S.roster&&S.roster.length)&&fzRang()>=GLUT_RANG}catch(e){return ashDue__47_vor()}};
+  var ashDue__47=function(){try{if(typeof ashOn==='function'&&ashOn())return false;return !!(S.roster&&S.roster.length)&&fzRang()>=GLUT_RANG}catch(e){errLog('feldzug',e&&e.message,'ashDue');return false}};
   ashDue=ashDue__47;
 }
 if(typeof ashFlutStufe==='function'&&FLUT_NACH_TATEN){
   const ashFlutStufe__47_vor=ashFlutStufe;
   /** Schicht 47: Flutstufe = 1 + besiegte Glutorte. Wer wartet, verliert nichts. */
-  var ashFlutStufe__47=function(){try{const a=S.ash;const done=(a.sites||[]).filter(s=>s.done).length;return Math.min(typeof ASH_MAXSTAGE==='number'?ASH_MAXSTAGE:5,Math.max(a.stage||1,1+done))}catch(e){return ashFlutStufe__47_vor()}};
+  var ashFlutStufe__47=function(){try{const a=S.ash;const done=(a.sites||[]).filter(s=>s.done).length;return Math.min(typeof ASH_MAXSTAGE==='number'?ASH_MAXSTAGE:5,Math.max(a.stage||1,1+done))}catch(e){errLog('feldzug',e&&e.message,'ashFlutStufe');return (S.ash&&S.ash.stage)||1}};
   ashFlutStufe=ashFlutStufe__47;
 }
