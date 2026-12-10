@@ -6,7 +6,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=59;
+const BUILD=60;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);localStorage.setItem(slotKey(SLOT),JSON.stringify(S));const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){saveFailed(e,'save')}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=JSON.parse(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)localStorage.setItem('soldundstahl-bak3',o2);localStorage.setItem('soldundstahl-bak2',o)}}localStorage.setItem('soldundstahl-bak',JSON.stringify({slot:SLOT,day:S.day,s:S}))}catch(e){saveFailed(e,'Tagessicherung')}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=JSON.parse(t);if(s&&s.roster&&s.world)return s}}catch(e){errLog('laden','Spielstand unlesbar: '+e.message,'load')}return null}

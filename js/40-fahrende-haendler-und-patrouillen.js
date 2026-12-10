@@ -283,7 +283,8 @@ function nemAfter(outcome){const c=B.contract||{},lines=[];ensureNem();
         if(!n.beast)lines.push(`Letzte Worte von ${n.name}: ${pick(NEM_Q.stirbt)}`);
         let gold=n.bounty;if(n.quest){gold+=n.quest.reward;const T=townById(n.quest.town);if(n.quest.fac)changeRep(n.quest.fac,10,lines);lines.push(`Kopfgeld-Auftrag${T?' aus '+T.name:''} erfüllt: +${n.quest.reward} Gold.`);n.quest=null}
         S.gold+=gold;const rn=2+n.rank*2;S.renown=(S.renown||0)+rn;lines.push(`Erzfeind ${u.name} ist tot. Kopfgeld: +${n.bounty} Gold, Ruhm +${rn}.`);
-        if(!n.beast&&WEAPONS[n.weapon]&&!WEAPONS[n.weapon].natural&&!WEAPONS[n.weapon].legendary){const it={t:'w',k:n.weapon};const q=Math.min(3,Math.ceil(n.rank/2));if(q)it.q=q;S.stash.push(it);lines.push(`Trophäe: ${itemName(it)} von ${n.name}.`)}
+        if(n.trophy&&typeof nemTrophyBack==='function')nemTrophyBack(n,lines);
+        else if(!n.beast&&WEAPONS[n.weapon]&&!WEAPONS[n.weapon].natural&&!WEAPONS[n.weapon].legendary){const it={t:'w',k:n.weapon};const q=Math.min(3,Math.ceil(n.rank/2));if(q)it.q=q;S.stash.push(it);lines.push(`Trophäe: ${itemName(it)} von ${n.name}.`)}
         if(n.rank>=4&&Math.random()<.3)giveLegendary(lines);
         if(killer){killer.nemSlain=(killer.nemSlain||0)+1;bioAdd(killer,`Erschlug den Erzfeind ${u.name}${where}.`);gainXp(killer,25+n.rank*15,B.ups||(B.ups=[]));
           if(n.rival===killer.id)lines.push(`${killer.name} hat die alte Rechnung mit ${n.name} beglichen.`)}
