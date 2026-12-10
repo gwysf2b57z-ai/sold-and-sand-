@@ -58,7 +58,7 @@ function abkCompact(){
   const tile=(k,v,n,cls)=>`<div class="abk-t ${cls}"><div class="k">${k}</div><div class="v num">${v}</div>${n?`<div class="n">${esc(n)}</div>`:''}</div>`;
   const sum=document.createElement('div');sum.className='abk-sum';
   const ups=sec['Aufstiege']?abkLines(sec['Aufstiege']).map(t=>{const m=t.match(/^(.*?) erreicht Stufe (\d+)/);return m?m[1]+' (St. '+m[2]+')':null}).filter(Boolean):[];
-  let kasse='';try{const w=wagesPerDay();kasse=`Kasse ${S.gold}`+(w>0?` · Sold für ${Math.max(0,Math.floor(S.gold/w))} Tage`:'')}catch(e){}
+  let kasse='';try{const w=wagesPerDay();kasse=`Kasse ${S.gold}`+(w>0?` · Sold für ${Math.max(0,Math.floor(S.gold/w))} Tage`:'')}catch(e){errLog('kampfbericht',e&&e.message,'abkCompact Kasse')}
   const lossV=fallen.length||injNames.length?`${fallen.length} · ${injNames.length}`:'–';
   const lossN=[fallen.length?'† '+fallen.join(', '):'',injNames.length?'Verletzt: '+injNames.join(', ')+(heavy?` (${heavy} schwer)`:''):''].filter(Boolean).join(' · ');
   sum.innerHTML=tile('Gold',gold?'+'+gold:'–',kasse,gold?'gold':'none')
