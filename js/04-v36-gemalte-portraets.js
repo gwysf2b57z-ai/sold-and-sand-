@@ -9,7 +9,7 @@ const portOf=m=>{if(!m||m.id==null)return null;if(m.portrait&&PORTRAITS[m.portra
   const used={};for(const o of (S.roster||[]))if(o!==m&&o.portrait)used[o.portrait]=(used[o.portrait]||0)+1;
   const h=Math.imul((+m.id||0)+7,2654435761)>>>0;const k=L.map((k,i)=>[k,(used[k]||0)*1000+((i+h)%L.length)]).sort((a,b)=>a[1]-b[1])[0][0];
   if((S.roster||[]).includes(m))m.portrait=k;return PORTRAITS[k]};
-const ptImg=(m,cls)=>{const p=portOf(m);return p?`<img class="${cls||'pt'}" src="${p.src}" alt="">`:''};
+const ptImg=(m,cls)=>{const p=portOf(m);return p?`<img class="${cls||'pt'}${typeof rangKlasse==='function'?' '+rangKlasse(m):''}" src="${p.src}" alt="">`:''};
 const smallFig=m=>portOf(m)?`<span class="fig small pt-on">${ptImg(m)}</span>`:`<span class="fig small">${figureSVG(figOf(m))}</span>`;
 function openPortrait(id){const m=S.roster.find(x=>x.id===id);if(!m)return;const race=raceOfBg(m.bg)||'mensch';
   const list=Object.entries(PORTRAITS).filter(([k,p])=>p.race===race||p.race==='alle');
