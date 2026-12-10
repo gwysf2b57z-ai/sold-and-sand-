@@ -19,7 +19,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    const k=d.querySelector('.fz-k');k&&k.click();await w(700);o.nachKlick=document.querySelectorAll('#overlay-root .fz-k.open').length;
    const pts=d.querySelector('details.abk-pts');if(pts){pts.open=true;pts.dispatchEvent(new Event('toggle'));const b=pts.querySelector('[data-ppk]');b&&b.click();await w(400)}
    const d2=document.querySelector('#overlay-root .dialog');o.nachNeuzeichnen=d2.querySelectorAll('.fz-k.open').length;o.promo2=d2.querySelectorAll('.fz-p').length;
-   const alle=d2.querySelector('#fz-alle');alle&&alle.click();await w(1500);o.alleOffen=document.querySelectorAll('#overlay-root .fz-k.open').length;
+   const alle=d2.querySelector('#fz-alle');alle&&alle.click();await w(1500);o.alleOffen=document.querySelectorAll('#overlay-root .fz-k.open').length;o.dbg=[...document.querySelectorAll('#overlay-root .fz-k')].map(x=>x.dataset.fz+(x.classList.contains('open')?'o':'c')).join(',')+'|'+JSON.stringify(FZ.open);
    o.bad=/undefined|NaN/.test(document.querySelector('#overlay-root .dialog').innerText);
    o.sel=[...document.querySelectorAll('#overlay-root .fz-k')].map(x=>x.className.split(' ')[1]);
    return o});

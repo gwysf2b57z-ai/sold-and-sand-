@@ -106,10 +106,12 @@ function fzKarte(it,i){const d=itemDef(it)||{},s=seltenheit(it),o=FZ.open[i];
     <span class="f rueck">?<small>Aufdecken</small></span>
     <span class="f vorn"><span class="sel">${SELTEN[s].n}</span><b>${esc(itemName(it))}</b><span class="art">${ART47[it.t]||''}</span>${d.price?`<span class="wert">Wert ~${Math.round(d.price*(1+(it.q||0)*.25)).toLocaleString('de-DE')} Gold</span>`:''}</span></span></button>`}
 
+/** Gleicht alle sichtbaren Karten mit FZ.open ab (nach Neuzeichnen des Fensters). */
+function fzSync(){document.querySelectorAll('#overlay-root [data-fz]').forEach(b=>{const i=+b.dataset.fz;if(FZ.open[i]&&!b.classList.contains('open')){b.classList.add('open');b.setAttribute('aria-label',itemName(FZ.loot[i]))}});fzTileUpdate()}
 /** Deckt Karte i auf, mit Klang je nach Seltenheit. */
 function fzAufdecken(i,el){if(FZ.open[i])return;FZ.open[i]=true;const s=seltenheit(FZ.loot[i]);el.classList.add('open');el.setAttribute('aria-label',itemName(FZ.loot[i]));
   try{if(s>=3)snd('stufe',{rate:.9});else snd('muenzen',{rate:.9+s*.12,vol:.6+s*.2})}catch(e){}
-  fzTileUpdate()}
+  fzSync()}
 
 /** Die Beute-Kachel oben verrät die Namen erst, wenn alles aufgedeckt ist. */
 function fzTileUpdate(){const d=document.querySelector('#overlay-root .dialog');if(!d||!FZ.loot)return;
@@ -133,7 +135,7 @@ function fzErgebnis(){
     box.innerHTML=`<div class="fz-kopf"><span class="label">Beute aufdecken</span><button type="button" id="fz-alle" class="ghost" style="padding:.2rem .6rem">Alles aufdecken</button></div><div class="fz-karten">${FZ.loot.map(fzKarte).join('')}</div>`;
     last.after(box);
     box.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>fzAufdecken(+b.dataset.fz,b));
-    box.querySelector('#fz-alle').onclick=()=>{const ids=FZ.loot.map((_,i)=>i).filter(i=>!FZ.open[i]);ids.forEach((i,j)=>setTimeout(()=>{const el=document.querySelector(`#overlay-root [data-fz="${i}"]`);if(el)fzAufdecken(i,el);else FZ.open[i]=true},j*180))};
+    box.querySelector('#fz-alle').onclick=()=>{const ids=FZ.loot.map((_,i)=>i).filter(i=>!FZ.open[i]);ids.forEach((i,j)=>setTimeout(()=>{const el=document.querySelector(`#overlay-root [data-fz="${i}"]`);if(el)fzAufdecken(i,el);else FZ.open[i]=true;if(j===ids.length-1)setTimeout(fzSync,60)},j*180))};
     fzTileUpdate()}
   try{fzErgebnisB(d)}catch(e){errLog('feldzug',e&&e.message,'fzErgebnisB')}
 }
