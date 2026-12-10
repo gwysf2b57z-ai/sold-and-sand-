@@ -80,7 +80,7 @@ function abkCompact(){
     const body=det.querySelector('.abk-body');rest.forEach(el=>body.appendChild(el));det.addEventListener('toggle',()=>{ABK.more=det.open});last.after(det);last=det}
   if(perks){const n=perks.querySelectorAll(':scope>div').length;const det=document.createElement('details');det.className='abk abk-pts';det.open=ABK.pts;
     det.innerHTML=`<summary><span>Punkte verteilen</span><span class="abk-hint">${n} Söldner</span></summary><div class="abk-body"></div>`;
-    perks.querySelector(':scope>.label')?.remove();abkPortraits(perks);det.querySelector('.abk-body').appendChild(perks);det.addEventListener('toggle',()=>{ABK.pts=det.open});last.after(det)}
+    perks.querySelector(':scope>.label')?.remove();try{abkPortraits(perks)}catch(e){errLog('kampfbericht',e&&e.message,'abkPortraits')}det.querySelector('.abk-body').appendChild(perks);det.addEventListener('toggle',()=>{ABK.pts=det.open});last.after(det)}
   return true;
 }
 /** Zeigt im Bereich „Punkte verteilen“ je Söldner Porträt, Laufbahn und ob Nah- oder Fernkämpfer. */
