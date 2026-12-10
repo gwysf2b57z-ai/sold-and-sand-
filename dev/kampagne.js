@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..');
 const UNTIL = +process.argv[2] || 200, OUT = process.argv[3] || '/tmp/kampagne.json';
 function serve() {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
-  const srv = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p);
+  const srv = http.createServer((q, s) => { let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch (e) { s.writeHead(400); return s.end(); } if (p === '/') p = '/index.html'; const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
   return new Promise(r => srv.listen(0, () => r(srv)));
 }
