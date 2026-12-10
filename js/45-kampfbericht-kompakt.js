@@ -1,5 +1,5 @@
 'use strict';
-/* Sold und Stahl – Kampfbericht kompakt (Teil 44, v61.1)
+/* Sold und Stahl – Kampfbericht kompakt (Teil 45, v62.1)
    Das Fenster nach dem Kampf zeigt oben nur noch das Wichtige: Gold, Gefallene, Verletzte, Beute.
    Alles Weitere (Aufstiege, Taten, Prägungen, Erzfeinde, Beziehungen) steht aufklappbar darunter,
    „Punkte verteilen“ ist eine eigene aufklappbare Zeile. Nichts geht verloren, es wird nur geordnet. */
@@ -60,7 +60,7 @@ function abkCompact(){
     if(keep.length){restCount.n+=keep.length;rest.push(ul)}else ul.remove()}
   for(const [lab,p] of Object.entries(sec)){if(lab==='Gefallen'||(lab==='Beute ins Lager'&&loot.length<=3)){p.remove();continue}restCount.n+=abkLines(p).length;rest.push(p)}
   const perks=d.querySelector(':scope>.perks');
-  [...d.children].forEach(el=>{if(el===h||el===sub||el===perks||el.tagName==='BUTTON'||rest.includes(el))return;if(el.textContent.trim()||el.querySelector('img,svg')){rest.push(el);restCount.n++}});
+  [...d.children].forEach(el=>{if(el===h||el===sub||el===perks||el.tagName==='BUTTON'||el.tagName==='UL'||rest.includes(el))return;if(el.textContent.trim()||el.querySelector('img,svg')){rest.push(el);restCount.n++}});
   const anchor=sub||h;anchor.after(sum);let last=sum;
   const kinds=[];if(sec['Aufstiege'])kinds.push(abkLines(sec['Aufstiege']).length+' Aufstieg'+(abkLines(sec['Aufstiege']).length>1?'e':''));
   if(loot.length>3)kinds.push('Beute');if(sec['Charakter'])kinds.push('Taten');if(sec['Spielweise prägt'])kinds.push('Talente');if(rest.some(el=>!el.matches('p,ul')))kinds.push('Erzfeinde');
@@ -72,7 +72,7 @@ function abkCompact(){
     perks.querySelector(':scope>.label')?.remove();det.querySelector('.abk-body').appendChild(perks);det.addEventListener('toggle',()=>{ABK.pts=det.open});last.after(det)}
   return true;
 }
-const showOverlay__44_vor=showOverlay;
-/** Schicht 44: Ergebnisfenster nach dem Kampf kompakt darstellen. */
-function showOverlay__44(){const r=showOverlay__44_vor.apply(this,arguments);try{abkCompact()}catch(e){errLog('kampfbericht',e&&e.message,'abkCompact')}return r}
-showOverlay=showOverlay__44;
+const showOverlay__45_vor=showOverlay;
+/** Schicht 45: Ergebnisfenster nach dem Kampf kompakt darstellen. */
+function showOverlay__45(){const r=showOverlay__45_vor.apply(this,arguments);try{abkCompact()}catch(e){errLog('kampfbericht',e&&e.message,'abkCompact')}return r}
+showOverlay=showOverlay__45;
