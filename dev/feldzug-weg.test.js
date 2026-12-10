@@ -1,7 +1,7 @@
 // Test v64 Teil B: Ruhmesränge, Feldzugstafel, Chronik. Start: node dev/feldzug-weg.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
-function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
+function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);if((f!==ROOT&&!f.startsWith(ROOT+path.sep))||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
 (async()=>{const srv=await serve();const br=await chromium.launch();let bad=0;
  for(const [label,opts] of [['desktop',{viewport:{width:1400,height:900},deviceScaleFactor:2}],['handy',{...devices['Pixel 7']}]]){
   const ctx=await br.newContext(opts);const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
@@ -27,6 +27,6 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
      S.nem={list:i%4===0?[]:[{name:'Grosch',alive:i%4!==1,met:1,rank:3,turned:i%4===3?1:0}]};S.story={act:i%6};if(i%6===3)S.fz.ilsa='auf';
      const c=fzChronik();const t=c.abs.join(' ');if(/undefined|\{|NaN|null/.test(t))bad++;seen.add(JSON.stringify([c.a.kern,c.a.ruf,c.a.dienst,c.a.erz,c.a.banner,c.a.leute]))}
    S=JSON.parse(save0);return{bad,kombis:seen.size}});
-  const ok=r.rang===3&&/Freikompanie/.test(r.rangup||'')&&r.karten>=3&&/Weg der Kompanie/.test(r.tafel||'')&&/Beschützer/.test(r.tafel||'')&&c.n>=1&&(c.t.match(/\n/g)||[]).length>=5&&!/undefined|NaN/.test(c.t)&&k.bad===0&&!r.bad&&!errs.length;if(!ok)bad++;
+  const ok=r.rang===3&&/Freikompanie/.test(r.rangup||'')&&r.karten>=3&&/Weg der Kompanie/.test(r.tafel||'')&&/Beschützer/.test(r.tafel||'')&&c.n>=1&&(c.t.match(/\n/g)||[]).length>=5&&!/undefined|NaN/.test(c.t)&&k.bad===0&&k.kombis>=50&&!r.bad&&!errs.length;if(!ok)bad++;
   console.log(ok?'OK ':'!! ',label,JSON.stringify(r),'Chronik-Absätze:',c.n,JSON.stringify(k),errs.join(' | '));await ctx.close()}
  await br.close();srv.close();console.log(bad?`ERGEBNIS: ${bad} Probleme`:'ERGEBNIS: keine Fehler gefunden');process.exit(bad?1:0)})();

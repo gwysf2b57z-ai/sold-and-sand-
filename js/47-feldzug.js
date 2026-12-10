@@ -133,7 +133,7 @@ function fzErgebnis(){
     box.innerHTML=`<div class="fz-kopf"><span class="label">Beute aufdecken</span><button type="button" id="fz-alle" class="ghost" style="padding:.2rem .6rem">Alles aufdecken</button></div><div class="fz-karten">${FZ.loot.map(fzKarte).join('')}</div>`;
     last.after(box);
     box.querySelectorAll('[data-fz]').forEach(b=>b.onclick=()=>fzAufdecken(+b.dataset.fz,b));
-    box.querySelector('#fz-alle').onclick=()=>{const ks=[...box.querySelectorAll('[data-fz]')].filter(b=>!FZ.open[+b.dataset.fz]);ks.forEach((b,j)=>setTimeout(()=>fzAufdecken(+b.dataset.fz,b),j*180))};
+    box.querySelector('#fz-alle').onclick=()=>{const ids=FZ.loot.map((_,i)=>i).filter(i=>!FZ.open[i]);ids.forEach((i,j)=>setTimeout(()=>{const el=document.querySelector(`#overlay-root [data-fz="${i}"]`);if(el)fzAufdecken(i,el);else FZ.open[i]=true},j*180))};
     fzTileUpdate()}
   try{fzErgebnisB(d)}catch(e){errLog('feldzug',e&&e.message,'fzErgebnisB')}
 }

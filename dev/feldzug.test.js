@@ -1,7 +1,7 @@
 // Test v64 Teil A: Beute aufdecken, Beförderung, Porträtrahmen. Start: node dev/feldzug.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
-function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
+function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);if((f!==ROOT&&!f.startsWith(ROOT+path.sep))||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
 (async()=>{const srv=await serve();const br=await chromium.launch();let bad=0;
  for(const [label,opts] of [['desktop',{viewport:{width:1400,height:900},deviceScaleFactor:2}],['handy',{...devices['Pixel 7']}]]){
   const ctx=await br.newContext(opts);const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
@@ -29,6 +29,6 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   const cs=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));closeOverlay();showView('camp');await w(300);const m=S.roster.find(x=>x.lvl>=10)||S.roster[S.roster.length-1];
    campSel=m.id;renderCamp();await w(400);const rg=document.querySelector('.fz-rang');const imgs=[...document.querySelectorAll('img.pt')].map(i=>i.className);return{rang:rg&&rg.textContent,imgs:imgs.slice(0,4),lvl:m.lvl}});
   if(OUT)await pg.screenshot({path:path.join(OUT,`feldzug-rahmen-${label}.png`)});
-  const ok=r.karten>=4&&r.verdeckt===r.karten&&/verdeckt/.test(r.tile||'')&&r.nachKlick===1&&r.nachNeuzeichnen>=1&&r.alleOffen===r.karten&&!r.bad&&r.promo.length>=1&&cs.rang!=='Frischling'&&!errs.length;if(!ok)bad++;
+  const ok=r.karten>=4&&r.verdeckt===r.karten&&/verdeckt/.test(r.tile||'')&&r.nachKlick===1&&r.nachNeuzeichnen>=1&&r.alleOffen===r.karten&&!r.bad&&r.promo.length>=1&&cs.rang!=='Frischling'&&cs.imgs.length>0&&cs.imgs.every(c=>/\brg-(eisen|bronze|silber|gold|glut)\b/.test(c))&&!errs.length;if(!ok)bad++;
   console.log(ok?'OK ':'!! ',label,JSON.stringify(r),JSON.stringify(cs),errs.join(' | '));await ctx.close()}
  await br.close();srv.close();console.log(bad?`ERGEBNIS: ${bad} Probleme`:'ERGEBNIS: keine Fehler gefunden');process.exit(bad?1:0)})();
