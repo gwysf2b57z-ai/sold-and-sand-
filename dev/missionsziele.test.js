@@ -20,7 +20,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   // 2) Annehmen aus der Karte heraus, danach zur Kompanie, Randpfeil sichtbar
   const b=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));$('zt-annehmen').click();await w(1800);
    const o={aktiv:!!S.active,welt:!$('view-world').hidden,fokusAuftrag:W.fokus&&W.fokus.k==='auftrag',zeilen:document.querySelectorAll('.zt-zeile').length,klickKarte:!!document.querySelector('#wpanel [data-ziel="auftrag"]'),frei0:W.free};
-   $('w-center').click();await w(1500);o.pfeile=ZG.pfeile.length;o.frei=W.free;
+   $('w-center').click();await w(1500);o.pfeile=ZG.pfeile.length;o.frei=W.free;o.kartenknopf=!!$('zt-karte-knopf');$('zt-karte-knopf').click();await w(1500);o.knopfZeigt=W.fokus&&W.fokus.k==='auftrag';$('w-center').click();await w(1500);
    // Randpfeil antippen
    const p=ZG.pfeile[0];if(p){const rc=wcv.getBoundingClientRect();const ev=(t)=>wcv.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:rc.left+p.x,clientY:rc.top+p.y,pointerType:'touch'}));ev('pointerdown');ev('pointerup');await w(1600);o.nachPfeil=W.fokus&&W.fokus.k==='auftrag';o.reist=W.moving}
    return o});
@@ -29,6 +29,6 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    // Auftragskarte selbst antippen
    const k=document.querySelector('#wpanel [data-ziel="auftrag"]');k.click();await w(1500);o.karteZeigt=W.fokus&&W.fokus.k==='auftrag';o.errLog=(typeof S.errs!=='undefined'?S.errs:null);return o});
   if(label==='handy'&&OUT){await pg.evaluate(()=>{$('wpanel').scrollIntoView({block:'start'})});await pg.waitForTimeout(400);await pg.screenshot({path:path.join(OUT,`ziele-tafel-${label}.png`)})}
-  const ok=a.knoepfe>=1&&a.welt&&a.fokus&&a.tafel&&a.annehmen&&a.imBild&&b.aktiv&&b.welt&&b.fokusAuftrag&&b.zeilen>=1&&b.klickKarte&&b.pfeile>=1&&b.nachPfeil&&!b.reist&&c.karteZeigt&&!errs.length;if(!ok)bad++;
+  const ok=a.knoepfe>=1&&a.welt&&a.fokus&&a.tafel&&a.annehmen&&a.imBild&&b.aktiv&&b.welt&&b.fokusAuftrag&&b.zeilen>=1&&b.klickKarte&&b.pfeile>=1&&b.kartenknopf&&b.knopfZeigt&&b.nachPfeil&&!b.reist&&c.karteZeigt&&!errs.length;if(!ok)bad++;
   console.log(ok?'OK ':'!! ',label,JSON.stringify(a),JSON.stringify(b),JSON.stringify(c),errs.join(' | '));await ctx.close()}
  await br.close();srv.close();console.log(bad?`ERGEBNIS: ${bad} Probleme`:'ERGEBNIS: keine Fehler gefunden');process.exit(bad?1:0)})();

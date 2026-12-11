@@ -128,6 +128,10 @@ function renderWorld__50(){const r=renderWorld__50_vor.apply(this,arguments);
       const br=t.querySelector('#zt-brett');if(br)br.onclick=()=>{W.fokus=null;campTab='auftraege';showView('camp')};
       const an=t.querySelector('#zt-annehmen');if(an)an.onclick=()=>{const f=W.fokus,T=townHere();if(!f||!T)return;const i=T.contracts.indexOf(f.ref);if(i<0)return;W.fokus=null;campTab='auftraege';showView('camp');
         const b=document.querySelector(`#view-camp button[data-act="contract"][data-i="${i}"]`);if(b&&!b.disabled)b.click()}}
+    // Schnellknopf direkt auf der Karte für die laufende Mission (Handy: ohne Scrollen erreichbar)
+    {const wr=$('wmap-wrap');let qb=$('zt-karte-knopf');const z=l.find(x=>x.k==='auftrag')||l[0];
+      if(!z){if(qb)qb.remove()}else{if(!qb){qb=document.createElement('button');qb.id='zt-karte-knopf';qb.type='button';wr.appendChild(qb);qb.addEventListener('pointerdown',e=>e.stopPropagation());qb.addEventListener('pointerup',e=>e.stopPropagation())}
+        qb.innerHTML=`<span style="color:${z.col}">${zielSymbol(z)}</span> ${esc(z.art.split(' · ')[0])}: ${esc(z.name)}`;qb.onclick=e=>{e.stopPropagation();zeigeZiel(z)}}}
     // „Zur Kompanie“ beendet auch die Zielanzeige
     const wc=$('w-center');if(wc&&!wc.dataset.z50){wc.dataset.z50=1;const o=wc.onclick;wc.onclick=ev=>{W.fokus=null;W.hover=null;W.tap=null;W.path=null;if(o)o.call(wc,ev)}}
     // Vorhandene Missionskarten bekommen einen Knopf (die Lage-Ansicht verschiebt den Inhalt danach in Klappzeilen)
@@ -178,6 +182,8 @@ renderCamp=renderCamp__50;
 .zt-vor{margin:.2rem 0 .5rem;padding:.45rem .55rem;border:1px dashed #8a3718;border-radius:4px;background:#1a1311}
 .zt-vor p{margin:0 0 .4rem}
 .zk-hin{display:inline-flex;align-items:center;gap:.3rem;margin-top:.35rem;padding:.3rem .7rem;font-size:.85rem;color:#f0b08f;border-color:#8a3718;min-height:36px}
+#zt-karte-knopf{position:absolute;top:12px;right:12px;z-index:3;max-width:min(62%,320px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.35rem .7rem;font-size:.85rem;background:rgba(22,18,17,.92);color:#f1e6cf;border:1px solid #8a3718;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.5);min-height:36px}
+#zt-karte-knopf span{font-family:var(--font-display);margin-right:.2rem}
 .zk-knoepfe{display:inline-flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
 .zk-karte{white-space:nowrap}
 .active-c .zk-karte{margin-top:.4rem}
