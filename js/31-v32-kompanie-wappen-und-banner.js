@@ -151,7 +151,7 @@ function drawWorld(now){
     for(let i=-1;i<=1;i++){ctx.fillRect(x+i*s*.38-s*.13,y-s*1.95,s*.26,s*.4)}
     ctx.strokeStyle=INK;ctx.beginPath();ctx.moveTo(x,y-s*1.9);ctx.lineTo(x,y-s*3.1);ctx.stroke();ctx.fillStyle='#b3301e';ctx.beginPath();ctx.moveTo(x,y-s*3.1);ctx.lineTo(x+s*1.2,y-s*2.8+Math.sin(now/250)*2);ctx.lineTo(x,y-s*2.4);ctx.fill();
     ctx.fillStyle='#e8b85a';ctx.beginPath();ctx.arc(x,y-s*.5,s*.18,0,7);ctx.fill()}
-  for(const bd of S.bands){if(!seen(bd.c,bd.r)&&!bd.crisis)continue;const[x,y]=wcenter(bd.c,bd.r);const f=FOES[bd.foes[0]];const fw0=HS*(lookW(f.weapons[0])==='biss'?1.7:2.05),img=figBmp({side:'e',foe:bd.foes[0],race:f.race,weapon:f.weapons[0],armor:f.armors[0]},true,fw0);if(bd.crisis||bd.war){ctx.fillStyle='rgba(180,30,15,.35)';ctx.beginPath();ctx.arc(x,y,HS*.95,0,7);ctx.fill()}const fw=HS*1.7;
+  for(const bd of S.bands){if(!seen(bd.c,bd.r)&&!bd.crisis)continue;const[x,y]=wcenter(bd.c,bd.r);const f=FOES[bd.foes[0]];if(!f)continue;const fw0=HS*(lookW(f.weapons[0])==='biss'?1.7:2.05),img=figBmp({side:'e',foe:bd.foes[0],race:f.race,weapon:f.weapons[0],armor:f.armors[0]},true,fw0);if(bd.crisis||bd.war){ctx.fillStyle='rgba(180,30,15,.35)';ctx.beginPath();ctx.arc(x,y,HS*.95,0,7);ctx.fill()}const fw=HS*1.7;
     ctx.globalAlpha=bd.cool?.5:1;ctx.fillStyle='rgba(150,30,20,.35)';ctx.strokeStyle='#c44b31';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+HS*.45,HS*.55,HS*.22,0,0,7);ctx.fill();ctx.stroke();
     if(img){ctx.save();ctx.translate(x,y+HS*.47);ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);ctx.restore()}
     ctx.fillStyle=bd.tier>=3?'#3a0d08':'#5c1f15';ctx.beginPath();ctx.arc(x+HS*.6,y-HS*.7,HS*.36,0,7);ctx.fill();ctx.strokeStyle=bd.tier>=2?'#f3d68a':'#f0c3b5';ctx.lineWidth=1;ctx.stroke();

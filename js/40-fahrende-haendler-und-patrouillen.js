@@ -596,20 +596,20 @@ function openSaveDlg(){let code='';
   slotsWire();
   $('sv-copy').onclick=async()=>{if(!code)code=await saveCode();try{await navigator.clipboard.writeText(code);msg('Kopiert.')}catch(e){$('sv-out').select();msg('Bitte den markierten Text von Hand kopieren.')}};
   if($('sv-file'))$('sv-file').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='sold-und-stahl-tag'+S.day+'.txt';document.body.appendChild(a);a.click();a.remove();msg('Datei wird gespeichert.')}catch(e){msg('Speichern geht hier nicht. Nutze Code kopieren.')}};
-  const apply=async t=>{try{const o=await readCode(t);localStorage.setItem(slotKey(SLOT),JSON.stringify(o));msg('Geladen. Das Spiel startet neu …');setTimeout(()=>location.reload(),400)}catch(e){msg('Das ist kein gültiger Spielstand.')}};
+  const apply=async t=>{try{const o=await readCode(t);lsPut(slotKey(SLOT),o);msg('Geladen. Das Spiel startet neu …');setTimeout(()=>location.reload(),400)}catch(e){msg('Das ist kein gültiger Spielstand.')}};
   $('sv-load').onclick=()=>apply($('sv-in').value);
   $('sv-pick').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>apply(r.result);r.readAsText(f)};
 }
 $('btn-save').onclick=openSaveDlg;
-function slotsHTML(){const m=slotMeta();const baks=[];['soldundstahl-bak','soldundstahl-bak2','soldundstahl-bak3'].forEach(k=>{try{const b=JSON.parse(localStorage.getItem(k)||'null');if(b)baks.push({k,slot:b.slot,day:b.day})}catch(e){}});
+function slotsHTML(){const m=slotMeta();const baks=[];['soldundstahl-bak','soldundstahl-bak2','soldundstahl-bak3'].forEach(k=>{try{const b=lsUnpack(localStorage.getItem(k));if(b)baks.push({k,slot:b.slot,day:b.day})}catch(e){}});
   const rows=[1,2,3].map(n=>{const has=n===SLOT||!!localStorage.getItem(slotKey(n));const i=m[n];const info=has&&i?`Tag ${i.day} · ${i.gold} Gold · ${i.n} Leute · Ruhm ${i.renown}`:has?'Spielstand vorhanden':'leer';
     return `<div class="card-row" style="margin:.3rem 0"><span><b>Platz ${n}</b>${n===SLOT?' <span class="chip">aktiv</span>':''}<br><small class="muted">${esc(info)}</small></span>${n===SLOT?'':has?`<span style="display:flex;gap:.3rem"><button class="small" data-sl="${n}">Laden</button><button class="small danger" data-sd="${n}">Löschen</button></span>`:`<button class="small" data-sn="${n}">Neues Spiel hier</button>`}</div>`}).join('');
-  return `<p class="hint">Gespeichert wird automatisch nach jedem Schritt. Zusätzlich gibt es jeden Morgen eine Sicherung.</p>${rows}${baks.map(bk=>`<div class="card-row"><span class="muted">Sicherung vom Ende des ${bk.day}. Tages (Platz ${bk.slot})</span><button class="small" data-bak="${bk.k}">Sicherung laden</button></div>`).join('')}${errLogHTML()}`}
+  return `<p class="hint">Gespeichert wird automatisch nach jedem Schritt. Zusätzlich gibt es jeden Morgen eine Sicherung. Spielversion v${BUILD}.</p>${rows}${baks.map(bk=>`<div class="card-row"><span class="muted">Sicherung vom Ende des ${bk.day}. Tages (Platz ${bk.slot})</span><button class="small" data-bak="${bk.k}">Sicherung laden</button></div>`).join('')}${errLogHTML()}`}
 function slotsWire(){const root=$('overlay-root');
   root.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sl);location.reload()});
   root.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{save();localStorage.setItem('soldundstahl-slot',b.dataset.sn);localStorage.removeItem(slotKey(+b.dataset.sn));location.reload()});
   root.querySelectorAll('[data-sd]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='Wirklich löschen?';return}const n=+b.dataset.sd;localStorage.removeItem(slotKey(n));const m=slotMeta();delete m[n];localStorage.setItem('soldundstahl-meta',JSON.stringify(m));openSaveDlg()}});
-  document.querySelectorAll('[data-bak]').forEach(btn=>btn.onclick=()=>{try{const b=JSON.parse(localStorage.getItem(btn.dataset.bak));localStorage.setItem(slotKey(b.slot),JSON.stringify(b.s));localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){saveFailed(e,'Sicherung laden')}});errLogWire()}
+  document.querySelectorAll('[data-bak]').forEach(btn=>btn.onclick=()=>{try{const b=lsUnpack(localStorage.getItem(btn.dataset.bak));lsPut(slotKey(b.slot),b.s);localStorage.setItem('soldundstahl-slot',b.slot);location.reload()}catch(e){saveFailed(e,'Sicherung laden')}});errLogWire()}
 $('b-speed').onclick=()=>{SPEED=SPEED===1?2:SPEED===2?4:1;try{localStorage.setItem('soldundstahl-speed',SPEED)}catch(e){}$('b-speed').textContent='Tempo '+SPEED+'×'};$('b-speed').textContent='Tempo '+SPEED+'×';
 $('b-fx').onclick=()=>{FXLOW=!FXLOW;try{localStorage.setItem('soldundstahl-fx',FXLOW?'low':'full')}catch(e){}$('b-fx').textContent=FXLOW?'FX ½':'FX'};$('b-fx').textContent=FXLOW?'FX ½':'FX';
 function ecoMigrate(){if(S.food==null){S.food=Math.max(30,S.roster.length*7);}}
