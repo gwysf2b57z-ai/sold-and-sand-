@@ -915,6 +915,7 @@ body.gs .overlay .dialog{animation:none}
 <script src="js/48-reise-entscheidungen-und-lagergespraeche.js"></script>
 <script src="js/49-volksmechaniken.js"></script>
 <script src="js/50-missionsziele.js"></script>
+<script src="js/51-gold-und-glut.js"></script>
 
 <script>
 /* ===== v58: Oberfläche (Handy-Leiste, ☰-Menü, Lage-Block der Weltkarte, Söldnerbogen, Proviant-Warnung) ===== */
@@ -983,6 +984,15 @@ body.gs .overlay .dialog{animation:none}
   {const _sv=showView;showView=function(){const r=_sv.apply(this,arguments);try{uiNav()}catch(e){}return r}}
   try{uiNav()}catch(e){}
 })();
+</script>
+<script>/* v68 Selbstheilung: fehlen Spielteile (alte oder halbe Zwischenspeicher am Handy), einmal alles frisch laden */
+(function(){var need=['ashOn','fzChronik','zielListe','ggStand'],miss=need.filter(function(n){try{return typeof eval(n)!=='function'}catch(e){return true}});
+  if(!miss.length){try{sessionStorage.removeItem('sus-heal')}catch(e){}return}
+  try{errLog('laden','Fehlende Spielteile: '+miss.join(', '),'selbstheilung')}catch(e){}
+  var n=0;try{n=+(sessionStorage.getItem('sus-heal')||0)}catch(e){}if(n>=2)return;try{sessionStorage.setItem('sus-heal',n+1)}catch(e){}
+  var go=function(){location.reload()};
+  Promise.all(['caches' in window?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0,
+    navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0]).then(go,go)})();
 </script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=202612030900').catch(()=>{}));</script>
 </body></html>
