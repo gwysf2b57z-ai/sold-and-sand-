@@ -32,7 +32,7 @@ ratQuelle53(()=>{const o=[];
 ratQuelle53(()=>{const o=[];const dep=S.roster.filter(m=>m.deployed),bank=S.roster.filter(m=>!m.deployed);
   if(dep.length<MAX_DEP&&bank.length)o.push({k:'platz-'+dep.length+'-'+bank.length,sym:'⚔',txt:`Im Einsatz ${MAX_DEP-dep.length===1?'ist ein Platz':'sind '+(MAX_DEP-dep.length)+' Plätze'} frei, ${bank.length} ${bank.length===1?'wartet':'warten'} im Tross.`,knopf:'Kompanie',tu:()=>ratZuTab('kompanie')});
   if(dep.length){const sch=dep.reduce((a,m)=>a+(m.lvl||1),0)/dep.length;
-    for(const m of bank)if((m.lvl||1)<=sch-RAT.bankAbstand)o.push({k:'bank-'+m.id+'-'+m.lvl,sym:'☖',txt:`<b>${esc(m.name)}</b> (Stufe ${m.lvl||1}) sitzt im Tross und holt nicht auf.${typeof lehrPaar56==='function'?' Ein Lehrmeister könnte helfen.':''}`,knopf:'Ansehen',tu:()=>ratZuSoeldner(m.id,'werte')})}
+    for(const m of bank){const lehr=typeof lehrPaar56==='function'&&lehrPaar56(m).length>0;if((m.lvl||1)<=sch-RAT.bankAbstand)o.push({k:'bank-'+m.id+'-'+m.lvl,sym:'☖',txt:`<b>${esc(m.name)}</b> (Stufe ${m.lvl||1}) sitzt im Tross und holt nicht auf.${lehr?' Bei einem Veteranen in die Lehre, lernt er auch im Tross mit.':''}`,knopf:lehr?'Lehrmeister':'Ansehen',tu:()=>{ratZuSoeldner(m.id,'werte');if(lehr)setTimeout(()=>lehrWaehlen(m.id),60)}})}}
   const ang=dep.filter(m=>m.hp<m.hpMax*RAT.verletztAnteil);if(ang.length)o.push({k:'wund-'+ang.map(m=>m.id).join('.'),sym:'✚',txt:`${ang.map(m=>'<b>'+esc(m.name)+'</b>').join(', ')} ${ang.length===1?'ist':'sind'} angeschlagen. Rasten heilt.`,knopf:'Kompanie',tu:()=>ratZuTab('kompanie')});
   return o});
 ratQuelle53(()=>{const o=[];if(typeof UPG!=='object')return o;ensureCamp();
