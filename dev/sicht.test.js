@@ -12,7 +12,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
     startBattle({tpl:0,tier:2,biome:'ebene',reward:100,title:'Sichttest'});await w(50);beginFight();await w(50);
     const o={};for(const row of B.tiles)for(const t of row){t.t='gras';t.h=0}
     const P=B.units.find(u=>u.side==='p'&&WEAPONS[u.weapon].ranged),E=B.units.find(u=>u.side==='e');
-    B.units.forEach(u=>{if(u!==P&&u!==E){u.c=-5;u.r=-5}});
+    B.units.forEach(u=>{u.rolle52=null;if(u!==P&&u!==E){u.c=-5;u.r=-5}});
     P.c=1;P.r=3;E.c=6;E.r=3;o.frei=canHit(P,P.c,P.r,E);const ch0=hitChance(P,E).chance;
     B.tiles[3][3].t='fels';o.felsBlockt=!canHit(P,P.c,P.r,E);o.grund=sichtGrund52(P,E);
     B.tiles[3][3].t='gras';
@@ -28,7 +28,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
     E.c=6;E.r=3;
     o.halb=halb;o.ch0=ch0;
     // Deckung wirkt nach der Obergrenze
-    P.rs=400;const top=hitChance(P,E).chance;B.units.forEach(u=>{if(u!==P&&u!==E&&u.side==='e'){u.c=5;u.r=3}});const nach=hitChance(P,E).chance;o.top=top;o.nachCap=nach;o.capWirkt=top===95&&nach<95;
+    P.rs=2000;const top=hitChance(P,E).chance;B.units.forEach(u=>{if(u!==P&&u!==E&&u.side==='e'){u.c=5;u.r=3}});const nach=hitChance(P,E).chance;o.top=top;o.nachCap=nach;o.capWirkt=top===95&&nach<95;
     B=null;showView('world');return o});
   // 2) Rollen: echte Kämpfe mit Schützen, KI auf beiden Seiten
   const b=await pg.evaluate(async(N)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));SPEED=400;const o={kaempfe:0,haenger:0,hetzer:0,pavese:0,gegen:0,siege:0,fernKills:0,kills:0};

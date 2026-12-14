@@ -14,12 +14,13 @@
 /** Stellschrauben (Sicht und Deckung). */
 const SD={
   an:true,                 // alles in dieser Datei an/aus (für Vergleichsmessungen)
+  rollen:true,             // Gegnerrollen an/aus
   halb:.7,                 // Halbdeckung: Endchance ×0,7
   leute:10,leuteMax:20,    // je Gestalt in der Schusslinie −10, höchstens −20
   holz:5,holzMax:10,       // je Waldfeld in der Schusslinie −5, höchstens −10
   pavese:.75,              // Pavese am oder neben dem Ziel: Endchance ×0,75
-  paveseAb:1,paveseZwei:4, // ab Gefahr 1 ein Pavesenträger, ab Gefahr 4 zwei
-  hetzerAP:3,hetzerRunden:2,hetzerZwei:3, // Hetzer: +3 AP in Runde 1–2; ab Gefahr 3 zwei Hetzer
+  paveseAb:2,paveseZwei:4, // ab Gefahr 2 ein Pavesenträger, ab Gefahr 4 zwei
+  hetzerAb:1,hetzerAP:3,hetzerRunden:2,hetzerZwei:3, // Hetzer ab Gefahr 1: +3 AP in Runde 1–2; ab Gefahr 3 zwei
   gegenschuss:20,          // feindliche Schützen: +20 Zielwert auf Schützen
   deckungsSuche:1,         // Nahkämpfer meiden Felder, die Schützen einsehen (je Schütze)
 };
@@ -82,11 +83,11 @@ try{TILE_INFO.fels='Fels: unpassierbar, versperrt jede Schusslinie';
 /* ---------- 3: Gegner mit Rollen gegen Schützen ---------- */
 const istFern52=u=>!!(WEAPONS[u.weapon]&&WEAPONS[u.weapon].ranged);
 /** Verteilt zu Kampfbeginn Rollen an die Feinde, wenn die Kompanie Schützen dabeihat. */
-function rollen52(){if(!SD.an||!B||B.rollen52)return;B.rollen52=1;
+function rollen52(){if(!SD.an||!SD.rollen||!B||B.rollen52)return;B.rollen52=1;
   const P=alive('p').filter(istFern52);if(!P.length)return;
   const tier=+(FOE_TIER||0),E=alive('e').filter(u=>u.foe&&!(FOES[u.foe]||{}).boss&&!u.rolle52);
   const nah=E.filter(u=>!istFern52(u)),tiere=u=>u.armorKey==='fell';
-  const nH=Math.min(P.length,tier>=SD.hetzerZwei?2:1,Math.max(0,nah.length-1));
+  const nH=tier<SD.hetzerAb?0:Math.min(P.length,tier>=SD.hetzerZwei?2:1,Math.max(0,nah.length-1));
   const hetzer=[...nah].sort((a,b)=>(b.init+(tiere(b)?30:0))-(a.init+(tiere(a)?30:0))).slice(0,nH);
   const nP=tier>=SD.paveseZwei?2:tier>=SD.paveseAb?1:0;
   const pav=nah.filter(u=>!hetzer.includes(u)&&!tiere(u)).sort((a,b)=>((WEAPONS[b.weapon].mdef?50:0)+b.armorMax)-((WEAPONS[a.weapon].mdef?50:0)+a.armorMax)).slice(0,nP);
