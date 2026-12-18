@@ -139,7 +139,7 @@ function renderPanel(){
     <div class="card-row"><span class="big">${p.hc.chance} %</span><span class="num muted">${Math.round(w.min*mult)}–${Math.round(w.max*mult)} Schaden</span></div>
     <div class="mods">${p.hc.mods.map(([n,v])=>`<div><span>${esc(n)}</span><span class="num">${v>0&&n!=='Nahkampf'&&n!=='Fernkampf'?'+':''}${v}</span></div>`).join('')}</div>
     ${hline}
-    ${p.ok?'':`<p class="hint">${canHit(u,u.c,u.r,p.t,p.ab)?'Zu wenig Aktionspunkte.':WEAPONS[u.weapon].ranged&&!has(u,'kalt')&&bedraengt(u,u.c,u.r)?'Bedrängt: Neben einem Feind kann nicht geschossen werden.':'Außer Reichweite.'}</p>`}</div>`}
+    ${p.ok?'':`<p class="hint">${canHit(u,u.c,u.r,p.t,p.ab)?'Zu wenig Aktionspunkte.':(typeof sichtGrund52==='function'&&sichtGrund52(u,p.t))?sichtGrund52(u,p.t)+'.':WEAPONS[u.weapon].ranged&&!has(u,'kalt')&&bedraengt(u,u.c,u.r)?'Bedrängt: Neben einem Feind kann nicht geschossen werden.':'Außer Reichweite.'}</p>`}</div>`}
   if(p&&(p.type==='heal'||p.type==='fx'))cost=abFor(u,B.mode).ap;
   if(p&&p.type==='fx')tgt=`<div class="target"><div class="card-row"><span>${esc(p.t.name)}</span><span class="num muted">${esc(abFor(u,B.mode).name)}</span></div>${p.ok?'':'<p class="hint">Außer Reichweite.</p>'}</div>`;
   const mine=u.side==='p'&&!B.busy;
