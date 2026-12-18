@@ -143,6 +143,9 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   s+=f3P(torso,A.t==='plate'?'url(#F3STEEL)':(A.c?AC[0]:cloth),.8);if(tex)s+=f3P(torso,tex,0);
   s+=f3P('M32 18.4 C35 18.4 38.6 18.5 40.7 19 C42.5 20.2 42.8 22.8 42 25.8 C41.2 28.6 40.6 31.4 40.4 34 L33 34Z','url(#F3HATCH)',0);
   if(A.t==='plate')s+=`<path d="M27 21 L29 32 M25 22.5 L26 31" stroke="#f4f7f8" stroke-width=".8" opacity=".75"/><path d="M23.8 27 H40.2" stroke="${INK}" stroke-width=".5"/>`;
+  if(A.t==='plate')s+=`<path d="M32 19.4 C31.6 22 31.6 25 32 27.4" stroke="${INK}" stroke-width=".45" fill="none" opacity=".7"/><path d="M23.4 29.6 C28 30.6 36 30.6 40.6 29.6 M23.6 31.8 C28 32.8 36 32.8 40.4 31.8" stroke="${INK}" stroke-width=".5" fill="none"/><path d="M23.6 30.1 C28 31.1 36 31.1 40.4 30.1" stroke="#f4f7f8" stroke-width=".35" fill="none" opacity=".6"/><g fill="#e9e2cf" stroke="${INK}" stroke-width=".2">${[[24.6,20.6],[39.4,20.6],[24.4,28.2],[39.6,28.2],[26,30.8],[38,30.8]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".42"/>`).join('')}</g>`;
+  if(A.t==='m')s+=`<path d="M24.6 20.6 C28 22.4 30 26 30.6 32" stroke="#eef2f4" stroke-width="1.1" fill="none" opacity=".22"/>`;
+  if(A.t==='leder')s+=`<g fill="#b8913e" stroke="${INK}" stroke-width=".15">${[[25.6,21.6],[38.4,21.6],[25.2,26.6],[38.8,26.6],[26.6,31],[37.4,31]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".38"/>`).join('')}</g>`;
   if(A.t==='leder')s+=`<path d="M24 21 L40 33" stroke="#2a170b" stroke-width="1.6"/><path d="M25 24 H39 M24.5 29 H39.5" stroke="#c9a46a" stroke-width=".35" stroke-dasharray=".8 .6"/>`;
   if(A.t==='lam')s+=`<g fill="#d6b46a">${[22.6,26.2,29.8].map(y=>[26,30,34,38].map(x=>`<rect x="${x}" y="${y}" width=".7" height=".7"/>`).join('')).join('')}</g>`;
   if(A.t==='fell')s+=f3P('M22 19.6 L42 19.6 L43 23 L40 22 L38 24 L35.6 22 L33 24 L30.4 22 L28 24 L25.6 22 L23.4 24 L21 23Z','#8d7a5e',.5);
@@ -207,12 +210,16 @@ function beastSVG3(o,id,bg,bgDef){
   const defs=`<defs>${bgDef}<pattern id="${id}bh" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="2.2" stroke="${INK}" stroke-width=".55" opacity=".55"/></pattern><pattern id="${id}bs" width="2.6" height="2" patternUnits="userSpaceOnUse"><path d="M0 0 Q1.3 2 2.6 0" stroke="${INK}" stroke-width=".35" fill="none" opacity=".7"/></pattern></defs>`;
   let s='';
   if(k==='echse'){const c='#6f8a5a',d='#2f4128';
-    s+=P('M14 50 L10 56 L14 56.6 L18 51Z',d)+P('M40 51 L38 57 L42 57.4 L44 51.6Z',d);
-    s+=P('M2 49 L14 45 L26 41.6 L42 41.4 L52 43.4 L58 43 L63 45.6 L61 48 L53 48.6 L44 52 L26 52.6 L14 50.4Z',c,.8)+P('M2 49 L14 45 L26 41.6 L42 41.4 L52 43.4 L58 43 L63 45.6 L61 48 L53 48.6 L44 52 L26 52.6 L14 50.4Z',`url(#${id}bs)`,0);
-    s+=P('M14 49 L26 52.6 L44 52 L53 48.6 L44 49.2 L26 49.6Z',H,0);
-    s+=[16,22,28,34,40,46].map(x=>P(`M${x} ${x<30?44:42} L${x+2} ${x<30?39.6:38} L${x+4} ${x<30?43.4:41.8}Z`,'#8a3a26',.5)).join('');
-    s+=P('M20 50.4 L17 57 L21 57.4 L24 51Z',c)+P('M46 50 L46 57 L50 57.2 L49.6 49.4Z',c);
-    s+=`<path d="M55.4 44.4 h1.6" stroke="#e8d84a" stroke-width="1.2"/><path d="M56 44 v.9" stroke="${INK}" stroke-width=".5"/><path d="M53 47.2 L61.4 46.6" stroke="${INK}" stroke-width=".5"/><path d="M54 47.2 l.6 .8 l.6 -.8 l.6 .8 l.6 -.8 l.6 .8 l.6 -.8" stroke="#efe7d2" stroke-width=".5" fill="none"/>`;
+    // v70.2: Echse mit runden Formen, erhobenem Kopf und Rückenstacheln
+    s+=P('M16 47 C13.6 49 12 51.6 11 54.6 L14.4 55.4 C15.4 52.8 17 50.6 19 49Z',d)+P('M41 47 C40.2 50 39.8 53 40 56 L43.4 56 C43.4 53.2 43.8 50.6 44.6 48Z',d);
+    const bd='M2 52 C6 50.8 10 48.8 14 46.4 C19 43.4 25 41.6 32 41.4 C38 41.2 43 41.6 47 43 C49.4 41.4 52 40.4 55 40.6 C58.6 40.8 61.6 42 63 44.2 C62.6 46 60.6 47.2 58 47.6 L53.6 48 C50.6 49.8 47 51.4 43 52 C36 53 28 53 22 52 C17 51.2 12 51.4 7 53.4 C5 54.2 3 53.6 2 52Z';
+    s+=[[18,44.4],[23,42.8],[28,41.9],[33,41.4],[38,41.3],[43,41.8]].map(([x,y],i)=>P(`M${x-2} ${y+.6} C${x-1} ${y-1.6} ${x} ${y-3.2} ${x+.6} ${y-4.2} C${x+1} ${y-2.6} ${x+1.6} ${y-1} ${x+2.4} ${y+.4}Z`,i%2?'#7a3322':'#9a4430',.5)).join('');
+    s+=P(bd,c,.8)+P(bd,`url(#${id}bs)`,0);
+    s+=P('M14 49.6 C19 51.6 26 52.4 34 52.4 C40 52.2 45 51.2 49.6 49.6 C47 51.2 45 51.6 43 52 C36 53 28 53 22 52 C18.6 51.4 16 50.8 14 49.6Z',H,0);
+    s+=P('M47 43.2 C50 42.4 53 42.6 55 43.6 C52.6 44 50 44.4 47.6 45Z','#8fa874',.3);
+    s+=P('M20 50.4 C18.6 53 17.6 55.4 17.2 57.6 L21 58 C21.6 55.8 22.6 53.6 24 51.6Z',c)+P('M46 50 C46.4 52.6 46.6 55 46.4 57.4 L50 57.6 C50.2 55 50 52.4 49.4 49.4Z',c);
+    s+=`<path d="M16.6 57.8 l-1 .9 M18.4 58 l-.4 1.1 M20.2 58 l.3 1.1 M45.8 57.6 l-.8 1 M47.8 57.8 v1.1 M49.6 57.8 l.6 1" stroke="#e8e0c8" stroke-width=".45"/>`;
+    s+=`<ellipse cx="56.6" cy="42.9" rx="1.2" ry=".8" fill="#e8d84a"/><ellipse cx="56.6" cy="42.9" rx="2.4" ry="1.5" fill="#e8d84a" opacity=".2"/><path d="M56.7 42.3 v1.2" stroke="${INK}" stroke-width=".5"/><path d="M63 44.2 C60 45.2 57.4 45.8 54.6 46.2" stroke="${INK}" stroke-width=".55" fill="none"/><path d="M56 46 l.5 .9 l.5 -.9 l.5 .9 l.5 -.9 l.5 .8 l.5 -.8 l.5 .7" stroke="#efe7d2" stroke-width=".45" fill="none"/><circle cx="62" cy="43.4" r=".35" fill="${INK}"/>`;
   }else{const alt=k==='alt',c=alt?'#46484b':'#7d776b',d=alt?'#1b1c1e':'#3b3731',lt=alt?'#6a6c6e':'#a59d8c',eye=alt?'#e0402a':'#e8c84a';
     // v70: Wolf geduckt, runde Formen, buschiger Schwanz
     s+=P('M14 34 C8 35.6 4.6 40 3 45.6 C5 44.6 7 44.8 8.4 43.6 C9.6 42.4 11.4 41 13.6 39.8Z',c)+P('M3 45.6 C5 44.6 7 44.8 8.4 43.6 C7 43.4 5.6 43.8 4.4 44.2Z',lt,.4);
