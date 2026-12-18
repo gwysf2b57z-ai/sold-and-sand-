@@ -58,5 +58,15 @@
  "js/55-waffenbrueder-und-lehrmeister.js",
  "js/56-legendenstufen.js",
  "js/57-lehen.js",
- "js/58-kriege-mitspielen.js"
+ "js/58-kriege-mitspielen.js",
+ "js/59-zielleiste.js",
+ "js/60-aufstiegskarten.js",
+ "js/61-beuteglueck.js",
+ "js/62-kampfwucht.js",
+ "js/63-weiter-fluss.js",
+ "js/64-fruehspiel.js",
+ "js/65-sammelbuch.js",
+ "js/66-taten-sichtbar.js",
+ "js/67-wagnis.js",
+ "js/68-schatzgeruechte.js"
 ]
