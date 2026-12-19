@@ -84,6 +84,7 @@ const BOT = () => {
     handleOverlay() {
       const root = $('overlay-root'); if (!root.innerHTML) return false;
       const txt = this.overlayText();
+      if ($('ov-sammeln')) { this.note('Neu gesammelt mit Mutter Wendel.'); this.neu = (this.neu || 0) + 1; $('ov-sammeln').click(); return true; }
       if ($('ov-new')) { this.note('SPIELENDE: Die Kompanie ist am Ende.'); this.over = true; return true; }
       if ($('ov-back')) { S.roster.forEach(m => this.points(m)); save(); $('ov-back').click(); return true; }
       if ($('ash-go')) { const go = this.hpRatio() > .45 && this.dep().length >= 5; this.note(`Schlund: ${go ? 'weiter hinab' : 'umkehren'} (Leben ${Math.round(this.hpRatio() * 100)} %).`); (go ? $('ash-go') : $('ash-back')).click(); return true; }
