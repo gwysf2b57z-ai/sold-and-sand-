@@ -42,7 +42,7 @@ const BOT = () => {
       const tier = Math.min(4, dangerAt(T.c, T.r) + Math.floor((tsz(T) - 1) / 2)); const stock = shopStock(T, tier);
       const reserve = () => 400 + wagesPerDay() * 12;
       // Leute: bis 8, Abgang ersetzen
-      while (S.roster.length < MAX_ROSTER && (T.recruits || []).length) { const opts = T.recruits.map((m, i) => ({ m, i, p: px(m.price, T), v: (m.hpMax + m.ms + m.rs * .6 + m.md * 2 + m.rd + m.init * .3) + m.lvl * 25 })).filter(o => S.gold - o.p > (S.roster.length < 6 ? 60 : reserve())).sort((a, b) => b.v / Math.sqrt(b.p) - a.v / Math.sqrt(a.p));
+      while (S.roster.length < MAX_ROSTER && (T.recruits || []).length) { const opts = T.recruits.map((m, i) => ({ m, i, p: px(m.price, T), v: (m.hpMax + m.ms + m.rs * .6 + m.md * 2 + m.rd + m.init * .3) + m.lvl * 25 })).filter(o => S.gold - o.p > (S.roster.length < 3 ? 0 : S.roster.length < 6 ? 60 : reserve())).sort((a, b) => b.v / Math.sqrt(b.p) - a.v / Math.sqrt(a.p));
         if (!opts.length) break; const o = opts[0]; S.gold -= o.p; o.m.deployed = S.roster.filter(x => x.deployed).length < MAX_DEP; S.roster.push(o.m); o.m.bio = [{ d: S.day, t: 'Ließ sich in ' + T.name + ' anwerben.' }]; T.recruits.splice(o.i, 1); chron(o.m.name + ' schließt sich an.'); this.note('Angeworben: ' + o.m.name + ' (' + BGS[o.m.bg].name + ', ' + o.p + ' Gold).'); }
       // Ausrüstung kaufen: erst Rüstung, dann Waffe, Wichtigste zuerst
       const byLvl = S.roster.slice().sort((a, b) => b.lvl - a.lvl);
@@ -63,6 +63,7 @@ const BOT = () => {
     },
     pickContract(T) { if (S.active || (S.rep[T.faction] || 0) <= -40) return; const pw = this.power(), n = this.dep().length;
       const ok = (T.contracts || []).map((c, i) => ({ c, i })).filter(o => o.c.diff <= (n < 5 || pw < 2.5 ? 1 : Math.min(5, 1 + Math.floor(pw / 2.2) + (n >= 6 ? 1 : 0))) && (o.c.tier || 0) <= (S.gold < wagesPerDay() * 8 ? 6 : 2 + Math.floor(pw / 1.5))).sort((a, b) => b.c.reward / (1 + Math.max(0, b.c.diff - pw / 2)) - a.c.reward / (1 + Math.max(0, a.c.diff - pw / 2)));
+      if (!ok.length && S.gold < wagesPerDay() * 6) { const all = (T.contracts || []).map((c, i) => ({ c, i })).sort((a, b) => a.c.diff - b.c.diff || (a.c.tier || 0) - (b.c.tier || 0)); if (all.length) ok.push(all[0]); /* Bot-Fix v71.2: knappe Kasse → leichtesten Auftrag nehmen */ }
       if (!ok.length) return; const o = ok[0]; S.active = T.contracts.splice(o.i, 1)[0]; S.active.faction = T.faction; S.active.reward = Math.round(S.active.reward * rewMult(T.faction)); chron(`Auftrag „${S.active.title}“ in ${T.name} angenommen.`); this.note(`Auftrag: ${S.active.title} (${S.active.reward} Gold, Schwierigkeit ${S.active.diff}).`); },
     target() { const pw = this.power(), n = this.dep().length, hp = this.hpRatio();
       if (S.ash && n >= 6 && hp > .9) { const a = S.ash; const seals = a.sites.filter(s => s.k !== 'schlund' && !s.done);
@@ -73,7 +74,8 @@ const BOT = () => {
       if (S.story && S.story.target && pw >= 2.5 + (S.story.act || 0) * 1.5 && hp > .8) return { c: S.story.target.c, r: S.story.target.r, why: 'Hauptgeschichte' };
       if (S.pq && S.pq.target && hp > .8) return { c: S.pq.target.c, r: S.pq.target.r, why: 'Persönliche Geschichte' };
       if (S.active) return { c: S.active.target.c, r: S.active.target.r, why: 'Auftrag' };
-      const here = townHere(); const towns = S.towns.filter(t => t !== here && wtile(t.c, t.r).v).sort((a, b) => hdist(a.c, a.r, S.party.c, S.party.r) - hdist(b.c, b.r, S.party.c, S.party.r));
+      const here = townHere(); let towns = S.towns.filter(t => t !== here && wtile(t.c, t.r).v); if (!towns.length) { towns = S.towns.filter(t => t !== here); /* Bot-Fix v71.2: ohne sichtbare Nachbarstadt nicht ewig rasten, sondern losziehen */ }
+      towns = towns.sort((a, b) => hdist(a.c, a.r, S.party.c, S.party.r) - hdist(b.c, b.r, S.party.c, S.party.r));
       const t = towns[Math.min(towns.length - 1, Math.floor(Math.random() * 3))]; return t ? { c: t.c, r: t.r, why: 'Stadt ' + t.name } : null; },
     goTownIfNeeded() { const hp = this.hpRatio(); if (townHere()) return null; if (hp < .55 || S.food < 6 || S.stash.length > 14 || (S.active == null && !S.crisis)) { const t = S.towns.filter(x => wtile(x.c, x.r).v).sort((a, b) => hdist(a.c, a.r, S.party.c, S.party.r) - hdist(b.c, b.r, S.party.c, S.party.r))[0]; if (t) return { c: t.c, r: t.r, why: 'zur Stadt ' + t.name }; } return null; },
     overlayText() { const o = document.querySelector('#overlay-root .dialog'); return o ? o.textContent.replace(/\s+/g, ' ').trim() : ''; },

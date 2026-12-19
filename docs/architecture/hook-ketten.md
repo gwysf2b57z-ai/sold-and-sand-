@@ -3,7 +3,7 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-110 Funktionen, 234 Schichten.
+111 Funktionen, 235 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
@@ -93,6 +93,7 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `nemWorldCard` | 40 | `nemWorldCard__46` (46) |
 | `newGame` | 08 | `newGame__27` (27) |
 | `openClash` | 39 | `openClash__58` (58) |
+| `payWages` | 21 | `payWages__69` (69) |
 | `phoneCenter` | ? | `phoneCenter__42` (42) |
 | `ptsHTML` | 24 | `ptsHTML__60` (60) |
 | `ptsWire` | 24 | `ptsWire__60` (60) |

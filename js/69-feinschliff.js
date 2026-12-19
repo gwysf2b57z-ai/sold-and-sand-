@@ -1,5 +1,5 @@
 'use strict';
-/* Sold und Stahl – Feinschliff nach der Sog-Messung (Teil 69, v71.1)
+/* Sold und Stahl – Feinschliff nach der Sog-Messung (Teil 69, v71.1 + v71.2)
    1) „Deserteure jagen“ war eine Wand: Eine Kompanie mit sechs Leuten auf Stufe 4 gewann an Tag 25
       nur 1 von 10 Kämpfen (dev/auftrag-balance.js), die Wildererbande eine Stufe darunter 10 von 10.
       Der Auftrag bleibt Stufe 3, bringt aber immer genau zwei Deserteure plus Hauptmann,
@@ -25,3 +25,31 @@ const FS69={
   if(c)c.foes=()=>[...rep('deserteur',FS69.deserteurAnzahl),'hauptmann'];
   if(typeof WAG==='object'&&WAG){WAG.ziel=FS69.wagZiel.slice();WAG.zielHp=FS69.wagZielHp.slice()}
 }catch(e){errLog('feinschliff',String(e&&e.message||e),'laden')}})();
+
+/* ---------- 3) Ausweg aus der Schuldenfalle (v71.2) ----------
+   Befund (Bot-Läufe): Schulden → Leute gehen → Trupp leer, Kasse im Minus. Anwerben kostet Gold,
+   also gab es keinen Weg zurück, nur „Neues Spiel“. Jetzt: ein Hinweis mit Auswegen, solange die
+   Kasse leer ist, und ein Neuanfang, wenn der letzte Mann gegangen ist. Keine neue Strafe. */
+const FS69_NEU={gold:150,leute:2,bg:'tageloehner',schwelle:200}; // Neuanfang, wenn niemand mehr da ist und weniger als „schwelle“ Gold in der Kasse liegt
+
+/** Neuanfang: der letzte Mann ist fort und das Gold reicht nicht zum Anwerben. Mutter Wendel bürgt, zwei Tagelöhner kommen. */
+function fs69Neuanfang(notes){
+  if((S.roster||[]).length||S.gold>=FS69_NEU.schwelle)return false;
+  const alt=-Math.min(0,S.gold);S.gold=Math.max(0,S.gold)+FS69_NEU.gold;S.debt=0;
+  for(let i=0;i<FS69_NEU.leute;i++){const m=makeMerc(FS69_NEU.bg);m.deployed=true;m.hp=eff(m).hpMax;
+    m.bio=[{d:S.day,t:'Schloss sich der Kompanie an, als niemand mehr übrig war.'}];S.roster.push(m)}
+  S.fs69neu=(S.fs69neu||0)+1;
+  const t=`Ein Neuanfang: Mutter Wendel begleicht ${alt?alt+' Gold Schulden':'die offenen Rechnungen'} und schickt zwei Tagelöhner. Dazu ${FS69_NEU.gold} Gold für Brot und Stiefel.`;
+  if(notes)notes.push(t);chron(t);return true}
+
+const payWages__69_vor=payWages;
+function payWages__69(days,notes){const r=payWages__69_vor.apply(this,arguments);
+  try{fs69Neuanfang(notes)}catch(e){errLog('feinschliff',String(e&&e.message||e),'payWages')}return r}
+payWages=payWages__69;
+
+/* Hinweis im Ratgeber, solange die Kasse im Minus ist. */
+ratQuelle53(()=>{if(!(S.gold<0)||!(S.roster||[]).length)return [];
+  const ware=(S.stash||[]).filter(it=>!it.keep).length;
+  return [{k:'schulden69-'+Math.floor(S.gold/100)+'-'+(S.debt||0),sym:'⚖',
+    txt:`<b>Schulden: ${-S.gold} Gold.</b> Auswege: ${ware?`${ware} Stück Beute in einer Stadt verkaufen, `:''}einen leichten Auftrag (Gefahr 1) annehmen oder jemanden entlassen, dessen Sold drückt. Nach ${DEBT_GRACE} Tagen ohne Sold gehen die Unzufriedensten.`,
+    knopf:'Aufträge',tu:()=>ratZuTab('auftraege')}]});
