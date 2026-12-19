@@ -42,7 +42,14 @@ function paintSVG(svg){if(!PAINT.on||typeof svg!=='string')return svg;
   const head=bgM?bgM[0]:'',rest=body.slice(head.length);
   return svg.slice(0,i)+`<defs>${paintDefs(p)}</defs>`+head+`<g filter="url(#${p}PAINT)">${rest}</g></svg>`}
 const figureSVG_flat=figureSVG;
-figureSVG=function(o,bare){return paintSVG(figureSVG_flat(o,bare))};
+/** v71.6: Anführer (Bosse) glühen: Glutschein hinter der Figur, Glutring am Boden, aufsteigende Funken. */
+function bossAura(o){if(!PAINT.on||!o||o.side!=='e'||typeof foeRank!=='function'||foeRank(o)!==2)return'';
+  const p='ba'+(paintSVG.n=(paintSVG.n||0)+1);
+  return `<defs><radialGradient id="${p}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".55"/><stop offset=".6" stop-color="#c2361a" stop-opacity=".18"/><stop offset="1" stop-color="#c2361a" stop-opacity="0"/></radialGradient></defs>`+
+    `<ellipse cx="32" cy="33" rx="19" ry="29" fill="url(#${p}g)"/><ellipse cx="32" cy="36" rx="12" ry="20" fill="url(#${p}g)" opacity=".6"/><ellipse cx="32" cy="60" rx="17" ry="4.2" fill="url(#${p}g)"/>`+
+    `<g fill="#ffb060">${[[19,44,.7],[45,38,.6],[16,30,.55],[48,24,.65],[23,15,.5],[42,50,.55],[12,52,.5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y}" r="${r*3.2}" opacity=".25"/>`).join('')}</g>`}
+figureSVG=function(o,bare){const svg=paintSVG(figureSVG_flat(o,bare)),au=bossAura(o);if(!au)return svg;
+  const i=svg.indexOf('<g filter=');return i<0?svg:svg.slice(0,i)+au+svg.slice(i)};
 
 /* v71.4: Figuren im Kampf kräftiger. Die alte Farbkorrektur (GRADE: Sättigung 80 %, Sepia) gilt weiter für den Boden,
    die Figuren bekommen eine eigene: volle Sättigung, etwas mehr Kontrast. Dazu im Mal-Filter weniger Weißglanz,
