@@ -1,0 +1,44 @@
+// Test v72: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
+const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
+const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
+function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);let ok=false;try{ok=f.startsWith(ROOT+path.sep)&&fs.statSync(f).isFile()}catch(e){}if(!ok){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
+(async()=>{const srv=await serve();const br=await chromium.launch();let bad=0;
+ for(const [label,opts] of [['desktop',{viewport:{width:1400,height:900},deviceScaleFactor:1}],['handy',{...devices['Pixel 7']}]]){
+  const ctx=await br.newContext(opts);const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.goto(`http://localhost:${srv.address().port}/index.html`);await pg.waitForTimeout(1500);
+  const shot=async n=>{if(OUT)await pg.screenshot({path:path.join(OUT,`${n}-${label}.png`)})};
+  // 1) Viele Durchläufe mit zufälligen Antworten: jeder Faden bis zum Ende, inklusive Handlungsstrang
+  const r1=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));SPEED=400;
+   const o={txt:[],enden:{},kaempfe:0,schritte:0,haenger:0,gramfeld:0};
+   for(let lauf=0;lauf<(window.innerWidth>1000?40:12);lauf++){
+    newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('soeldner',{lvl:2}));
+    S.gold=lauf%3?2000:20;S.day=30;S.wins=10;S.wegNach=[];delete S.f80;
+    let guard=0;
+    while(guard++<40){f80Init();S.f80.next=0;S.f80.aktiv.forEach(st=>st.tag=0);S.wegNach=[];
+      if(!f80Due())break;const p=runSaga();await w(5);
+      const bt=[...document.querySelectorAll('#overlay-root button[data-f80]')].filter(b=>!b.disabled);
+      if(!bt.length){o.haenger++;o.txt.push('KEINE WAHL: '+document.querySelector('#overlay-root').innerText);closeOverlay();break}
+      o.txt.push(document.querySelector('#overlay-root').innerText);
+      bt[Math.floor(Math.random()*bt.length)].click();await w(5);o.txt.push(document.querySelector('#overlay-root').innerText);
+      document.getElementById('f80-ok').click();const b=await p;if(b){o.kaempfe++;S.wins++}o.schritte++}
+    S.f80.done.forEach(d=>{o.enden[d.id+':'+d.ende]=1});if(S.f80.done.some(d=>d.id==='gramfeld'))o.gramfeld++;
+    o.fertig=(o.fertig||0)+(S.f80.done.length===FAEDEN80.length?1:0)}
+   o.bad=o.txt.filter(t=>/undefined|NaN|\{[a-zA-Z]+\}|\[object/.test(t));o.lagerfeuer=lagerGespraech()&&true;return o});
+  const nEnden=Object.keys(r1.enden).length;
+  const ok1=!r1.bad.length&&!r1.haenger&&r1.gramfeld>0&&!errs.length&&nEnden>=12;if(!ok1)bad++;
+  console.log(ok1?'OK ':'!! ',label,'Schritte',r1.schritte,'Kämpfe',r1.kaempfe,'Enden',nEnden,'Strang fertig',r1.gramfeld,'alle fertig',r1.fertig,r1.bad.slice(0,2),errs.slice(0,3));
+  if(label==='desktop')console.log('    Enden:',Object.keys(r1.enden).sort().join(' '));
+  // 2) Altstand ohne S.f80 lädt, Kompanie-Reiter zeigt den Abschnitt
+  const r2=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}));delete S.f80;S.day=3;
+   const due0=f80Due();showView('camp');campTab='kompanie';renderCamp();await w(50);const leer=!!document.querySelector('.f80s');
+   S.day=20;S.wins=5;f80Init().next=0;const p=runSaga();await w(10);const titel=document.querySelector('#overlay-root h2').innerText;
+   document.querySelector('#overlay-root button[data-f80]').click();await w(10);document.getElementById('f80-ok').click();await p;
+   renderCamp();await w(50);const sec=document.querySelector('.f80s');return{due0,leer,titel,txt:sec?sec.innerText:''}});
+  const ok2=r2.due0===false&&r2.leer&&/Akt 2 von/.test(r2.txt)&&/Gesichter der Straße|Was in der Luft/.test(r2.txt);if(!ok2)bad++;
+  console.log(ok2?'OK ':'!! ',label,'Altstand/Reiter',JSON.stringify(r2).slice(0,240));
+  // Bilder
+  if(OUT){await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const sec=document.querySelector('.f80s');if(sec)sec.scrollIntoView()});await shot('f80-reiter');
+   await pg.evaluate(async()=>{newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}));S.day=30;S.wins=8;delete S.f80;f80Init();S.f80.met=['dagna'];S.f80.gunst={dagna:2};S.f80.aktiv=[{id:'raben',akt:2,tag:0,fl:{gerettet:1},log:[],held:S.roster[0].id}];window.__p=runSaga()});
+   await pg.waitForTimeout(300);await shot('f80-akt');await pg.evaluate(()=>document.querySelector('#overlay-root button[data-f80]').click());await pg.waitForTimeout(200);await shot('f80-ende');}
+  await ctx.close()}
+ await br.close();srv.close();console.log(bad?`ERGEBNIS: ${bad} Fehler`:'ERGEBNIS: keine Fehler gefunden');process.exit(bad?1:0)})();
