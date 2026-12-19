@@ -89,13 +89,21 @@ function f3Ladle(){const[hx,hy]=F3H;return f3L(hx-.4,hy+2.4,hx+2.8,hy-15,'#8a623
 const fxHit__70_vor=fxHit;
 fxHit=function(t,hp,arm,sev){const r=fxHit__70_vor.apply(this,arguments);
   try{if(B&&t&&hp>0&&!FXLOW){B.blood=B.blood||[];const und=t.foe&&FOES[t.foe]&&FOES[t.foe].race==='untot'||(t.ref&&t.ref.race==='untot');
-    const n=Math.min(5,1+Math.round(hp/12));for(let i=0;i<n;i++)B.blood.push({c:t.c,r:t.r,dx:(Math.random()-.5)*1.1,dy:(Math.random()-.2)*.5,s:.08+Math.random()*.12*Math.min(2,hp/15),a:Math.random()*6.28,u:und});
+    const n=Math.min(5,1+Math.round(hp/12));for(let i=0;i<n;i++)B.blood.push({c:t.c,r:t.r,dx:(Math.random()-.5)*1.1,dy:(Math.random()-.2)*.5,s:.06+Math.random()*Math.random()*.2*Math.min(2,hp/12),a:Math.random()*6.28,u:und,t:B.round||0});
     if(B.blood.length>80)B.blood.splice(0,B.blood.length-80)}}catch(e){}
   return r};
 /** Zeichnet die Blutspuren unter Gefallene und Lebende. */
-function drawBlood(ctx){if(!B||!B.blood||!B.blood.length)return;ctx.save();
+function drawBlood(ctx){if(!B||!B.blood||!B.blood.length)return;ctx.save();const snow=B.wx==='schnee',R=B.round||0;
   for(const b of B.blood){const[x,y]=center(b.c,b.r),px=x+b.dx*HS,py=y+HS*.3+b.dy*HS*.4,rx=b.s*HS,ry=rx*.5;
-    ctx.fillStyle=b.u?'rgba(150,145,130,.55)':(B.wx==='schnee'?'rgba(120,10,8,.78)':'rgba(80,8,6,.62)');
-    ctx.beginPath();ctx.ellipse(px,py,rx,ry,b.a*.2,0,7);ctx.fill();
-    ctx.beginPath();ctx.arc(px+Math.cos(b.a)*rx*1.6,py+Math.sin(b.a)*ry*1.6,rx*.28,0,7);ctx.fill()}
+    // v71.11: weicher Rand, Alter dunkelt von Rot nach Braun
+    const age=Math.min(1,Math.max(0,(R-(b.t==null?R:b.t))/4));
+    const c=b.u?[150,145,130]:[Math.round(118-age*52),Math.round(10+age*20),Math.round(8+age*8)],a0=b.u?.55:(snow?.8:.66)-age*.12;
+    ctx.save();ctx.translate(px,py);ctx.rotate(b.a*.2);ctx.scale(1,ry/rx);
+    const gr=ctx.createRadialGradient(0,0,rx*.15,0,0,rx);gr.addColorStop(0,`rgba(${c},${a0})`);gr.addColorStop(.6,`rgba(${c},${a0*.8})`);gr.addColorStop(1,`rgba(${c},0)`);
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle=`rgba(${c},${a0*.7})`;ctx.beginPath();ctx.arc(px+Math.cos(b.a)*rx*1.5,py+Math.sin(b.a)*ry*1.5,rx*.2,0,7);ctx.fill()}
   ctx.restore()}
+/* v71.11: Laufbahn-Abzeichen auf der Schulter (auch im Kampf und am Handy erkennbar) */
+function shoulderBadge(o){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||typeof badgeSVG!=='function')return'';
+  const b=badgeSVG(o.job);if(!b)return'';
+  return `<g transform="translate(22.9 21.4) scale(.5) translate(-12 -52)"><circle cx="12" cy="52" r="10.2" fill="#0b0d0f" opacity=".55"/>${b}</g>`}
