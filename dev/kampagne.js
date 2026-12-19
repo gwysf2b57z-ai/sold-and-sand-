@@ -73,7 +73,8 @@ const BOT = () => {
       if (S.crisis && pw >= 5 && n >= 5 && hp > .85) return { c: S.crisis.lair.c, r: S.crisis.lair.r, why: 'Krise' };
       if (S.story && S.story.target && pw >= 2.5 + (S.story.act || 0) * 1.5 && hp > .8) return { c: S.story.target.c, r: S.story.target.r, why: 'Hauptgeschichte' };
       if (S.pq && S.pq.target && hp > .8) return { c: S.pq.target.c, r: S.pq.target.r, why: 'Persönliche Geschichte' };
-      if (S.active && (hp < .85 || n < 3)) return null; // geschwächt: erst rasten, nicht denselben Auftrag erneut angehen
+      if (S.active && n < 3) { const t = S.towns.filter(x => wtile(x.c, x.r).v).sort((a, b) => hdist(a.c, a.r, S.party.c, S.party.r) - hdist(b.c, b.r, S.party.c, S.party.r))[0]; if (t && !townHere()) return { c: t.c, r: t.r, why: 'Stadt (Leute anwerben)' }; }
+      if (S.active && hp < .85) return null; // geschwächt: erst rasten, nicht denselben Auftrag erneut angehen
       if (S.active) return { c: S.active.target.c, r: S.active.target.r, why: 'Auftrag' };
       const here = townHere(); let towns = S.towns.filter(t => t !== here && wtile(t.c, t.r).v); if (!towns.length) { towns = S.towns.filter(t => t !== here); /* Bot-Fix v71.2: ohne sichtbare Nachbarstadt nicht ewig rasten, sondern losziehen */ }
       towns = towns.sort((a, b) => hdist(a.c, a.r, S.party.c, S.party.r) - hdist(b.c, b.r, S.party.c, S.party.r));
