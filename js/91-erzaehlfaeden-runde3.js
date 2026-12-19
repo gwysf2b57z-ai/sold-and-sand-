@@ -14,18 +14,22 @@ Object.assign(FIG80,{
      else{n.push('Jost geht wieder. Er gibt der Kompanie die Schuld, und vielleicht hat er recht.');f80G('jost',-1,n)}chron('Jost besucht das Grab seines Bruders '+(st.heldName||'')+'.')},andenken:null}})();
 
 /** Ein Volk, mit dem gerade Krieg herrscht (Name für die Texte). */
-function f91krieg(){try{const v=Object.keys(S.krieg||{}).find(k=>!(S.besiegt||{})[k]);return v?{v,name:(VOELKER[v]&&VOELKER[v].name)||'Feinde'}:null}catch(e){return null}}
-const f91vk=st=>{if(!st.vk){const k=f91krieg();st.vk=k?k.name:'des Feindes'}return st.vk};
+/* Volksnamen mit Artikel kommen aus js/33 (VOLKFORM): [Nominativ, Akkusativ, Dativ, Genitiv, Mehrzahl]. */
+const F91VOLK=Object.fromEntries(Object.entries(VOLKFORM).map(([k,f])=>[k,[f[1],f[3]]]));
+function f91krieg(){try{const v=Object.keys(S.krieg||{}).find(k=>!(S.besiegt||{})[k]);return v?{v}:null}catch(e){return null}}
+/** Volk im Krieg mit Artikel: f91vk(st) = Akkusativ („gegen das Hainvolk“), f91vkG(st) = Genitiv („des Hainvolks“). */
+const f91vkP=st=>{if(!st.vkk){const k=f91krieg();st.vkk=k&&F91VOLK[k.v]?k.v:'_'}return F91VOLK[st.vkk]||['den Feind','des Feindes']};
+const f91vk=st=>f91vkP(st)[0],f91vkG=st=>f91vkP(st)[1];
 
 FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
  {id:'lazarett',titel:'Kriegsasche',figuren:['lene'],rueck:'das Feldlazarett',
   keim:()=>!!f91krieg(),hinweis:()=>'Er beginnt, wenn irgendwo Krieg herrscht.',
   akte:[
-   {titel:'Das Feldlazarett',text:st=>`Hinter der Front gegen die ${f91vk(st)} steht eine Scheune, aus der es nach Essig und Eiter riecht. Die Feldscherin Lene Brack, die Ärmel bis über die Ellbogen rot, sieht euch an. „Ihr habt Hände. Ich brauche Hände.“ Auf dem Stroh liegen Verwundete beider Seiten.`,
+   {titel:'Das Feldlazarett',text:st=>`Hinter der Front gegen ${f91vk(st)} steht eine Scheune, aus der es nach Essig und Eiter riecht. Die Feldscherin Lene Brack, die Ärmel bis über die Ellbogen rot, sieht euch an. „Ihr habt Hände. Ich brauche Hände.“ Auf dem Stroh liegen Verwundete beider Seiten.`,
     o:[{t:'Verwundete beider Seiten tragen',a:'schutz',g:{lene:2},f:{beide:1},run:n=>{w48xp(10,n);return'Bis zum Morgen schleppt ihr Männer, die sich gestern noch umbringen wollten. Einer der Feinde hält eure Hand, bis er stirbt.'}},
        {t:'Nur die eigenen Leute versorgen',a:'haerte',g:{lene:-1},f:{eigene:1},run:n=>{w48rep(3,n);return'Ihr tragt die Verbündeten hinein und lasst die anderen draußen liegen. Lene sagt nichts. Sie geht nach draußen.'}},
        {t:'Die Arzneikiste mitnehmen',a:'gier',g:{lene:-2},f:{kiste:1},run:n=>{w48heal(20,n);return'Die Kiste ist schwer und voller Tinkturen. Lene sieht euch nach, bis ihr hinter dem Hügel verschwunden seid.'}}]},
-   {titel:'Ein Gefangener spricht',text:st=>`Ein verwundeter Krieger der ${f91vk(st)} winkt euch heran.`+(st.fl.beide?' Er erkennt euch aus der Scheune.':'')+' In einer Schlucht verstecken sich Frauen, Kinder und Alte seines Volkes. Der Hauptmann eurer Verbündeten weiß davon und will die Schlucht morgen ausräuchern.',
+   {titel:'Ein Gefangener spricht',text:st=>`Ein verwundeter Krieger ${f91vkG(st)} winkt euch heran.`+(st.fl.beide?' Er erkennt euch aus der Scheune.':'')+' In einer Schlucht verstecken sich Frauen, Kinder und Alte seines Volkes. Der Hauptmann eurer Verbündeten weiß davon und will die Schlucht morgen ausräuchern.',
     o:[{t:'Die Schlucht heimlich warnen',a:'list',g:{lene:1},f:{gewarnt:1},run:()=>'Ihr schickt einen Hirtenjungen mit einer Nachricht. Als der Rauch am Morgen aufsteigt, ist die Schlucht leer.'},
        {t:'Dem Hauptmann helfen',a:'haerte',g:{lene:-2},f:{geraeuchert:1},run:n=>{w48gold(70,n);w48rep(4,n);return'Ihr haltet den Ausgang. Was herauskommt, kann nicht kämpfen. Der Hauptmann zahlt gut.'}},
        {t:'Die Leute selbst hinausgeleiten',a:'schutz',g:{lene:2},f:{geleitet:1},run:()=>({text:'Am Ausgang der Schlucht warten Plünderer, die von dem Versteck gehört haben.',battle:f80kampf('Die Schlucht',['deserteur','dieb','dieb','wilderer'],R(80,120))})}]},
@@ -43,7 +47,7 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
   verloren:'Die Plünderer behalten den Ausgang der Schlucht. Was aus den Leuten wird, erfahrt ihr nicht.'},
 
  {id:'spielmann',titel:'Das Lied von der Brücke',figuren:['fahrwig'],rueck:'den Spielmann',
-  keim:()=>((S.feuer&&S.feuer.log||[]).length>=6)||S.day>=30,hinweis:()=>'Abende am Lagerfeuer locken ihn an.',
+  keim:()=>((S.feuer&&S.feuer.log||[]).length>=6)||S.day>=30,hinweis:()=>'Abende am Lagerfeuer locken ihn an, und irgendwann kommt er ohnehin vorbei.',
   heldTot:{titel:'Ein Lied für {held}',vorab:'Fahrwig erfährt am Feuer, dass {held} gefallen ist.',text:'Er stimmt die Laute und singt das Lied von der Brücke zu Ende, mit einer neuen Strophe. In ihr kommt {held} vor.',run:n=>{w48band(4,n)},andenken:'Fahrwigs Lied'},
   akte:[
    {titel:'Ein Platz am Feuer',text:()=>'Ein hagerer Mann mit einer Laute fragt, ob er sich ans Feuer setzen darf. Er nennt sich Fahrwig. Ungefragt singt er von einer Kompanie, die vor zwanzig Jahren unter rotem Banner zog und an einer Brücke im Moor unterging. Er singt gut. Und er schaut dabei {held} an.',

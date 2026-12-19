@@ -26,7 +26,7 @@ const FIG80={
 };
 const GUNST80=g=>g<=-3?'Todfeind':g<=-1?'misstraut euch':g>=3?'verbündet':g>=1?'gewogen':'kennt euch';
 function f80Init(){if(!S.f80)S.f80={aktiv:[],done:[],gunst:{},met:[],next:S.day+2,andenken:[],spuren:[]};const f=S.f80;
-  ['aktiv','done','met','andenken','spuren'].forEach(k=>{if(!Array.isArray(f[k]))f[k]=[]});if(!f.gunst)f.gunst={};if(typeof f.next!=='number')f.next=S.day+2;return f}
+  ['aktiv','done','met','andenken','spuren','gefallen'].forEach(k=>{if(!Array.isArray(f[k]))f[k]=[]});if(!f.gunst)f.gunst={};if(typeof f.next!=='number')f.next=S.day+2;return f}
 const f80Gunst=k=>(f80Init().gunst[k]||0);
 /** Ändert die Gunst einer Figur und meldet, wenn sich ihre Haltung ändert. */
 function f80G(k,d,n){const f=f80Init();if(!FIG80[k])return;if(!f.met.includes(k))f.met.push(k);const alt=f.gunst[k]||0,neu=clamp(alt+d,-3,3);f.gunst[k]=neu;
@@ -195,12 +195,12 @@ function f80HeldWahl(def){let r=S.roster.slice().sort((a,b)=>b.lvl-a.lvl);if(def
 function runFaden(){const f=f80Init();let st=f80Faellig();
   if(!st){const b=f80Bereit();if(!b.length)return Promise.resolve(null);const d=b.find(x=>x.strang)||pick(b);const h=f80HeldWahl(d);
     st={id:d.id,akt:0,tag:S.day,fl:{},log:[],held:h?h.id:null,heldName:h?h.name:'',start:S.day};f.aktiv.push(st);f.next=S.day+R(F80.startPause[0],F80.startPause[1])}
-  if(!f80held(st)&&st.held!=null){const d=f80Def(st.id);if(d.heldTot&&S.day>=st.start)return f80HeldGefallen(st,d);const h=f80HeldWahl(d);if(h){st.held=h.id;st.heldName=h.name}}
+  if(!f80held(st)&&st.held!=null){const d=f80Def(st.id);if(d.heldTot&&f.gefallen.includes(st.held))return f80HeldGefallen(st,d);const h=f80HeldWahl(d);if(h){st.held=h.id;st.heldName=h.name}}
   if(st.ausgang)return f80Nachkampf(st);
   return f80Show(st)}
 function f80KopfHTML(def){const f=f80Init();return def.figuren.filter(k=>f.met.includes(k)).map(k=>{const g=f80Gunst(k);return`<span class="chip f80-g ${g>0?'gut':g<0?'boese':''}">${esc(FIG80[k].name)}: ${esc(GUNST80(g))}</span>`}).join('')}
 /** Wendet ein Ende an und gibt das HTML dafür zurück. */
-function f80Beenden(st,def,ek,n,eigen){const f=f80Init(),e=eigen||def.enden[ek]||{titel:'Ausgang offen',text:'Die Geschichte verläuft sich auf der Straße.'};
+function f80Beenden(st,def,ek,n,eigen){const f=f80Init(),e0=eigen||def.enden[ek]||{titel:'Ausgang offen',text:'Die Geschichte verläuft sich auf der Straße.'},e=Object.assign({},e0,{titel:fill80(e0.titel,st)});
   try{if(e.run)e.run(n,st)}catch(err){errLog('f80',err&&err.message,'ende '+def.id)}
   if(e.spur)f80Spur(def.id+':'+ek,e.spur,n);
   if(e.andenken)f80andenken(e.andenken,n);
@@ -219,7 +219,7 @@ function f80KampfMerken(st,def,battle,oi,ende){battle.f80={id:def.id};st.wartet=
 function f80Show(st){const def=f80Def(st.id),akt=def.akte[st.akt];
   return new Promise(res=>{
     const text=fill80(akt.text(st),st);const opts=akt.o.map((o,i)=>({o,i})).filter(x=>!x.o.zeig||x.o.zeig(st));
-    const label=`${def.strang?'Handlungsstrang':'Erzählfaden'} · ${def.titel} · Akt ${st.akt+1} von ${def.akte.length}`;
+    const label=def.kurz?`Wiedersehen · ${def.titel.replace(/^Wiedersehen: /,'')}`:`${def.strang?'Handlungsstrang':'Erzählfaden'} · ${def.titel} · Akt ${st.akt+1} von ${def.akte.length}`;
     showOverlay(`<div class="weg48 f80"><span class="label">${esc(label)} · Tag ${S.day}</span><h2>${esc(akt.titel)}</h2><div class="f80-figs">${f80KopfHTML(def)}</div><p>${esc(text)}</p><div class="list">${opts.map(x=>`<button data-f80="${x.i}" ${x.o.ok&&!x.o.ok()?'disabled':''}>${esc(fill80(x.o.t,st))}${x.o.ok&&!x.o.ok()&&/gold/i.test(String(x.o.ok))?' <small>(zu wenig Gold)</small>':''}</button>`).join('')}</div></div>`);
     $('overlay-root').querySelectorAll('button[data-f80]').forEach(b=>b.onclick=()=>{
       const oi=+b.dataset.f80,o=akt.o[oi],n=[];let r,battle=null;
@@ -259,14 +259,15 @@ function f80Nachkampf(st){const def=f80Def(st.id),akt=def.akte[st.kampfAkt!=null
 /** Fäden mit persönlicher Bindung (def.heldTot) enden eigen, wenn ihr Held nicht mehr in der Kompanie ist. */
 function f80HeldGefallen(st,def){return new Promise(res=>{const n=[];st.wartet=null;st.ausgang=null;st.endeOffen=null;
   const extra=f80Beenden(st,def,'heldtot',n,def.heldTot);save();
-  f80Ergebnis(def,def.heldTot.titel,fill80(def.heldTot.vorab||'Die Geschichte hat ihren Menschen verloren.',st),n,null,extra,'',null,res)})}
+  f80Ergebnis(def,fill80(def.heldTot.titel,st),fill80(def.heldTot.vorab||'Die Geschichte hat ihren Menschen verloren.',st),n,null,extra,'',null,res)})}
 /** Ergebnis eines Faden-Kampfes festhalten (aus finishBattle, im Test direkt). */
 function f80KampfEnde(c,outcome){if(!c||!c.f80)return;const st=f80Init().aktiv.find(x=>x.id===c.f80.id&&x.wartet==='kampf');if(!st)return;
   st.wartet=null;st.ausgang=outcome==='win'?'sieg':'niederlage';st.tag=S.day}
 const finishBattle__80_vor=finishBattle;
-function finishBattle__80(outcome){let note='';try{if(B&&!B.over&&B.contract&&B.contract.f80){f80KampfEnde(B.contract,outcome);const d=f80Def(B.contract.f80.id);
+function finishBattle__80(outcome){let note='';const vor=(S.roster||[]).map(m=>m.id);try{if(B&&!B.over&&B.contract&&B.contract.f80){f80KampfEnde(B.contract,outcome);const d=f80Def(B.contract.f80.id);
     if(d)note=`Erzählfaden „${d.titel}“: `+(outcome==='win'?'Das spricht sich herum. Wie es ausgeht, erfahrt ihr gleich auf der nächsten Reise.':'Diesmal nicht. Auf der nächsten Reise könnt ihr entscheiden, ob ihr es noch einmal versucht.')}}catch(e){errLog('f80',e&&e.message,'finishBattle')}
   const r=finishBattle__80_vor.apply(this,arguments);
+  try{if(S.f80){const f=f80Init(),noch=new Set(S.roster.map(m=>m.id));vor.forEach(id=>{if(!noch.has(id))f.gefallen.push(id)});if(f.gefallen.length>60)f.gefallen.splice(0,f.gefallen.length-60)}}catch(e){errLog('f80',e&&e.message,'gefallen')}
   if(note)try{const h=document.querySelector('#overlay-root h2');if(h)h.insertAdjacentHTML('afterend',`<p class="hint f80-kb">${esc(note)}</p>`)}catch(e){}
   return r}
 finishBattle=finishBattle__80;
