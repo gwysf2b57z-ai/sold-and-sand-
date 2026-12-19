@@ -219,7 +219,7 @@ function f80KampfMerken(st,def,battle,oi,ende){battle.f80={id:def.id};st.wartet=
 function f80Show(st){const def=f80Def(st.id),akt=def.akte[st.akt];
   return new Promise(res=>{
     const text=fill80(akt.text(st),st);const opts=akt.o.map((o,i)=>({o,i})).filter(x=>!x.o.zeig||x.o.zeig(st));
-    const label=`${def.strang?'Handlungsstrang':'Erzählfaden'} · ${def.titel} · Akt ${st.akt+1} von ${def.akte.length}`;
+    const label=def.kurz?`Wiedersehen · ${def.titel.replace(/^Wiedersehen: /,'')}`:`${def.strang?'Handlungsstrang':'Erzählfaden'} · ${def.titel} · Akt ${st.akt+1} von ${def.akte.length}`;
     showOverlay(`<div class="weg48 f80"><span class="label">${esc(label)} · Tag ${S.day}</span><h2>${esc(akt.titel)}</h2><div class="f80-figs">${f80KopfHTML(def)}</div><p>${esc(text)}</p><div class="list">${opts.map(x=>`<button data-f80="${x.i}" ${x.o.ok&&!x.o.ok()?'disabled':''}>${esc(fill80(x.o.t,st))}${x.o.ok&&!x.o.ok()&&/gold/i.test(String(x.o.ok))?' <small>(zu wenig Gold)</small>':''}</button>`).join('')}</div></div>`);
     $('overlay-root').querySelectorAll('button[data-f80]').forEach(b=>b.onclick=()=>{
       const oi=+b.dataset.f80,o=akt.o[oi],n=[];let r,battle=null;
