@@ -11,8 +11,8 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   const r1=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));SPEED=400;
    const o={txt:[],enden:{},kaempfe:0,schritte:0,haenger:0,gramfeld:0};
    for(let lauf=0;lauf<(window.innerWidth>1000?40:12);lauf++){
-    newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('soeldner',{lvl:2}));
-    S.gold=lauf%3?2000:20;S.day=30;S.wins=10;S.renown=60;ensureVoelker();S.krieg[Object.keys(VOELKER).find(k=>k!=='mensch')||Object.keys(VOELKER)[0]]={since:1,siege:0};S.feuer={log:[1,2,3,4,5,6],neu:0};S.lehen57={stufe:1,c:S.party.c,r:S.party.r};S.wegNach=[];delete S.f80;if(S.nem)S.nem.list=[];{const e=nemCreate({foe:'deserteur',kind:'sieg',origin:'kompanie'});e.met=1;e.alive=false;e.died=20}
+    newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('soeldner',{lvl:2}),makeMerc('soeldner',{lvl:8}));
+    S.gold=lauf%3?2000:20;S.day=lauf%2?90:30;S.ash={day0:1,stage:1,sites:[],wave:0,pending:null,king:false,depth:0,best:0,falls:0,runs:0};S.wins=10;S.renown=60;ensureVoelker();{const vb=Object.keys(VOELKER).filter(k=>!VOELKER[k].hostile);S.bund[vb[lauf%vb.length]]=1}S.krieg[Object.keys(VOELKER).find(k=>k!=='mensch')||Object.keys(VOELKER)[0]]={since:1,siege:0};S.feuer={log:[1,2,3,4,5,6],neu:0};S.lehen57={stufe:1,c:S.party.c,r:S.party.r};S.wegNach=[];delete S.f80;if(S.nem)S.nem.list=[];{const e=nemCreate({foe:'deserteur',kind:'sieg',origin:'kompanie'});e.met=1;e.alive=false;e.died=20}
     let guard=0;const siegQuote=lauf%2?1:.4;
     while(guard++<90){f80Init();S.day++;S.f80.next=0;S.f80.aktiv.forEach(st=>{if(st.tag>S.day)st.tag=0});S.wegNach=[];
       if(!f80Due())break;const p=runSaga();let b=null,klicks=0;
@@ -65,6 +65,11 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    S.lehen57={stufe:1,c:S.party.c,r:S.party.r};const r0=S.renown||0;restDay();restDay();restDay();const r1=S.renown;
    const c=S.party.c;S.party.c=c+1;advanceHours(1,[]);S.party.c=c;restDay();restDay();return{doppelt:S.f80.andenken.length,erst:r1-r0,danach:S.renown-r1}});
   const ok3b=r3b.doppelt===1&&r3b.erst===1&&r3b.danach===1;if(!ok3b)bad++;console.log(ok3b?'OK ':'!! ',label,'Trude/Duplikate',JSON.stringify(r3b));
+  const r3c=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('soeldner',{lvl:3}));f80Init();f80andenken('Ein abgegriffener Schwertgriff',[]);
+   advanceHours(1,[]);const alt=S.roster.map(m=>m.xp).join();advanceHours(1,[]);const alt2=S.roster.map(m=>m.xp).join();const neu=makeMerc('bauer');neu.lvl=1;neu.xp=0;S.roster.push(neu);advanceHours(1,[]);const x1=neu.xp+neu.lvl*1000;advanceHours(1,[]);advanceHours(1,[]);const nb=(neu.bio||[]).filter(b=>/Schwertgriff/.test(b.t)).length;
+   f80andenken('Glut aus der alten Esse',[]);showView('world');startBattle(w48kampf('Probe',['aschenknecht'],10));await w(100);const glut=B.log.some(l=>/Glut aus der alten Esse/.test(l.t));finishBattle('win');await w(50);closeOverlay();
+   return{altGleich:alt===alt2,neuXp:x1>1000,einmal:nb===1,glut}});
+  const ok3c=r3c.altGleich&&r3c.neuXp&&r3c.einmal&&r3c.glut;if(!ok3c)bad++;console.log(ok3c?'OK ':'!! ',label,'Schwertgriff/Glut',JSON.stringify(r3c));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
   if(OUT){await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const sec=document.querySelector('.f80s');if(sec)sec.scrollIntoView()});await shot('f80-reiter');
