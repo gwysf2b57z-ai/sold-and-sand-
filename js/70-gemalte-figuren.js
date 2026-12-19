@@ -81,3 +81,21 @@ function figExtras(o){let g='';
   if(o.apron)g+=f3P('M27.2 25.6 C30 25.2 34 25.2 36.8 25.6 L38.6 43.2 C34.4 44 29.6 44 25.4 43.2Z',o.apron,.6)+`<path d="M23.6 26 C27 24.8 37 24.8 40.4 26" stroke="${shade(o.apron,-.35)}" stroke-width=".7" fill="none"/><path d="M29.6 30 L29 42.6 M34.4 30 L35 42.6" stroke="${shade(o.apron,-.25)}" stroke-width=".35" opacity=".7"/>`;
   if(o.scarf)g+=f3P('M27.2 12.2 C26.8 7.2 29.4 5 32 5 C34.6 5 37.2 7.2 36.8 12.2 C36 9.6 34.2 8.2 32 8.2 C29.8 8.2 28 9.6 27.2 12.2Z',o.scarf,.6)+f3P('M35.8 10.6 C37.6 12.4 38.2 15.2 37.4 17.6 L35.6 16.8 C36.2 14.8 36 12.6 35.8 10.6Z',shade(o.scarf,-.15),.5)+f3P('M27.2 12.2 C27 14.4 27.4 15.8 28.2 16.8 L27 17 C26.2 15.4 26.4 13.6 27.2 12.2Z',o.scarf,.4);
   return g}
+/** Schöpfkelle statt Waffe (Mutter Wendel). Griff in der Hand (F3H), Kelle oben. */
+function f3Ladle(){const[hx,hy]=F3H;return f3L(hx-.4,hy+2.4,hx+2.8,hy-15,'#8a6238',1)+`<path d="M${hx+.6} ${hy-17.4} C${hx+.8} ${hy-14.6} ${hx+5.6} ${hy-14.4} ${hx+6} ${hy-17.6} Z" fill="#9aa2a6" stroke="${INK}" stroke-width=".6"/><path d="M${hx+1.6} ${hy-16.8} C${hx+2.6} ${hy-15.8} ${hx+4} ${hy-15.8} ${hx+5} ${hy-16.8}" stroke="#eef2f4" stroke-width=".4" fill="none"/>`}
+
+/* v71.10: Blutspuren. Jeder Treffer mit Lebensschaden hinterlässt Spritzer am Boden des Feldes (bleiben bis Kampfende,
+   höchstens 80). Untote und Tiere ohne Blut: Untote hinterlassen Staub. */
+const fxHit__70_vor=fxHit;
+fxHit=function(t,hp,arm,sev){const r=fxHit__70_vor.apply(this,arguments);
+  try{if(B&&t&&hp>0&&!FXLOW){B.blood=B.blood||[];const und=t.foe&&FOES[t.foe]&&FOES[t.foe].race==='untot'||(t.ref&&t.ref.race==='untot');
+    const n=Math.min(5,1+Math.round(hp/12));for(let i=0;i<n;i++)B.blood.push({c:t.c,r:t.r,dx:(Math.random()-.5)*1.1,dy:(Math.random()-.2)*.5,s:.08+Math.random()*.12*Math.min(2,hp/15),a:Math.random()*6.28,u:und});
+    if(B.blood.length>80)B.blood.splice(0,B.blood.length-80)}}catch(e){}
+  return r};
+/** Zeichnet die Blutspuren unter Gefallene und Lebende. */
+function drawBlood(ctx){if(!B||!B.blood||!B.blood.length)return;ctx.save();
+  for(const b of B.blood){const[x,y]=center(b.c,b.r),px=x+b.dx*HS,py=y+HS*.3+b.dy*HS*.4,rx=b.s*HS,ry=rx*.5;
+    ctx.fillStyle=b.u?'rgba(150,145,130,.55)':(B.wx==='schnee'?'rgba(120,10,8,.78)':'rgba(80,8,6,.62)');
+    ctx.beginPath();ctx.ellipse(px,py,rx,ry,b.a*.2,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(px+Math.cos(b.a)*rx*1.6,py+Math.sin(b.a)*ry*1.6,rx*.28,0,7);ctx.fill()}
+  ctx.restore()}

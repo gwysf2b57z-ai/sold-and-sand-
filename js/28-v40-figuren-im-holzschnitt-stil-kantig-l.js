@@ -191,7 +191,7 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   if(o.sling)s+=f3P('M38 22 L44 30 L37 30Z','#ddd6c4',.5);
   s+=f3P('M42 20.4 C40.6 20 39.2 20.6 38.5 21.6 C38.8 24.4 39.3 27.2 39.8 30 C40.9 30.2 42 29.9 42.9 29.4 C43.2 26.4 42.9 23.4 42 20.4Z',farm)+f3P('M42.9 29.4 C42 29.9 40.9 30.2 39.8 30 C40.5 32.3 41.4 34.5 42.4 36.6 C43.4 36.6 44.5 36.3 45.4 35.8 C44.7 33.6 43.9 31.4 42.9 29.4Z',farm)+(A.sh?f3P('M41.6 32.6 C42.6 32.3 43.6 32 44.4 31.6 L45.4 35.8 C44.5 36.3 43.4 36.6 42.4 36.6Z',shade(AC[0],.05),.5):'');
   // Waffe + Hand
-  s+=f3Weapon(w);
+  s+=o.ladle&&typeof f3Ladle==='function'?f3Ladle():f3Weapon(w);
   const LEGW=WEAPONS[o.weapon]&&WEAPONS[o.weapon].legendary,tp=F3WTIP[w];
   if(LEGW&&tp)s+=`<circle cx="${tp[0]}" cy="${tp[1]}" r="5" fill="#ffd36a" opacity=".28"/><path d="M${tp[0]} ${tp[1]-4} L${tp[0]+.9} ${tp[1]-.9} L${tp[0]+4} ${tp[1]} L${tp[0]+.9} ${tp[1]+.9} L${tp[0]} ${tp[1]+4} L${tp[0]-.9} ${tp[1]+.9} L${tp[0]-4} ${tp[1]} L${tp[0]-.9} ${tp[1]-.9}Z" fill="#fff3c4"/>`;
   s+=weapFX(o);
