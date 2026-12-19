@@ -3,25 +3,28 @@
    Baut auf js/80–98 auf. Neu: Mettes Buch der Gefallenen (nur wenn Mette im Tross geblieben ist)
    und ein Söldner, der seinen Sold beim Würfeln verspielt hat. */
 Object.assign(FIG80,{
-  wendelin:{name:'Wendelin Graumark',rolle:'Reicher Kaufmann, der einen Sohn verloren hat'},
+  wendelin:{name:'Wendelin Graumark',rolle:'Reicher Kaufmann, dessen Kind bei euch gefallen ist'},
   wirt:{name:'Der Wirt zum Goldenen Becher',rolle:'Würfelt mit gezinkten Knochen'},
 });
 
+/** Graumarks Kind ist einer eurer eigenen Gefallenen (S.f80.toteNamen, js/80). Wird beim ersten Lesen fest gemerkt. */
+const f99kind=st=>{if(!st.kind){const t=f80Init().toteNamen;const x=t[t.length-1]||{name:'ein junger Söldner',sex:'m'};st.kind={name:x.name,sex:x.sex}}const k=st.kind,w=k.sex==='f';return{name:k.name,w,kind:w?'Tochter':'Sohn',ihn:w?'sie':'ihn',einer:w?'eine':'einer'}};
+
 FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
  {id:'mettebuch',titel:'Das Buch der Gefallenen',figuren:['mette','wendelin'],rueck:'Mettes Buch',
-  keim:()=>f92spaeter('kohle',25)&&f80Ende('kohle')==='frieden'&&f80Gunst('mette')>=0,hinweis:()=>'Erst wenn Mette mit der Kompanie zieht und eine Weile gezeichnet hat.',
+  keim:()=>f92spaeter('kohle',25)&&f80Ende('kohle')==='frieden'&&f80Gunst('mette')>=0&&f80Init().toteNamen.length>0,hinweis:()=>'Erst wenn Mette mit der Kompanie zieht und schon jemanden aus der Kompanie gezeichnet hat, der gefallen ist.',
   akte:[
    {titel:'Ein Mann mit Siegelring',text:()=>'Ein Kaufmann in pelzbesetztem Mantel bleibt vor Mettes Wagen stehen und blättert in ihrem Buch, bevor jemand ihn daran hindern kann. Es ist das Buch, in das Mette jeden zeichnet, der in der Kompanie gefallen ist. „Achtzig Gold“, sagt er. Er heißt Wendelin Graumark, und seine Hände zittern.',
     o:[{t:'Mette entscheiden lassen',a:'ehre',g:{mette:2},f:{mette:1},run:()=>'Mette nimmt ihm das Buch aus der Hand, sehr ruhig. „Das sind keine Bilder zum Verkaufen.“ Der Kaufmann nickt, als hätte er genau das erwartet, und geht trotzdem nicht.'},
-       {t:'Fragen, warum er es will',a:'list',g:{wendelin:1},f:{gefragt:1},run:()=>'„Mein Sohn hat in einer Kompanie gedient“, sagt Graumark. „Ich habe kein Bild von ihm. Ich dachte, vielleicht …“ Er spricht den Satz nicht zu Ende.'},
-       {t:'Das Buch verkaufen',a:'gier',g:{mette:-3,wendelin:1},ende:'verkauft',run:n=>{w48gold(60,n);return'Ihr handelt ihn auf sechzig herunter, weil er so schnell zugreift. Mette sieht zu und sagt kein Wort. Am Abend fängt sie ein neues Buch an.'}}]},
-   {titel:'Ein Gesicht auf Seite neun',text:st=>(st.fl.gefragt?'':'Graumark kommt am nächsten Tag wieder und erzählt von seinem Sohn, der in einer Kompanie gedient hat. ')+'Mette blättert lange. Auf Seite neun, von einer Kompanie, an der sie lange vor euch vorbeigezogen ist, findet sie ein junges Gesicht mit derselben Nase wie Graumark.',
+       {t:'Fragen, warum er es will',a:'list',g:{wendelin:1},f:{gefragt:1},run:(n,st)=>{const k=f99kind(st);return`„Mein ${k.kind} hat bei euch gedient“, sagt Graumark. „${k.name}. Ich habe kein Bild von ${k.w?'ihr':'ihm'}. Ich dachte, vielleicht …“ Er spricht den Satz nicht zu Ende.`}},
+       {t:'Das Buch verkaufen',a:'gier',g:{mette:-3,wendelin:1},ende:'verkauft',run:n=>{w48gold(80,n);return'Ihr nehmt die achtzig, bevor er es sich anders überlegt. Mette sieht zu und sagt kein Wort. Am Abend fängt sie ein neues Buch an.'}}]},
+   {titel:'Ein Gesicht auf Seite neun',text:st=>{const k=f99kind(st);return(st.fl.gefragt?'':`Graumark kommt am nächsten Tag wieder. ${k.w?'Seine Tochter':'Sein Sohn'} hat bei euch gedient, sagt er: ${k.name}. `)+`Mette blättert lange. Auf Seite neun findet sie ${k.name}, so wie sie ${k.ihn} in der Nacht nach dem Kampf gezeichnet hat. Dieselbe Nase wie Graumark.`},
     o:[{t:'Ihm das Bild zeigen',a:'ehre',g:{wendelin:2},f:{gezeigt:1},run:()=>'Graumark setzt sich auf die Deichsel und sieht das Bild an, sehr lange. Dann bedankt er sich bei Mette, nicht bei euch.'},
        {t:'Mette eine Abschrift zeichnen lassen',a:'schutz',g:{mette:1,wendelin:2},f:{abschrift:1},run:()=>'Mette zeichnet die ganze Nacht beim Licht der Laterne. Am Morgen liegt eine zweite Zeichnung neben der ersten, kaum zu unterscheiden.'},
        {t:'Das Bild nicht zeigen',a:'wolf',g:{wendelin:-1},f:{verschwiegen:1},run:()=>'Mette klappt das Buch zu. „Ich kenne ihn nicht“, sagt sie. Später fragt sie euch, ob das richtig war. Ihr wisst es nicht.'}]},
    {titel:'Was ein Bild wert ist',text:st=>st.fl.verschwiegen?'Graumark reist ab, ohne Bild. Mette sieht ihm lange nach.'
       :st.fl.abschrift?'Graumark hält die Abschrift in beiden Händen, als könnte sie zerbrechen. „Was schulde ich euch?“':'Graumark steht noch einmal vor dem Wagen. „Ich habe ihn gesehen“, sagt er. „Das ist mehr, als ich hatte.“',
-    o:[{t:'Nichts annehmen',a:'ehre',g:{mette:1},ende:'geschenk',zeig:st=>!st.fl.verschwiegen,run:()=>'„Er war einer von uns“, sagt Mette. „Söldner verkaufen sich. Ihre Gesichter nicht.“'},
+    o:[{t:'Nichts annehmen',a:'ehre',g:{mette:1},ende:'geschenk',zeig:st=>!st.fl.verschwiegen,run:(n,st)=>{const k=f99kind(st);return`„${k.w?'Sie':'Er'} war ${k.einer} von uns“, sagt Mette. „Söldner verkaufen sich. Ihre Gesichter nicht.“`}},
        {t:'Eine Spende für die Gräber annehmen',a:'schutz',ende:'spende',zeig:st=>!st.fl.verschwiegen,run:n=>{w48gold(40,n);return'Graumark legt einen Beutel hin. „Für Steine auf den Gräbern“, sagt er. Mette nickt, und das Geld bleibt in einer eigenen Kiste.'}},
        {t:'Weiterziehen',a:'wolf',ende:'still',run:()=>'Das Buch liegt wieder auf Mettes Knien, als ihr losfahrt.'}]}],
   enden:{
@@ -32,12 +35,12 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
   verloren:'Das Buch bleibt bei Mette.'},
 
  {id:'wuerfel',titel:'Gezinkte Knochen',figuren:['wirt'],rueck:'die gezinkten Knochen',
-  keim:()=>S.day>=15&&S.gold>=40&&S.roster.length>=3,hinweis:()=>'Wer Gold in der Kasse hat, hat auch jemanden, der damit würfeln will.',
+  keim:()=>S.day>=15&&S.roster.length>=3,hinweis:()=>'Wer Sold in der Tasche hat, findet auch jemanden, der damit würfeln will.',
   heldOk:m=>(m.traits||[]).some(t=>t==='gierig'||t==='trinker')||m.lvl<=4,
   heldTot:{titel:'Eine Schuld, die keiner eintreibt',vorab:'{held} ist gefallen, bevor die Sache mit dem Würfeln geklärt war.',text:'Der Wirt schickt keinen Boten mehr. Die Kompanie trinkt an diesem Abend nicht im Goldenen Becher.',run:n=>{w48band(2,n)},andenken:null},
   akte:[
-   {titel:'Ein leerer Beutel',text:()=>'{held} sitzt am Morgen mit grauem Gesicht am Feuer, der Beutel leer. Vierzig Gold, der ganze Sold eines Monats, sind weg: eine lange Nacht im Goldenen Becher, Würfel mit dem Wirt, erst Glück, dann keines mehr. Aus der Kriegskasse fehlt nichts, aber {held} schämt sich, als hätte es sie getroffen.',
-    o:[{t:'{held} vor allen bestrafen',a:'haerte',f:{strafe:1},run:(n,st)=>{const m=f80held(st);if(m)bioAdd(m,'Wurde vor der Kompanie für verspielte Kriegskasse bestraft.');return'{held} schleppt eine Woche lang das Wasser für alle. Niemand lacht, aber alle sehen zu.'}},
+   {titel:'Ein leerer Beutel',text:()=>'{held} sitzt am Morgen mit grauem Gesicht am Feuer, der Beutel leer. Vierzig Gold, der ganze Sold eines Monats, sind weg: eine lange Nacht im Goldenen Becher, Würfel mit dem Wirt, erst Glück, dann keines mehr. Aus der Kriegskasse fehlt nichts, aber {held} schämt sich, als wäre es die Kriegskasse gewesen.',
+    o:[{t:'{held} vor allen bestrafen',a:'haerte',f:{strafe:1},run:(n,st)=>{const m=f80held(st);if(m)bioAdd(m,'Wurde vor der Kompanie für verspielten Sold bestraft.');return'{held} schleppt eine Woche lang das Wasser für alle. Niemand lacht, aber alle sehen zu.'}},
        {t:'Die Würfel des Wirts sehen wollen',a:'list',f:{wuerfel:1},run:()=>'{held} hat einen der Würfel mitgehen lassen, aus Trotz. Ihr wiegt ihn in der Hand. Er ist schwerer auf einer Seite.'},
        {t:'Es dabei bewenden lassen',a:'schutz',f:{verziehen:1},run:n=>{w48band(1,n);return'„Jeder verliert mal.“ {held} sieht euch an, als hätte man mit einer Strafe besser leben können.'}}]},
    {titel:'Im Goldenen Becher',text:st=>(st.fl.wuerfel?'Mit dem gezinkten Würfel in der Tasche ':'Am Abend ')+'geht ihr zum Goldenen Becher. Der Wirt ist ein breiter Mann mit kleinen Augen und großen Freunden. Er lächelt, als er {held} sieht. „Noch eine Runde?“',
