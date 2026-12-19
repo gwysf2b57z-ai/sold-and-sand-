@@ -286,7 +286,7 @@ function sagaDue__80(){let d=false;try{d=f80Due()}catch(e){errLog('f80',e&&e.mes
 sagaDue=sagaDue__80;
 const runSaga__80_vor=runSaga;
 function runSaga__80(){let fall=false;try{fall=!nachDue()&&f80Due()}catch(e){errLog('f80',e&&e.message,'runSaga')}
-  if(fall){if(S.saga&&S.saga.next<=S.day)S.saga.next=S.day+1;F80_LAUF=true;const p=runFaden();Promise.resolve(p).then(()=>{F80_LAUF=false},()=>{F80_LAUF=false});return p}return runSaga__80_vor.apply(this,arguments)}
+  if(fall){if(S.saga&&S.saga.next<=S.day)S.saga.next=S.day+1;F80_LAUF=true;let p;try{p=runFaden()}catch(e){F80_LAUF=false;throw e}Promise.resolve(p).then(()=>{F80_LAUF=false},()=>{F80_LAUF=false});return p}return runSaga__80_vor.apply(this,arguments)}
 runSaga=runSaga__80;
 
 /* ---------- Kompanie-Reiter: Erzählfäden ---------- */
