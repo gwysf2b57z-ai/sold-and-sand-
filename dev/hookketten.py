@@ -12,7 +12,7 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'js', '[0-9][0-9]-*.js'))):
     s = open(f, encoding='utf-8').read(); fn = os.path.basename(f)
     for m in re.finditer(r'(?m)^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(', s):
         base.setdefault(m.group(1), fn)
-    for m in re.finditer(r'(?m)^([A-Za-z_$][\w$]*)=(\1__\d\d[a-z]?);', s):
+    for m in re.finditer(r'(?m)^([A-Za-z_$][\w$]*)=(\1__\d{2,3}[a-z]?);', s):
         chains.setdefault(m.group(1), []).append((m.group(2), fn))
 print('# Einhänge-Ketten in Sold und Stahl\n')
 print('Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.')

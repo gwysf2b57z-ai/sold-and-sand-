@@ -29,7 +29,7 @@ function showOverlay__101(html){const r=showOverlay__101_vor.apply(this,argument
     const zs=B.tod101.map(x=>`<div class="tod101-li">✚ <b>${esc(x.n)}</b> lag schon still, doch der Atem kehrt zurück.${x.inj?' <i>'+esc(x.inj)+'</i>':''}</div>`).join('');
     const box=`<div class="tod101-box"><div class="tod101-h">Dem Tod entrissen</div>${zs}</div>`;
     const d=document.querySelector('#overlay-root .dialog');
-    if(d){const at=d.querySelector('.abk-sum')||d.querySelector('h2');if(at)at.insertAdjacentHTML('afterend',box);else d.insertAdjacentHTML('afterbegin',box)}
+    if(d){const at=d.querySelector('.h82-card')||d.querySelector('.abk-sum')||d.querySelector('h2');if(at)at.insertAdjacentHTML('afterend',box);else d.insertAdjacentHTML('afterbegin',box)}
     else if(typeof toast==='function')toast('Dem Tod entrissen: '+B.tod101.map(x=>x.n).join(', '));
     B.tod101=null}}catch(e){errLog('tod101',e&&e.message,'overlay')}
   return r}
