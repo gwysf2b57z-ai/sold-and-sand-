@@ -75,3 +75,9 @@ function snowCaps(g,objs){g.save();for(const o of objs){const[k,x,y,s]=o;g.fillS
   else if(k==='r'||k==='r2'){const ss=k==='r2'?s*.6:s;g.beginPath();g.ellipse(x-ss*.1,y-ss*.68,ss*.62,ss*.22,-.08,0,7);g.fill();g.stroke()}
   else if(k==='b'){g.beginPath();g.ellipse(x,y-s*.55,s*.5,s*.18,0,0,7);g.fill()}}
   g.restore()}
+
+/* v71.9: Zusätze am Körper, aufgerufen am Ende von figureSVG3 (js/28). Kopftuch und Schürze (z. B. Mutter Wendel). */
+function figExtras(o){let g='';
+  if(o.apron)g+=f3P('M27.2 25.6 C30 25.2 34 25.2 36.8 25.6 L38.6 43.2 C34.4 44 29.6 44 25.4 43.2Z',o.apron,.6)+`<path d="M23.6 26 C27 24.8 37 24.8 40.4 26" stroke="${shade(o.apron,-.35)}" stroke-width=".7" fill="none"/><path d="M29.6 30 L29 42.6 M34.4 30 L35 42.6" stroke="${shade(o.apron,-.25)}" stroke-width=".35" opacity=".7"/>`;
+  if(o.scarf)g+=f3P('M27.2 12.2 C26.8 7.2 29.4 5 32 5 C34.6 5 37.2 7.2 36.8 12.2 C36 9.6 34.2 8.2 32 8.2 C29.8 8.2 28 9.6 27.2 12.2Z',o.scarf,.6)+f3P('M35.8 10.6 C37.6 12.4 38.2 15.2 37.4 17.6 L35.6 16.8 C36.2 14.8 36 12.6 35.8 10.6Z',shade(o.scarf,-.15),.5)+f3P('M27.2 12.2 C27 14.4 27.4 15.8 28.2 16.8 L27 17 C26.2 15.4 26.4 13.6 27.2 12.2Z',o.scarf,.4);
+  return g}

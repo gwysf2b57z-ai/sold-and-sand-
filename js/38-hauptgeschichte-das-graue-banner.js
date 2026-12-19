@@ -8,7 +8,7 @@ FOES.corvin={name:'Ser Corvin Ascher',hp:[150,160],ms:[78,82],rs:[40,45],md:[18,
 FOES.koenig={name:'Die Bleiche Krone',race:'untot',hp:[240,260],ms:[84,90],rs:[40,45],md:[20,23],rd:[18,20],init:[100,106],weapons:['zweihaender'],armors:['gotisch'],xp:400,boss:true,fearless:true};
 
 const STORY_CAST={
-  wendel:{name:'Mutter Wendel',rolle:'Marketenderin der Kompanie',fig:{side:'p',race:'mensch',weapon:'knueppel',armor:'kleidung',col:'#9a4a26'}},
+  wendel:{name:'Mutter Wendel',rolle:'Marketenderin der Kompanie',fig:{side:'p',race:'mensch',weapon:'knueppel',armor:'kleidung',col:'#9a4a26',bgcol:'#2e3d48',scarf:'#d8c8a0',apron:'#cfc3a4'}},
   corvin:{name:'Ser Corvin Ascher',rolle:'Verräter, einst Leutnant des Hauptmanns',fig:{side:'e',race:'mensch',weapon:'bastard',armor:'gotisch'}},
   ilsa:{name:'Ilsa Dorn',rolle:'Hauptfrau der Grauen Wölfe',fig:{side:'e',race:'mensch',weapon:'bastard',armor:'brigant'}},
   krone:{name:'Die Bleiche Krone',rolle:'Ein König, der nicht sterben will',fig:{side:'e',race:'untot',weapon:'zweihaender',armor:'gotisch'}},
