@@ -1,4 +1,4 @@
-// Test v75: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
+// Test v75.1: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
 function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);let ok=false;try{ok=f.startsWith(ROOT+path.sep)&&fs.statSync(f).isFile()}catch(e){}if(!ok){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
@@ -42,9 +42,17 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   console.log(ok2?'OK ':'!! ',label,'Altstand/Reiter',JSON.stringify(r2).slice(0,240));
   // 2b) Fällt der Held bei Gleiches Blut, endet der Faden am Grab
   const r2b=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();showView('world');S.roster.push(makeMerc('soeldner',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('jaeger',{lvl:2}));delete S.f80;f80Init();
-   const h=S.roster[0];S.f80.aktiv=[{id:'blut',akt:1,tag:0,fl:{held:1},log:[],held:h.id,heldName:h.name,start:0}];S.f80.gunst.jost=2;S.f80.met=['jost'];S.roster=S.roster.filter(m=>m!==h);S.day=10;
+   const h=S.roster[0];S.f80.aktiv=[{id:'blut',akt:1,tag:0,fl:{held:1},log:[],held:h.id,heldName:h.name,start:0}];S.f80.gunst.jost=2;S.f80.met=['jost'];S.roster=S.roster.filter(m=>m!==h);S.f80.gefallen.push(h.id);S.day=10;
    const p=runSaga();await w(20);const t=document.querySelector('#overlay-root').innerText;document.getElementById('f80-ok').click();await p;
    return{ende:(S.f80.done[0]||{}).ende,jost:S.roster.some(m=>/^Jost/.test(m.name)),bad:/undefined|NaN|\{held\}/.test(t)}});
+  const r2c=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();showView('world');S.roster.push(makeMerc('soeldner',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('jaeger',{lvl:2}));delete S.f80;f80Init();
+   const h=S.roster[0];S.f80.aktiv=[{id:'spielmann',akt:2,tag:0,fl:{},log:[],held:h.id,heldName:h.name,start:0}];S.roster=S.roster.filter(m=>m!==h);S.day=10;
+   const p=runSaga();await w(20);const t=document.querySelector('#overlay-root').innerText;closeOverlay();
+   S.f80.aktiv=[{id:'spielmann',akt:2,tag:0,fl:{},log:[],held:h.id,heldName:h.name,start:0}];S.f80.gefallen.push(h.id);const p2=runSaga();await w(20);const t2=document.querySelector('#overlay-root').innerText;document.getElementById('f80-ok').click();await p2;
+   return{entlassen:/Die Brücke im Moor/.test(t),gefallen:/Ein Lied für/.test(t2)&&!/\{held\}/.test(t2+JSON.stringify(S.f80.done))}});
+  const ok2c=r2c.entlassen&&r2c.gefallen;if(!ok2c)bad++;console.log(ok2c?'OK ':'!! ',label,'Entlassen/gefallen',JSON.stringify(r2c));
+  const r2d=await pg.evaluate(()=>{const o={};for(const v of Object.keys(F91VOLK)){const st={};S.krieg={[v]:{since:1}};S.besiegt={};o[v]=FAEDEN80.find(f=>f.id==='lazarett').akte[0].text(st)+' '+FAEDEN80.find(f=>f.id==='lazarett').akte[1].text({fl:{},vkk:st.vkk})}return Object.values(o).filter(t=>/die Die|der Hainvolk|die Hainvolk|undefined/.test(t))});
+  if(r2d.length)bad++;console.log(r2d.length?'!! ':'OK ',label,'Volksnamen',r2d.slice(0,2));
   const ok2b=r2b.ende==='heldtot'&&r2b.jost&&!r2b.bad;if(!ok2b)bad++;console.log(ok2b?'OK ':'!! ',label,'Held gefallen',JSON.stringify(r2b));
   // 3) Andenken wirken: Feder gibt Moral im Kampf, Mette hält Gefallene in der Chronik
   const r3=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('soeldner',{lvl:3}),makeMerc('dieb',{lvl:2}));f80Init().andenken.push({name:'Eine schwarze Feder',tag:1},{name:'Mettes Kohlebild der Kompanie',tag:1});
