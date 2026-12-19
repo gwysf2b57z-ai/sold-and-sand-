@@ -1,4 +1,4 @@
-// Test v74.1: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
+// Test v75: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
 function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);let ok=false;try{ok=f.startsWith(ROOT+path.sep)&&fs.statSync(f).isFile()}catch(e){}if(!ok){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
@@ -12,7 +12,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    const o={txt:[],enden:{},kaempfe:0,schritte:0,haenger:0,gramfeld:0};
    for(let lauf=0;lauf<(window.innerWidth>1000?40:12);lauf++){
     newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('soeldner',{lvl:2}));
-    S.gold=lauf%3?2000:20;S.day=30;S.wins=10;S.renown=60;S.wegNach=[];delete S.f80;if(S.nem)S.nem.list=[];{const e=nemCreate({foe:'deserteur',kind:'sieg',origin:'kompanie'});e.met=1;e.alive=false;e.died=20}
+    S.gold=lauf%3?2000:20;S.day=30;S.wins=10;S.renown=60;ensureVoelker();S.krieg[Object.keys(VOELKER).find(k=>k!=='mensch')||Object.keys(VOELKER)[0]]={since:1,siege:0};S.feuer={log:[1,2,3,4,5,6],neu:0};S.wegNach=[];delete S.f80;if(S.nem)S.nem.list=[];{const e=nemCreate({foe:'deserteur',kind:'sieg',origin:'kompanie'});e.met=1;e.alive=false;e.died=20}
     let guard=0;const siegQuote=lauf%2?1:.4;
     while(guard++<60){f80Init();S.f80.next=0;S.f80.aktiv.forEach(st=>{if(st.tag>S.day)st.tag=0});S.wegNach=[];
       if(!f80Due())break;const p=runSaga();let b=null,klicks=0;
@@ -40,6 +40,12 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    renderCamp();await w(50);const sec=document.querySelector('.f80s');return{due0,leer,titel,txt:sec?sec.innerText:''}});
   const ok2=r2.due0===false&&r2.leer&&/Akt 2 von/.test(r2.txt)&&/Gesichter der Straße|Was in der Luft/.test(r2.txt);if(!ok2)bad++;
   console.log(ok2?'OK ':'!! ',label,'Altstand/Reiter',JSON.stringify(r2).slice(0,240));
+  // 2b) Fällt der Held bei Gleiches Blut, endet der Faden am Grab
+  const r2b=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();showView('world');S.roster.push(makeMerc('soeldner',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('jaeger',{lvl:2}));delete S.f80;f80Init();
+   const h=S.roster[0];S.f80.aktiv=[{id:'blut',akt:1,tag:0,fl:{held:1},log:[],held:h.id,heldName:h.name,start:0}];S.f80.gunst.jost=2;S.f80.met=['jost'];S.roster=S.roster.filter(m=>m!==h);S.day=10;
+   const p=runSaga();await w(20);const t=document.querySelector('#overlay-root').innerText;document.getElementById('f80-ok').click();await p;
+   return{ende:(S.f80.done[0]||{}).ende,jost:S.roster.some(m=>/^Jost/.test(m.name)),bad:/undefined|NaN|\{held\}/.test(t)}});
+  const ok2b=r2b.ende==='heldtot'&&r2b.jost&&!r2b.bad;if(!ok2b)bad++;console.log(ok2b?'OK ':'!! ',label,'Held gefallen',JSON.stringify(r2b));
   // 3) Andenken wirken: Feder gibt Moral im Kampf, Mette hält Gefallene in der Chronik
   const r3=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('soeldner',{lvl:3}),makeMerc('dieb',{lvl:2}));f80Init().andenken.push({name:'Eine schwarze Feder',tag:1},{name:'Mettes Kohlebild der Kompanie',tag:1});
    showView('world');startBattle(w48kampf('Probe',['dieb'],10));await w(100);const feder=B.log.some(l=>/schwarze Feder/.test(l.t));
