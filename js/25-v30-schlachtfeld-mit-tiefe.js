@@ -182,6 +182,7 @@ function draw(now){
   if(typeof drawBlood==='function')drawBlood(ctx);
   for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75*(lookW(d.weapon)==='biss'?1:1.3);const img=figBmp(d.ref?figOf(d.ref):{side:d.side,foe:d.foe,look:d.name,job:d.job,weapon:d.weapon,armor:d.armorKey,race:d.foe&&FOES[d.foe].race},true,fw,k>=1&&!d.downed?'grey':'',true);
     if(k>=1&&!d.dusted){d.dusted=1;fxDust(x+(d.side==='e'?1:-1)*fw*.45,y+HS*.35)}
+    if(k>=1&&typeof drawDropped==='function')drawDropped(ctx,d,x,y+HS*.35,fw);
     if(img){const ox=(((d.c*7+d.r*3)%3)-1)*HS*.16*k,oy=(((d.c+d.r*5)%3)-1)*HS*.06*k;ctx.save();if(k>.3){ctx.fillStyle=`rgba(10,8,6,${.32*k})`;ctx.beginPath();ctx.ellipse(x+ox,y+HS*.38+oy,fw*.46,HS*.2,0,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.translate(x+ox,y+HS*.35+oy);ctx.rotate((d.side==='e'?1:-1)*k*Math.PI/2*.92);if(d.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.95,fw,fw);ctx.restore()}}
   B.xray=null;const live=B.units.filter(x=>!x.dead).map(v=>[v,unitPos(v,now)]).sort((a,b)=>a[1][1]-b[1][1]);
   for(const[v,[x,y0]]of live){
@@ -197,7 +198,7 @@ function draw(now){
     const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.15:v.nem!=null?1.1:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1.08:1.44);
     const img=figBmp(v.ref?{...figOf(v.ref),worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0}:{side:v.side==='p'?'p':'e',foe:v.foe,look:v.name,worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0,job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race},true,fw,fl?'flash':'',true);
     if(v===u&&img)B.xray={img,x,y:gy+HS*.03+bob,fw,flip:team(v)!=='p',gy};
-    if(img){ctx.save();ctx.translate(x,gy+HS*.03+bob);if(team(v)!=='p')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);if(v.stuck)drawStuck(ctx,v,fw);ctx.restore()}
+    if(img){const vp=typeof victPose==='function'?victPose(v,now):0;ctx.save();ctx.translate(x,gy+HS*.03+bob-vp*HS*.1);if(vp)ctx.scale(1+vp*.03,1+vp*.03);if(team(v)!=='p')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);if(v.stuck)drawStuck(ctx,v,fw);ctx.restore()}
     coverFront(ctx,v,x,gy,now);
     if(v.guard){ctx.strokeStyle='rgba(230,190,100,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,gy-fw*.45,fw*.5,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
     const bw=HS*.84,bx=x-bw/2,by=gy+HS*.3;
