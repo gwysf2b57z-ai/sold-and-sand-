@@ -43,15 +43,15 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
 
  {id:'wieder_dagna',titel:'Wiedersehen: Dagna Eisenhut',figuren:['dagna'],rueck:'Dagna',kurz:true,
   keim:()=>f92spaeter('raben',12)&&['bund','achtung','suehne','erbe'].includes(f80Ende('raben')),hinweis:()=>'Wer einen Faden zu Ende bringt, sieht manche Gesichter wieder.',
-  akte:[{titel:'Eine Feder im Wind',text:()=>'Eine schwarze Feder steckt in eurem Wagenrad, daran ein Zettel: „Ruine am Nordhang. Drei Wagen Beute, zwanzig Mann Wache. Mir zu viel. Euch vielleicht nicht. D.“',
+  akte:[{titel:'Eine Feder im Wind',text:()=>'Eine schwarze Feder steckt in eurem Wagenrad, daran ein Zettel: „'+(f80Ende('raben')==='erbe'?'Noch nicht tot. ':'')+'Ruine am Nordhang. Drei Wagen Beute, zwanzig Mann Wache. Mir zu viel. Euch vielleicht nicht. D.“',
     o:[{t:'Die Ruine angreifen',a:'haerte',g:{dagna:1},ende:'beute',run:()=>({text:'Zwanzig Mann waren es nicht. Aber genug.',battle:f80kampf('Die Ruine am Nordhang',['raubritter','schwarzer','armbruster','soldat'],R(180,240))})},
        {t:'Den Zettel ins Feuer werfen',ende:'vorbei',run:()=>'Nicht jede Gelegenheit ist eine. Die Feder behaltet ihr.'}]}],
-  enden:{beute:{titel:'Drei Wagen',text:'Die Beute ist, was Dagna versprochen hat. Auf dem letzten Wagen liegt eine zweite Feder. Sie hat zugesehen.',run:n=>{w48ruhm(3,n);w48waffe(n)},andenken:'Dagnas Federbrief'},
+  enden:{beute:{titel:'Drei Wagen',text:'Die Beute ist, was Dagna versprochen hat. Auf dem letzten Wagen liegt eine zweite Feder. Sie hat zugesehen.',run:n=>{w48ruhm(3,n);w48waffe(n)},andenken:'Die zweite Feder'},
    vorbei:{titel:'Eine Feder mehr',text:'Die Feder steckt jetzt am Banner.',andenken:null}},
   verloren:'Die Ruine hält. Dagna wird es erfahren und wahrscheinlich lachen.'},
 
  {id:'wieder_mette',titel:'Wiedersehen: Mette',figuren:['mette'],rueck:'Mette',kurz:true,
-  keim:()=>f92spaeter('kohle',8)&&f80Ende('kohle')!=='frieden'&&f80Gunst('mette')>=1,hinweis:()=>'Wer einen Faden zu Ende bringt, sieht manche Gesichter wieder.',
+  keim:()=>{if(!f92spaeter('kohle',8)||f80Gunst('mette')<1)return false;const d=f80Init().done.find(x=>x.id==='kohle');return!!(d&&(d.fl?d.fl.kloster:(d.wahl||[]).includes('Sie ins nächste Kloster bringen')))},hinweis:()=>'Wer einen Faden zu Ende bringt, sieht manche Gesichter wieder.',
   akte:[{titel:'Ein Bild an der Klostermauer',text:()=>'An einer Klostermauer hängt eine Kohlezeichnung: eure Kompanie, jeder einzelne erkennbar, sogar die Narben. Darunter steht in ungelenker Schrift ein Name: Mette. Eine Schwester sagt, das Mädchen spreche jetzt, aber nur über euch.',
     o:[{t:'Mette besuchen',a:'schutz',g:{mette:1},ende:'besuch',run:n=>{w48band(3,n);return'Sie rennt euch entgegen und bleibt dann einen Schritt vor euch stehen. Dann zeigt sie euch alle Bilder, die sie seither gemalt hat.'}},
        {t:'Das Bild kaufen und weiterziehen',a:'gier',ende:'bild',ok:()=>S.gold>=20,run:n=>{w48gold(-20,n);return'Die Schwester nimmt das Geld fürs Kloster. Das Bild rollt ihr ein und packt es in den Wagen.'}}]}],
@@ -69,9 +69,14 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
 );
 FAEDEN80.forEach(f=>{if(!WEG_RUECK['f80_'+f.id])WEG_RUECK['f80_'+f.id]=f.rueck});
 Object.assign(ANDENKEN80,{
-  'Trudes Grenzstein':'Rasten im eigenen Lehen bringt +1 Ruhm. Das Dorf erzählt von euch.',
+  'Trudes Grenzstein':'Das erste Rasten nach jeder Rückkehr ins Lehen bringt +1 Ruhm. Das Dorf erzählt von euch.',
+  'Die zweite Feder':'Im Kampf +5 Moral für alle. Die Raben sehen zu.',
 });
 const restDay__92_vor=restDay;
 function restDay__92(){const r=restDay__92_vor.apply(this,arguments);
-  try{if(S.f80&&f80Hat('Trudes Grenzstein')&&lehenDa())S.renown=(S.renown||0)+1}catch(e){errLog('f92',e&&e.message,'restDay')}return r}
+  try{const f=S.f80;if(f&&f80Hat('Trudes Grenzstein')&&lehenDa()&&f.trudeWeg!==false){S.renown=(S.renown||0)+1;f.trudeWeg=false}}catch(e){errLog('f92',e&&e.message,'restDay')}return r}
 restDay=restDay__92;
+/* Wer das Lehen verlässt, bekommt bei der Rückkehr wieder einen Ruhmespunkt von Trudes Dorf. */
+const advanceHours__92_vor=advanceHours;
+function advanceHours__92(){const r=advanceHours__92_vor.apply(this,arguments);try{if(S.f80&&!lehenDa())S.f80.trudeWeg=true}catch(e){}return r}
+advanceHours=advanceHours__92;
