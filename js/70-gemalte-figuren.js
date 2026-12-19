@@ -103,7 +103,51 @@ function drawBlood(ctx){if(!B||!B.blood||!B.blood.length)return;ctx.save();const
     ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore();
     ctx.fillStyle=`rgba(${c},${a0*.7})`;ctx.beginPath();ctx.arc(px+Math.cos(b.a)*rx*1.5,py+Math.sin(b.a)*ry*1.5,rx*.2,0,7);ctx.fill()}
   ctx.restore()}
-/* v71.11: Laufbahn-Abzeichen auf der Schulter (auch im Kampf und am Handy erkennbar) */
-function shoulderBadge(o){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||typeof badgeSVG!=='function')return'';
-  const b=badgeSVG(o.job);if(!b)return'';
-  return `<g transform="translate(22.9 21.4) scale(.5) translate(-12 -52)"><circle cx="12" cy="52" r="10.2" fill="#0b0d0f" opacity=".55"/>${b}</g>`}
+/* v71.11/v71.12: Laufbahn-Abzeichen auf der Schulter. Gemalt statt Knopf: aufgenähter Stoffflicken
+   (Rang 0), dann Brosche aus Bronze, Silber, Gold (Rang 1, 2, ab 3), Symbol eingeprägt. */
+const BADGE_GLYPH={schildtraeger:'shield',haudegen:'axe',schuetze:'arrows',feldscher:'cross'};
+const BADGE_METAL=[null,['#d29a58','#8a5626','#3e2410'],['#eef1f4','#a4abb2','#4a5058'],['#ffe08a','#c8962e','#5a3c0c']];
+function shoulderBadge(o){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||typeof glyphSVG!=='function')return'';
+  const J=JOBS[o.job];if(!J)return'';const gk=BADGE_GLYPH[o.job]||J.glyph;if(!gk)return'';
+  const lvl=Math.min(3,o.rank||0),M=BADGE_METAL[lvl],jc=JOBCOL[o.job]||'#6a5a40';
+  const ink=M?['','#241204','#22262c','#3a2002'][lvl]:shade(jc,.75);
+  const gl=gk==='cross'?`<path d="M12 47.2 V56.8 M7.2 52 H16.8" stroke="${M?'#8a1e12':'#e8d8c0'}" stroke-width="2.8" stroke-linecap="round"/>`:glyphSVG(gk,ink);
+  const id='bd'+(++FIGN);let base;
+  if(!M){// Stoffflicken: Schildform in Laufbahnfarbe mit Ziernaht
+    base=f3P('M5.4 45.6 H18.6 V52 Q18.6 57.4 12 60 Q5.4 57.4 5.4 52Z',shade(jc,.08),.9)+`<path d="M7 47.2 H17 V52 Q17 56.2 12 58.2 Q7 56.2 7 52Z" fill="none" stroke="${shade(jc,.55)}" stroke-width=".7" stroke-dasharray="1.1 .9"/>`;
+  }else{
+    base=`<defs><radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="${M[0]}"/><stop offset=".65" stop-color="${M[1]}"/><stop offset="1" stop-color="${M[2]}"/></radialGradient></defs>`+
+      `<circle cx="12" cy="52.4" r="8" fill="${INK}" opacity=".55"/><circle cx="12" cy="52" r="7.6" fill="url(#${id})" stroke="${INK}" stroke-width=".9"/>`+
+      `<circle cx="12" cy="52" r="6.1" fill="none" stroke="${M[2]}" stroke-width=".5" opacity=".7"/>`+(lvl>=3?`<g fill="${M[0]}"><circle cx="12" cy="44.9" r=".9"/><circle cx="12" cy="59.1" r=".9"/><circle cx="4.9" cy="52" r=".9"/><circle cx="19.1" cy="52" r=".9"/></g>`:'');
+  }
+  const hi=M?`<g transform="translate(12 52) scale(.88) translate(-12.5 -52.5)" opacity=".6">${gk==='cross'?'':glyphSVG(gk,M[0])}</g>`:'';
+  return `<g transform="translate(22.9 21.6) scale(.52) translate(-12 -52)">${base}${hi}<g transform="translate(12 52) scale(.88) translate(-12 -52)">${gl}</g></g>`}
+/* v71.12: Siegesmoment (Idee X). Ergänzt Zeitlupe und "Sieg!" aus js/62 um aufsteigende
+   Glutfunken über den Siegern und kurz glimmenden Boden unter ihren Füßen. */
+const VICT={B:null,t0:0,ms:2200,p:[]};
+if(typeof kwSieg==='function'){const kwSieg__70_vor=kwSieg;
+  kwSieg=function(t,sub){const fresh=B&&KW.siegB!==B;const r=kwSieg__70_vor.apply(this,arguments);
+    try{if(fresh&&!FXLOW&&B&&KW.siegB===B){VICT.B=B;VICT.held=null;VICT.t0=performance.now();VICT.p=[];
+      for(const u of B.units.filter(x=>!x.dead&&team(x)==='p'))for(let i=0;i<9;i++)VICT.p.push({u,dx:(Math.random()-.5)*1.1,d:Math.random()*.55,v:.7+Math.random()*.8,w:Math.random()*6.28,s:.7+Math.random()*1.1})}}catch(e){errLog('grafik',String(e),'kwSieg')}
+    return r}}
+const draw__70_vor=draw;
+draw=function(now){draw__70_vor(now);
+  try{if(!VICT.B||VICT.B!==B||$('view-battle').hidden)return;const T=(now-VICT.t0)/VICT.ms;if(T>1||T<0){if(T>1)VICT.B=null;return}
+    const ctx=cv.getContext('2d');ctx.save();ctx.globalCompositeOperation='lighter';
+    const seen=new Set();
+    for(const p of VICT.p){const u=p.u;const[x,y]=center(u.c,u.r),gy=y+HS*.42;
+      if(!seen.has(u)){seen.add(u);const a=.42*Math.sin(Math.min(1,T*2.2)*Math.PI/2)*(1-T);
+        const g=ctx.createRadialGradient(x,gy,0,x,gy,HS*.8);g.addColorStop(0,`rgba(255,140,50,${a})`);g.addColorStop(1,'rgba(255,90,20,0)');
+        ctx.fillStyle=g;ctx.save();ctx.translate(x,gy);ctx.scale(1,.42);ctx.translate(-x,-gy);ctx.beginPath();ctx.arc(x,gy,HS*.8,0,7);ctx.fill();ctx.restore()}
+      const k=(T-p.d)/(1-p.d);if(k<=0||k>=1)continue;
+      const px=x+p.dx*HS+Math.sin(p.w+k*5)*HS*.12,py=gy-k*p.v*HS*2.6,r=Math.max(.8,HS*.05*p.s*(1-k*.6));
+      ctx.globalAlpha=Math.min(1,k*5)*(1-k);ctx.fillStyle=k<.5?'#ffd27a':'#ff7a2a';ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();
+      ctx.globalAlpha*=.35;ctx.beginPath();ctx.arc(px,py,r*2.6,0,7);ctx.fill()}
+    ctx.restore()}catch(e){errLog('grafik',String(e),'sieg')}};
+/* Das Ergebnis-Fenster wartet beim Sieg kurz, damit Zeitlupe, "Sieg!" und Funken zu sehen sind
+   (vorher lag das Fenster sofort über dem Feld). Nur einmal je Kampf, nur wenn der Siegesmoment läuft. */
+const showOverlay__70_vor=showOverlay;
+showOverlay=function(html,wide){try{if(VICT.B&&B===VICT.B&&B.over&&!VICT.held&&/^\s*<h2>Sieg<\/h2>/.test(html)){
+    const wait=Math.max(0,1300-(performance.now()-VICT.t0));if(wait>60){VICT.held=B;const a=arguments,self=this;
+      setTimeout(()=>{if($('overlay-root').innerHTML===''||VICT.held===B)showOverlay__70_vor.apply(self,a)},wait);return}}}catch(e){errLog('grafik',String(e),'showOverlay')}
+  return showOverlay__70_vor.apply(this,arguments)};
