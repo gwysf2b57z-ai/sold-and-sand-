@@ -27,7 +27,7 @@ const TREE=[
     {id:'schnell',name:'Schnellschuss',desc:'Fernangriffe kosten 1 AP weniger.'},
     {id:'kalt',name:'Kaltblütig',desc:'Darf auch neben Feinden schießen (Bedrängt −10). Ohne dieses Talent ist das unmöglich.'},
     {id:'laeufer',name:'Waldläufer',desc:'+1 Aktionspunkt und +10 Initiative.'},
-    {id:'pirsch',name:'Pirschgang',desc:'Wald und Hügel kosten beim Laufen 1 AP weniger.'},
+    {id:'pirsch',name:'Pirschgang',desc:'Wald und Hügel kosten beim Laufen 1 AP weniger. Schüsse durch Wald: nur −5 statt −15 je Waldfeld.'},
     {id:'schatten',name:'Schatten',desc:'+10 Fernkampfabwehr und +5 Nahkampfabwehr.'}]},
   {style:'front',title:'Bollwerk',nodes:[
     {id:'fell',name:'Dickes Fell',desc:'+10 Leben.'},

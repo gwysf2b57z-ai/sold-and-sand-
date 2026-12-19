@@ -138,7 +138,7 @@ function hitChance(a,t,abil){
     const def=t.rd+(tw.rdef||0)+t.guard;mods.push(['Fernabwehr Ziel',-def]);v-=def;
     const d=udist(a,t);if(d>2){const pen=(d-2)*(has(a,'ruhig')?3:5);mods.push(['Entfernung',-pen]);v-=pen}
     if(foesOf(a).some(f=>udist(f,a)===1)){const pen=15;mods.push(['Bedrängt',-pen]);v-=pen}
-    if(tt==='wald'){mods.push(['Ziel im Wald',-10]);v-=10}
+    if(tt==='wald'&&!(typeof SD==='object'&&SD.an)){mods.push(['Ziel im Wald',-10]);v-=10}
   }else{
     v=a.ms;mods.push(['Nahkampf',a.ms]);
     const def=t.md+(tw.mdef||0)+t.guard;mods.push(['Nahkampfabwehr Ziel',-def]);v-=def;

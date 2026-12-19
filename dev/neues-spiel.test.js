@@ -1,4 +1,4 @@
-// Test v85.2: „Neues Spiel“ setzt wirklich alles zurück. Start: node dev/neues-spiel.test.js
+// Test v86.1: „Neues Spiel“ setzt wirklich alles zurück. Start: node dev/neues-spiel.test.js
 // Prüft alle drei Wege (Kopfzeile, Kompanie auflösen, Spielende) gegen einen gespielten Altstand:
 // neuer Spielstand an Tag 1, kein Feld des alten Spiels übrig, Seiten-Speicher frisch, Einstellungen bleiben.
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
