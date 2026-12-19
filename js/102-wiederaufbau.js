@@ -10,7 +10,7 @@
     c) Sichtbar in der Zielleiste mit Fortschritt bis „Die Kompanie steht wieder“.
    Kein Druck, kein Verlust: rein unterstützend, endet von selbst. Zähler S.nb102n. */
 const NB102={
-  abSpitze:4,      // erst wenn die Kompanie einmal mindestens diese Ø-Stufe hatte
+  abSpitze:3,      // erst wenn die Kompanie einmal mindestens diese Ø-Stufe hatte
   start:.6,        // aktiv, wenn Ø-Stufe ≤ Spitze × start
   ende:.75,        // vorbei, wenn Ø-Stufe ≥ Spitze × ende (Abstand verhindert Flackern)
   ep:1.5,          // EP-Faktor für Söldner unter der Ziel-Stufe
