@@ -195,7 +195,7 @@ function f80HeldWahl(def){let r=S.roster.slice().sort((a,b)=>b.lvl-a.lvl);if(def
 function runFaden(){const f=f80Init();let st=f80Faellig();
   if(!st){const b=f80Bereit();if(!b.length)return Promise.resolve(null);const d=b.find(x=>x.strang)||pick(b);const h=f80HeldWahl(d);
     st={id:d.id,akt:0,tag:S.day,fl:{},log:[],held:h?h.id:null,heldName:h?h.name:'',start:S.day};f.aktiv.push(st);f.next=S.day+R(F80.startPause[0],F80.startPause[1])}
-  if(!f80held(st)){const h=f80HeldWahl(f80Def(st.id));if(h){st.held=h.id;st.heldName=h.name}}
+  if(!f80held(st)&&st.held!=null){const d=f80Def(st.id);if(d.heldTot&&S.day>=st.start)return f80HeldGefallen(st,d);const h=f80HeldWahl(d);if(h){st.held=h.id;st.heldName=h.name}}
   if(st.ausgang)return f80Nachkampf(st);
   return f80Show(st)}
 function f80KopfHTML(def){const f=f80Init();return def.figuren.filter(k=>f.met.includes(k)).map(k=>{const g=f80Gunst(k);return`<span class="chip f80-g ${g>0?'gut':g<0?'boese':''}">${esc(FIG80[k].name)}: ${esc(GUNST80(g))}</span>`}).join('')}
@@ -256,6 +256,10 @@ function f80Nachkampf(st){const def=f80Def(st.id),akt=def.akte[st.kampfAkt!=null
       else{st.akt=st.kampfAkt+1;st.tag=S.day+R(F80.pause[0],F80.pause[1])}
       chron(def.titel+': '+r);save();f80Ergebnis(def,'Es dabei belassen',r,n,null,extra,extra?'':'Der Faden geht in ein paar Tagen weiter.',null,res)});
   })}
+/** Fäden mit persönlicher Bindung (def.heldTot) enden eigen, wenn ihr Held nicht mehr in der Kompanie ist. */
+function f80HeldGefallen(st,def){return new Promise(res=>{const n=[];st.wartet=null;st.ausgang=null;st.endeOffen=null;
+  const extra=f80Beenden(st,def,'heldtot',n,def.heldTot);save();
+  f80Ergebnis(def,def.heldTot.titel,fill80(def.heldTot.vorab||'Die Geschichte hat ihren Menschen verloren.',st),n,null,extra,'',null,res)})}
 /** Ergebnis eines Faden-Kampfes festhalten (aus finishBattle, im Test direkt). */
 function f80KampfEnde(c,outcome){if(!c||!c.f80)return;const st=f80Init().aktiv.find(x=>x.id===c.f80.id&&x.wartet==='kampf');if(!st)return;
   st.wartet=null;st.ausgang=outcome==='win'?'sieg':'niederlage';st.tag=S.day}
