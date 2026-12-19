@@ -96,6 +96,8 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   const ok3g=JSON.stringify(r3g)===JSON.stringify(['Der Brief der Mutter','Das Tuch im Dreck']);if(!ok3g)bad++;console.log(ok3g?'OK ':'!! ',label,'Fahrwigs Lieder',JSON.stringify(r3g));
   const r3h=await pg.evaluate(()=>[gen80('Ysolde'),gen80('Windkreis'),gen80('Fritz')].join(','));
   const ok3h=r3h==='Ysoldes,Windkreis’,Fritz’';if(!ok3h)bad++;console.log(ok3h?'OK ':'!! ',label,'Genitiv',r3h);
+  const r3i=await pg.evaluate(()=>{newGame();S.roster=S.roster.slice(0,3);f80Init();const h=S.roster[0];const st={id:'schwester',fl:{},held:h.id,heldName:h.name,log:[]};const n=[];f80Def('schwester').enden.rekrutin.run(n,st);const l=S.roster[S.roster.length-1];return{name:l.name,sex:sexOf(l),por:portOf(l)&&portOf(l).sex}});
+  const ok3i=/^Liesl/.test(r3i.name)&&r3i.sex==='f'&&(r3i.por==null||r3i.por==='f');if(!ok3i)bad++;console.log(ok3i?'OK ':'!! ',label,'Liesl als Rekrutin',JSON.stringify(r3i));
   const ok3e=r3e.ende==='abbruch'&&r3e.tuch&&!r3e.bad;if(!ok3e)bad++;console.log(ok3e?'OK ':'!! ',label,'Erzfeind tot im Faden',JSON.stringify(r3e));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
