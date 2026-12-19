@@ -102,9 +102,9 @@ function badgeSVG(job){
 }
 let FIGN=0;
 function figureSVG(o,bare){
-  const jc=o.side==='e'?foeCol(o):(JOBCOL[o.job]||JOBCOL.rekrut);
+  const jc=o.col||(o.side==='e'?foeCol(o):(JOBCOL[o.job]||JOBCOL.rekrut));
   FIGO=o;const id='f'+[o.side,o.race||'m',o.job||'x',o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0,o.look==null?'':o.look,o.wq||0,o.aq||0,o.worn||0,o.rank||0,o.foe||'',o.cv||0].join('_').replace(/[^a-z0-9_]/gi,'')+'_'+(FIGN=(FIGN+1)%1e6);
-  const bgDef=`<radialGradient id="${id}bg" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="${shade(jc,.18)}"/><stop offset="1" stop-color="${shade(jc,-.62)}"/></radialGradient>`;
+  const bgDef=`<radialGradient id="${id}bg" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="${shade(o.bgcol||jc,.18)}"/><stop offset="1" stop-color="${shade(o.bgcol||jc,-.62)}"/></radialGradient>`;
   const bg=bare?`<ellipse cx="32" cy="61" rx="16" ry="3.4" fill="#000" opacity=".5"/>`:`<rect width="64" height="64" fill="url(#${id}bg)"/><ellipse cx="32" cy="62" rx="22" ry="5" fill="#000" opacity=".3"/>`;
   if(typeof beastSVG3==='function'){const b3=beastSVG3(o,id,bg,bgDef);if(b3)return b3}
   if(o.foe==='sumpfschleicher')return beastSVG(o,id,bg,bgDef);

@@ -196,6 +196,7 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   if(LEGW&&tp)s+=`<circle cx="${tp[0]}" cy="${tp[1]}" r="5" fill="#ffd36a" opacity=".28"/><path d="M${tp[0]} ${tp[1]-4} L${tp[0]+.9} ${tp[1]-.9} L${tp[0]+4} ${tp[1]} L${tp[0]+.9} ${tp[1]+.9} L${tp[0]} ${tp[1]+4} L${tp[0]-.9} ${tp[1]+.9} L${tp[0]-4} ${tp[1]} L${tp[0]-.9} ${tp[1]-.9}Z" fill="#fff3c4"/>`;
   s+=weapFX(o);
   const[hx,hy]=F3H;s+=f3P(`M${hx-1.6} ${hy-1.4} L${hx+1.6} ${hy-1.8} L${hx+1.8} ${hy+1} L${hx-1.4} ${hy+1.4}Z`,skin[0],.6);
+  if(typeof figExtras==='function')s+=figExtras(o);
   const shadow=`<ellipse cx="32" cy="61.2" rx="11" ry="1.8" fill="#000" opacity=".45"/>`;
   return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${defs.replace(/F3(HATCH|MAIL|QUILT|SCALE|LAM|FUR|STEEL|SKIN)/g,id+'$1')}${bg}${bare?shadow:''}<g${raceTransform(o.race)}>${s.replace(/F3(HATCH|MAIL|QUILT|SCALE|LAM|FUR|STEEL|SKIN)/g,id+'$1')}</g>${o.side==='p'&&!bare?badgeSVG(o.job||'rekrut'):''}</svg>`;
 }
