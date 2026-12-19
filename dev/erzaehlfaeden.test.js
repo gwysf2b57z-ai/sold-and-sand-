@@ -98,6 +98,8 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   const ok3h=r3h==='Ysoldes,Windkreis’,Fritz’';if(!ok3h)bad++;console.log(ok3h?'OK ':'!! ',label,'Genitiv',r3h);
   const r3i=await pg.evaluate(()=>{newGame();S.roster=S.roster.slice(0,3);f80Init();const h=S.roster[0];const st={id:'schwester',fl:{},held:h.id,heldName:h.name,log:[]};const n=[];f80Def('schwester').enden.rekrutin.run(n,st);const l=S.roster[S.roster.length-1];return{name:l.name,sex:sexOf(l),por:portOf(l)&&portOf(l).sex}});
   const ok3i=/^Liesl/.test(r3i.name)&&r3i.sex==='f'&&(r3i.por==null||r3i.por==='f');if(!ok3i)bad++;console.log(ok3i?'OK ':'!! ',label,'Liesl als Rekrutin',JSON.stringify(r3i));
+  const r3j=await pg.evaluate(()=>{newGame();while(S.roster.length<MAX_ROSTER)S.roster.push(makeMerc('bauer'));const g0=S.gold;const n=[];F80_LAUF=true;const r=w48rekrut(n,'bauer');F80_LAUF=false;const n2=[];const r2=w48rekrut(n2,'bauer');return{r,gold:S.gold-g0,hinweis:/Kein Platz/.test(n.join()),aussen:r2===false}});
+  const ok3j=r3j.r===false&&r3j.hinweis&&r3j.aussen&&r3j.gold===60;if(!ok3j)bad++;console.log(ok3j?'OK ':'!! ',label,'Voller Kader',JSON.stringify(r3j));
   const ok3e=r3e.ende==='abbruch'&&r3e.tuch&&!r3e.bad;if(!ok3e)bad++;console.log(ok3e?'OK ':'!! ',label,'Erzfeind tot im Faden',JSON.stringify(r3e));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
