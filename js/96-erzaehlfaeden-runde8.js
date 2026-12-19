@@ -8,7 +8,10 @@
 const f96bruder=st=>{if(!st||Array.isArray(st)||!st.fl)return null;if(st.bid==null){const L=f80held(st);const b=L&&wbBruder(L);const m=b!=null?S.roster.find(x=>x.id===b):null;st.bid=m?m.id:-1;st.bName=m?m.name:''}return st.bid>=0?S.roster.find(m=>m.id===st.bid)||null:null};
 const f96bn=st=>{const m=f96bruder(st);return(m?m.name:(st&&st.bName)||'Der Waffenbruder').split(' ')[0]};
 /** Titel der zuletzt erzählten Enden (für Fahrwigs neue Lieder). */
-const f96lieder=()=>{const f=f80Init();return f.done.filter(d=>d.ende!=='offen'&&d.ende!=='vorbei'&&!/^wieder_/.test(d.id)&&d.titel).slice(-2).map(d=>String(d.titel).replace(/\{held\}/g,String(d.held||'einem Söldner').split(' ')[0]))};
+/** Enden, die als Liedtitel nicht tragen. Ein Ende kann mit e.lied einen eigenen Liedtitel bekommen. */
+const F96NICHT=new Set(['Ohne Zeugen','Überwachsen','Hinter der Front']);
+const f96lied=d=>{try{const e=(f80Def(d.id).enden||{})[d.ende];if(e&&e.lied)return e.lied}catch(e){}return d.titel};
+const f96lieder=()=>{const f=f80Init();return f.done.filter(d=>d.ende!=='offen'&&d.ende!=='vorbei'&&d.ende!=='abbruch'&&(d.ende!=='heldtot'||d.id==='spielmann')&&!/^wieder_/.test(d.id)&&d.titel&&!F96NICHT.has(d.titel)&&String(f96lied(d)).trim().split(/\s+/).length>=2).map(d=>Object.assign({},d,{titel:f96lied(d)})).slice(-2).map(d=>String(d.titel).replace(/\{held\}/g,String(d.held||'einem Söldner').split(' ')[0]))};
 
 FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
  {id:'bruderschaft',titel:'Die alte Bande',figuren:[],rueck:'die alte Bande',
@@ -38,7 +41,7 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
 
  {id:'wieder_fahrwig',titel:'Wiedersehen: Fahrwig',figuren:['fahrwig'],rueck:'Fahrwig',kurz:true,
   keim:()=>f92spaeter('spielmann',15)&&f80Ende('spielmann')!=='eisen'&&f80Ende('spielmann')!=='offen'&&f80Gunst('fahrwig')>=0&&f96lieder().length>=1,hinweis:()=>'Wer einen Faden zu Ende bringt, sieht manche Gesichter wieder.',
-  akte:[{titel:'Neue Lieder',text:()=>{const l=f96lieder();return`In einer Schänke hört ihr eine bekannte Stimme. Fahrwig steht auf dem Tisch und singt, und das Lied handelt von euch: „${l[0]}“`+(l[1]?` und danach „${l[1]}“.`:'.')+' Er hat nicht alles richtig, aber die Leute hören zu, als wäre es wahr.'},
+  akte:[{titel:'Neue Lieder',text:()=>{const l=f96lieder();return`In einer Schänke hört ihr eine bekannte Stimme. Fahrwig steht auf dem Tisch und singt von euch, `+(l[1]?`erst „${l[0]}“, dann „${l[1]}“.`:`ein Lied mit dem Namen „${l[0]}“.`)+' Er hat nicht alles richtig, aber die Leute hören zu, als wäre es wahr.'},
     o:[{t:'Ihm die fehlenden Strophen erzählen',a:'ehre',g:{fahrwig:1},ende:'strophen',run:()=>'Ihr setzt euch zu ihm und erzählt, wie es wirklich war. Fahrwig schreibt mit und streicht die Hälfte wieder, weil die Wahrheit sich schlechter reimt.'},
        {t:'Für eine Runde für alle zahlen',a:'schutz',g:{fahrwig:1},ende:'runde',ok:()=>S.gold>=15,run:n=>{w48gold(-15,n);return'Die ganze Schänke trinkt auf die Kompanie, und Fahrwig singt das Lied noch zweimal.'}},
        {t:'Still zuhören und gehen',ende:'vorbei',run:()=>'Ihr hört bis zum Ende zu und geht, bevor jemand euch erkennt.'}]}],
@@ -57,3 +60,5 @@ function startBattle__96(){const r=startBattle__96_vor.apply(this,arguments);
   try{if(S.f80&&f80Hat('Zwei verknotete Bänder')&&B&&B.units){const P=B.units.filter(u=>u.side==='p'&&u.ref);let k=0;
     P.forEach(u=>{const b=wbBruder(u.ref);if(b!=null&&P.some(x=>x.ref.id===b)){u.morale=clamp((u.morale||0)+3,0,100);k++}});if(k)addLog('Die verknoteten Bänder: Waffenbrüder +3 Moral.','sys')}}catch(e){errLog('f96',e&&e.message,'startBattle')}return r}
 startBattle=startBattle__96;
+/* Liedtitel für kurze Enden, die Fahrwig trotzdem besingen soll. */
+(function(){try{const b=f80Def('blut');if(b&&b.enden&&b.enden.heim)b.enden.heim.lied='Der Brief der Mutter'}catch(e){}})();

@@ -92,6 +92,8 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    const p=runSaga();await w(20);const t=document.querySelector('#overlay-root').innerText;document.getElementById('f80-ok').click();await p;
    return{ende:(S.f80.done[0]||{}).ende,bad:/undefined|NaN|\{/.test(t)}});
   const ok3f=r3f.ende==='abbruch'&&!r3f.bad;if(!ok3f)bad++;console.log(ok3f?'OK ':'!! ',label,'Lehrling entlassen',JSON.stringify(r3f));
+  const r3g=await pg.evaluate(()=>{newGame();f80Init();const f=S.f80;f.done=[{id:'blut',ende:'heim',titel:'Heim',tag:1},{id:'lehre',ende:'abbruch',titel:'Eine Lehre ohne Lehrling',tag:2},{id:'kohle',ende:'frieden',titel:'Asche',tag:3},{id:'feindbrief',ende:'verrat',titel:'Das Tuch im Dreck',tag:4}];return f96lieder()});
+  const ok3g=JSON.stringify(r3g)===JSON.stringify(['Der Brief der Mutter','Das Tuch im Dreck']);if(!ok3g)bad++;console.log(ok3g?'OK ':'!! ',label,'Fahrwigs Lieder',JSON.stringify(r3g));
   const ok3e=r3e.ende==='abbruch'&&r3e.tuch&&!r3e.bad;if(!ok3e)bad++;console.log(ok3e?'OK ':'!! ',label,'Erzfeind tot im Faden',JSON.stringify(r3e));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
