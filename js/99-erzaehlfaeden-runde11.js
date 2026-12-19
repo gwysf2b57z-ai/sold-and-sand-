@@ -8,17 +8,19 @@ Object.assign(FIG80,{
 });
 
 /** Graumarks Kind ist einer eurer eigenen Gefallenen (S.f80.toteNamen, js/80). Wird beim ersten Lesen fest gemerkt. */
-const f99kind=st=>{if(!st.kind){const t=f80Init().toteNamen;const x=t[t.length-1]||{name:'ein junger Söldner',sex:'m'};st.kind={name:x.name,sex:x.sex}}const k=st.kind,w=k.sex==='f';return{name:k.name,w,kind:w?'Tochter':'Sohn',ihn:w?'sie':'ihn',einer:w?'eine':'einer'}};
+const f99menschen=()=>f80Init().toteNamen.filter(x=>(x.volk||'mensch')==='mensch');
+const f99kind=st=>{if(!st.kind){const t=f99menschen();const x=t[t.length-1]||{name:'ein junger Söldner',sex:'m'};st.kind={name:x.name,sex:x.sex}}const k=st.kind,w=k.sex==='f',nn=String(k.name).split(' ').slice(1).join(' ');
+  return{name:k.name,w,kind:w?'Tochter':'Sohn',ihn:w?'sie':'ihn',einer:w?'eine':'einer',anders:nn&&nn!=='Graumark'?` ${w?'Sie':'Er'} hat sich bei euch einen anderen Namen gegeben. Ich weiß nicht, warum.`:''}};
 
 FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
  {id:'mettebuch',titel:'Das Buch der Gefallenen',figuren:['mette','wendelin'],rueck:'Mettes Buch',
-  keim:()=>f92spaeter('kohle',25)&&f80Ende('kohle')==='frieden'&&f80Gunst('mette')>=0&&f80Init().toteNamen.length>0,hinweis:()=>'Erst wenn Mette mit der Kompanie zieht und schon jemanden aus der Kompanie gezeichnet hat, der gefallen ist.',
+  keim:()=>f92spaeter('kohle',25)&&f80Ende('kohle')==='frieden'&&f80Gunst('mette')>=0&&f99menschen().length>0,hinweis:()=>'Erst wenn Mette mit der Kompanie zieht und schon jemanden aus der Kompanie gezeichnet hat, der gefallen ist.',
   akte:[
    {titel:'Ein Mann mit Siegelring',text:()=>'Ein Kaufmann in pelzbesetztem Mantel bleibt vor Mettes Wagen stehen und blättert in ihrem Buch, bevor jemand ihn daran hindern kann. Es ist das Buch, in das Mette jeden zeichnet, der in der Kompanie gefallen ist. „Achtzig Gold“, sagt er. Er heißt Wendelin Graumark, und seine Hände zittern.',
     o:[{t:'Mette entscheiden lassen',a:'ehre',g:{mette:2},f:{mette:1},run:()=>'Mette nimmt ihm das Buch aus der Hand, sehr ruhig. „Das sind keine Bilder zum Verkaufen.“ Der Kaufmann nickt, als hätte er genau das erwartet, und geht trotzdem nicht.'},
-       {t:'Fragen, warum er es will',a:'list',g:{wendelin:1},f:{gefragt:1},run:(n,st)=>{const k=f99kind(st);return`„Mein ${k.kind} hat bei euch gedient“, sagt Graumark. „${k.name}. Ich habe kein Bild von ${k.w?'ihr':'ihm'}. Ich dachte, vielleicht …“ Er spricht den Satz nicht zu Ende.`}},
+       {t:'Fragen, warum er es will',a:'list',g:{wendelin:1},f:{gefragt:1},run:(n,st)=>{const k=f99kind(st);return`„Mein ${k.kind} hat bei euch gedient“, sagt Graumark. „${k.name}.${k.anders} Ich habe kein Bild von ${k.w?'ihr':'ihm'}. Ich dachte, vielleicht …“ Er spricht den Satz nicht zu Ende.`}},
        {t:'Das Buch verkaufen',a:'gier',g:{mette:-3,wendelin:1},ende:'verkauft',run:n=>{w48gold(80,n);return'Ihr nehmt die achtzig, bevor er es sich anders überlegt. Mette sieht zu und sagt kein Wort. Am Abend fängt sie ein neues Buch an.'}}]},
-   {titel:'Ein Gesicht auf Seite neun',text:st=>{const k=f99kind(st);return(st.fl.gefragt?'':`Graumark kommt am nächsten Tag wieder. ${k.w?'Seine Tochter':'Sein Sohn'} hat bei euch gedient, sagt er: ${k.name}. `)+`Mette blättert lange. Auf Seite neun findet sie ${k.name}, so wie sie ${k.ihn} in der Nacht nach dem Kampf gezeichnet hat. Dieselbe Nase wie Graumark.`},
+   {titel:'Ein Gesicht auf Seite neun',text:st=>{const k=f99kind(st);return(st.fl.gefragt?'':`Graumark kommt am nächsten Tag wieder. ${k.w?'Seine Tochter':'Sein Sohn'} hat bei euch gedient, sagt er: ${k.name}.${k.anders?' Unter einem anderen Namen, als Graumark selbst trägt.':''} `)+`Mette blättert lange. Auf Seite neun findet sie ${k.name}, so wie sie ${k.ihn} in der Nacht nach dem Kampf gezeichnet hat. Dieselbe Nase wie Graumark.`},
     o:[{t:'Ihm das Bild zeigen',a:'ehre',g:{wendelin:2},f:{gezeigt:1},run:()=>'Graumark setzt sich auf die Deichsel und sieht das Bild an, sehr lange. Dann bedankt er sich bei Mette, nicht bei euch.'},
        {t:'Mette eine Abschrift zeichnen lassen',a:'schutz',g:{mette:1,wendelin:2},f:{abschrift:1},run:()=>'Mette zeichnet die ganze Nacht beim Licht der Laterne. Am Morgen liegt eine zweite Zeichnung neben der ersten, kaum zu unterscheiden.'},
        {t:'Das Bild nicht zeigen',a:'wolf',g:{wendelin:-1},f:{verschwiegen:1},run:()=>'Mette klappt das Buch zu. „Ich kenne ihn nicht“, sagt sie. Später fragt sie euch, ob das richtig war. Ihr wisst es nicht.'}]},

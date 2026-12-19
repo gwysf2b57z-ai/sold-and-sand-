@@ -273,10 +273,10 @@ function f80HeldGefallen(st,def){return new Promise(res=>{const n=[];st.wartet=n
 function f80KampfEnde(c,outcome){if(!c||!c.f80)return;const st=f80Init().aktiv.find(x=>x.id===c.f80.id&&x.wartet==='kampf');if(!st)return;
   st.wartet=null;st.ausgang=outcome==='win'?'sieg':'niederlage';st.tag=S.day}
 const finishBattle__80_vor=finishBattle;
-function finishBattle__80(outcome){let note='';const vor=(S.roster||[]).map(m=>m.id),vorN=(S.roster||[]).map(m=>({id:m.id,name:m.name,sex:sexOf(m)}));try{if(B&&!B.over&&B.contract&&B.contract.f80){f80KampfEnde(B.contract,outcome);const d=f80Def(B.contract.f80.id);
+function finishBattle__80(outcome){let note='';const vor=(S.roster||[]).map(m=>m.id),vorN=(S.roster||[]).map(m=>({id:m.id,name:m.name,sex:sexOf(m),volk:raceOfBg(m.bg)}));try{if(B&&!B.over&&B.contract&&B.contract.f80){f80KampfEnde(B.contract,outcome);const d=f80Def(B.contract.f80.id);
     if(d)note=`Erzählfaden „${d.titel}“: `+(outcome==='win'?'Das spricht sich herum. Wie es ausgeht, erfahrt ihr gleich auf der nächsten Reise.':'Diesmal nicht. Auf der nächsten Reise könnt ihr entscheiden, ob ihr es noch einmal versucht.')}}catch(e){errLog('f80',e&&e.message,'finishBattle')}
   const r=finishBattle__80_vor.apply(this,arguments);
-  try{if(S.f80){const f=f80Init(),noch=new Set(S.roster.map(m=>m.id));vor.forEach(id=>{if(!noch.has(id))f.gefallen.push(id)});if(f.gefallen.length>60)f.gefallen.splice(0,f.gefallen.length-60);vorN.forEach(x=>{if(!noch.has(x.id))f.toteNamen.push({name:x.name,sex:x.sex,tag:S.day})});if(f.toteNamen.length>30)f.toteNamen.splice(0,f.toteNamen.length-30)}}catch(e){errLog('f80',e&&e.message,'gefallen')}
+  try{if(S.f80){const f=f80Init(),noch=new Set(S.roster.map(m=>m.id));vor.forEach(id=>{if(!noch.has(id))f.gefallen.push(id)});if(f.gefallen.length>60)f.gefallen.splice(0,f.gefallen.length-60);vorN.forEach(x=>{if(!noch.has(x.id))f.toteNamen.push({name:x.name,sex:x.sex,volk:x.volk,tag:S.day})});if(f.toteNamen.length>30)f.toteNamen.splice(0,f.toteNamen.length-30)}}catch(e){errLog('f80',e&&e.message,'gefallen')}
   if(note)try{const h=document.querySelector('#overlay-root h2');if(h)h.insertAdjacentHTML('afterend',`<p class="hint f80-kb">${esc(note)}</p>`)}catch(e){}
   return r}
 finishBattle=finishBattle__80;
