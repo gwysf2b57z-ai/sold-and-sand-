@@ -83,7 +83,7 @@ const active=()=>B&&B.order[B.idx];
 function beginTurn(u){
   if(B.over)return;
   if(!u||u.dead){advance();return}
-  u.ap=u.apMax;u.guard=0;u.healed=false;u.meuchelt=false;u.moved=false;u.rageAp=0;B.preview=null;B.mode='attack';B.tapKey=null;
+  u.ap=u.apMax;u.guard=0;u.healed=false;u.meuchelt=false;u.moved=false;u.rageAp=0;B.preview=null;B.mode='attack';B.fern70=null;B.tapKey=null;
   if(statusTurnStart(u))return;
   moraleTurnStart(u);B.reach=reach(u);
   renderPanel();
@@ -138,7 +138,7 @@ function hitChance(a,t,abil){
     const def=t.rd+(tw.rdef||0)+t.guard;mods.push(['Fernabwehr Ziel',-def]);v-=def;
     const d=udist(a,t);if(d>2){const pen=(d-2)*(has(a,'ruhig')?3:5);mods.push(['Entfernung',-pen]);v-=pen}
     if(foesOf(a).some(f=>udist(f,a)===1)){const pen=15;mods.push(['Bedrängt',-pen]);v-=pen}
-    if(tt==='wald'){mods.push(['Ziel im Wald',-10]);v-=10}
+    if(tt==='wald'&&!(typeof SD==='object'&&SD.an)){mods.push(['Ziel im Wald',-10]);v-=10}
   }else{
     v=a.ms;mods.push(['Nahkampf',a.ms]);
     const def=t.md+(tw.mdef||0)+t.guard;mods.push(['Nahkampfabwehr Ziel',-def]);v-=def;

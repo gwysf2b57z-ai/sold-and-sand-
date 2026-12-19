@@ -126,7 +126,7 @@ const SPC_T={saug:v=>`heilt sich um ${Math.round(v*100)} % des verursachten Scha
   terror:v=>`jeder Kill: Feinde bis 3 Felder um das Opfer verlieren ${v} Moral`,ripost:()=>`kontert jeden verfehlten Nahkampfangriff gegen ihn`,
   auraHeal:v=>`zu Beginn seines Zuges heilen er und Verbündete bis 2 Felder ${v} Leben`,phx:v=>`einmal pro Kampf steht er nach einem tödlichen Treffer mit ${Math.round(v*100)} % Leben wieder auf`,
   dorn:v=>`Nahkämpfer, die ihn verletzen, erleiden ${Math.round(v*100)} % des Schadens selbst`};
-const GIVE_N={unerschuetterlich:'Unerschütterlich (keine Flanke, kein Moralverlust)',pirsch:'Pirschgang (Wald und Hügel kosten 1 AP weniger)',kalt:'Kaltblütig (darf neben Feinden schießen)',adlerauge:'+1 Reichweite',meuchler:'Meuchler (Kill gibt einmal pro Zug 3 AP)',vorbild:'Vorbild (Verbündete bis 2 Felder verlieren halb so viel Moral)'};
+const GIVE_N={unerschuetterlich:'Unerschütterlich (keine Flanke, kein Moralverlust)',pirsch:'Pirschgang (Wald und Hügel kosten 1 AP weniger, Schüsse durch Wald nur −5 je Feld)',kalt:'Kaltblütig (darf neben Feinden schießen)',adlerauge:'+1 Reichweite',meuchler:'Meuchler (Kill gibt einmal pro Zug 3 AP)',vorbild:'Vorbild (Verbündete bis 2 Felder verlieren halb so viel Moral)'};
 function CAP(name,f,sp,gives){const n=G(name,f);const x=TFX[n.id];x.cap=1;x.n=name;x.sp=sp||{};x.gives=gives||[];
   x.scs=x.sp.c?x.sp.c.split(' ').map(k=>TCOND[k][1]):[];
   const fb={...f};delete fb.st;delete fb.cs;const stx=f.st?tDesc({st:f.st}):'';

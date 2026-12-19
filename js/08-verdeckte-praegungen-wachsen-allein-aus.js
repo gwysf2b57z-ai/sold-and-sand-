@@ -4,7 +4,7 @@
 /* Zähler sind unsichtbar. Erst wenn eine Prägung durchbricht, erfährt man davon. */
 const PRAEG={
   hang:{name:'Hangkämpfer',hab:'above',need:12,desc:'Höhenvorteil bringt zusätzlich +5 Treffer.',bio:'Sucht im Kampf instinktiv die Anhöhe.'},
-  wald:{name:'Waldgänger',hab:'forest',need:15,desc:'Im Wald −10 Treffer für Feinde, die dieses Ziel angreifen.',bio:'Bewegt sich zwischen Bäumen, als wäre es dort aufgewachsen.'},
+  wald:{name:'Waldgänger',hab:'forest',need:15,desc:'Im Wald −10 Treffer für Feinde, die dieses Ziel angreifen. Eigene Schüsse durch Wald: nur −5 statt −15 je Waldfeld.',bio:'Bewegt sich zwischen Bäumen, als wäre es dort aufgewachsen.'},
   moor:{name:'Moorläufer',hab:'swamp',need:10,desc:'Kein Malus im Morast, dort selbst schwerer zu treffen.',bio:'Kennt den Morast und seine Tücken.'},
   rudel:{name:'Rudeljäger',hab:'flank',need:20,desc:'Flankenbonus +5 je Verbündetem zusätzlich.',bio:'Greift am liebsten an, wenn andere den Feind schon binden.'},
   front:{name:'Frontschwein',hab:'front',need:25,desc:'+5 Abwehr, wenn zwei oder mehr Feinde angrenzen.',bio:'Steht vorne. Immer.'},

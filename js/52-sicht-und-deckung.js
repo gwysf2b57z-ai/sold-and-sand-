@@ -17,7 +17,7 @@ const SD={
   rollen:true,             // Gegnerrollen an/aus
   halb:.7,                 // Halbdeckung: Endchance ×0,7
   leute:10,leuteMax:20,    // je Gestalt in der Schusslinie −10, höchstens −20
-  holz:5,holzMax:10,       // je Waldfeld in der Schusslinie −5, höchstens −10
+  holz:15,holzGut:5,holzMax:30, // v86: je Waldfeld auf dem Schussweg (auch Zielfeld, ersetzt „Ziel im Wald“) −15, Waldschütze −5, gesamt höchstens −30 (Meik 19.12.)
   pavese:.75,              // Pavese am oder neben dem Ziel: Endchance ×0,75
   paveseAb:2,paveseZwei:4, // ab Gefahr 2 ein Pavesenträger, ab Gefahr 4 zwei
   hetzerAb:1,hetzerAP:3,hetzerRunden:2,hetzerZwei:3, // Hetzer ab Gefahr 1: +3 AP in Runde 1–2; ab Gefahr 3 zwei
@@ -35,8 +35,10 @@ function hexLinie52(c1,r1,c2,r2,eps){const A=cube(c1,r1),Z=cube(c2,r2),n=hdist(c
 /** Prüft die Schusslinie von (c,r) auf das Ziel t.
  *  @returns {{block:boolean,halb:boolean,von:string,leute:number,holz:number,ueber:boolean}} */
 function sicht52(a,c,r,t){
-  const res={block:false,halb:false,von:'',leute:0,holz:0,ueber:false};
-  if(!B||!t||hdist(c,r,t.c,t.r)<2)return res;
+  const res={block:false,halb:false,von:'',leute:0,holz:0,ueber:false,zielWald:false};
+  if(!B||!t)return res;
+  {const tz=tileAt(t.c,t.r);if(tz&&tz.t==='wald'){res.zielWald=true;res.holz++}}
+  if(hdist(c,r,t.c,t.r)<2)return res;
   const ha=hgt(c,r),top=Math.max(ha,hgt(t.c,t.r));
   const L=[hexLinie52(c,r,t.c,t.r,1e-6),hexLinie52(c,r,t.c,t.r,-1e-6)];
   const sperre=line=>{for(const[x,y]of line){const tl=tileAt(x,y);if(!tl)continue;if(tl.t==='fels')return'Fels';if((tl.h||0)>top)return'Anhöhe'}return''};
@@ -51,6 +53,9 @@ function sicht52(a,c,r,t){
 
 /** Grund, warum ein Schuss nicht geht, oder ''. Für die Handy-Zielanzeige. */
 function sichtGrund52(u,t){try{const w=WEAPONS[u.weapon];if(!w||!w.ranged)return'';const s=sicht52(u,u.c,u.r,t);return s.block?'Keine Sicht: '+s.von+' im Weg':''}catch(e){return''}}
+
+/** Waldschütze: Pirschgang (Talent, Ast Waldläufer) oder Prägung Waldgänger. Wald kostet dann je Feld nur SD.holzGut. */
+function waldSchuetze52(a){try{return has(a,'pirsch')||pr(a,'wald')}catch(e){return false}}
 
 /** Steht am Ziel oder direkt daneben ein Pavesenträger seiner Seite? */
 const paveseAm52=t=>B.units.some(x=>!x.dead&&x.rolle52==='pavese'&&team(x)===team(t)&&udist(x,t)<=1);
@@ -69,7 +74,8 @@ function hitChance__52(a,t,abil){const r=hitChance__52_vor.apply(this,arguments)
     if(s.block){m.push(['Keine Sicht ('+s.von+')',0]);return r}
     if(s.ueber)m.push(['Schießt von oben über Deckung',0]);
     if(s.leute){const d=Math.min(SD.leuteMax,s.leute*SD.leute);m.push(['Leute in der Schusslinie',-d]);ch-=d}
-    if(s.holz){const d=Math.min(SD.holzMax,s.holz*SD.holz);m.push(['Schuss durchs Unterholz',-d]);ch-=d}
+    if(s.holz){const gut=waldSchuetze52(a),d=Math.min(SD.holzMax,s.holz*(gut?SD.holzGut:SD.holz));
+      m.push(['Wald ×'+s.holz+(s.zielWald?' (mit Zielfeld)':'')+(gut?' · Waldschütze':'')+(s.holz*(gut?SD.holzGut:SD.holz)>SD.holzMax?' · gedeckelt':''),-d]);ch-=d}
     if(s.halb){const n=Math.round(ch*SD.halb);m.push(['Halbdeckung ('+s.von+')',n-ch]);ch=n}
     if(paveseAm52(t)){const n=Math.round(ch*SD.pavese);m.push(['Pavese deckt',n-ch]);ch=n}
     r.chance=Math.max(5,ch)}catch(e){}
@@ -77,7 +83,7 @@ function hitChance__52(a,t,abil){const r=hitChance__52_vor.apply(this,arguments)
 hitChance=hitChance__52;
 
 try{TILE_INFO.fels='Fels: unpassierbar, versperrt jede Schusslinie';
-  TILE_INFO.wald='Wald: 3 AP, −10 für Pfeile aufs Ziel, −5 für Schüsse hindurch';
+  TILE_INFO.wald='Wald: 3 AP, jedes Waldfeld auf dem Schussweg (auch das Zielfeld) −15 Treffer, höchstens −30; für Waldschützen (Pirschgang oder Waldgänger) nur −5 je Feld';
   TILE_INFO.huegel='Anhöhe: 3 AP, von oben je Stufe +10 Treffer, +10 % Schaden, Schützen +1 Reichweite und freie Sicht über Leute und Wald; verdeckt, was dahinter tiefer steht'}catch(e){}
 
 /* ---------- 3: Gegner mit Rollen gegen Schützen ---------- */
@@ -132,7 +138,7 @@ targetValue=targetValue__52;
 /* ---------- Anzeige: Schusslinie beim Zielen ---------- */
 const draw__52_vor=draw;
 function draw__52(now){draw__52_vor(now);
-  try{if(!B||!B.units||B.over||$('view-battle').hidden)return;const p=B.preview,u=active();if(!p||p.type!=='attack'||!u||u.side!=='p'||!istFern52(u))return;
+  try{if(typeof drawTargetsTop70==='function')return;if(!B||!B.units||B.over||$('view-battle').hidden)return;const p=B.preview,u=active();if(!p||p.type!=='attack'||!u||u.side!=='p'||!istFern52(u))return;
     const s=sicht52(u,u.c,u.r,p.t),ctx=cv.getContext('2d'),[x1,y1]=center(u.c,u.r),[x2,y2]=center(p.t.c,p.t.r);
     ctx.save();ctx.setLineDash([HS*.18,HS*.14]);ctx.lineWidth=2;
     ctx.strokeStyle=s.block?'rgba(196,75,49,.9)':s.halb||s.leute||s.holz||paveseAm52(p.t)?'rgba(232,162,90,.85)':'rgba(243,230,198,.6)';
