@@ -100,7 +100,7 @@ Object.assign(ANDENKEN80,{
   'Odos Gebetsschnur':'Nach jedem Sieg +4 Leben für alle.',
   'Gestrickte Handschuhe':'Beim Rasten +5 Leben für alle zusätzlich.',
   'Irmhilds grüne Schärpe':'Adel bürgt für euch: Nach jedem Sieg +1 Ruf bei der nächsten Stadt.',
-  'Der Brief der Mutter':'Beim Rasten rücken alle ein wenig zusammen.',
+  'Der Brief der Mutter':'Beim Rasten rücken alle ein wenig zusammen (Zusammenhalt bis 40).',
 });
 const f90feder=()=>f80Hat('Eine schwarze Feder')||f80Hat('Dagnas Federbrief')||f80Hat('Eine angesengte Feder')||f80Hat('Die zweite Feder');
 ANDENKEN80['Eine angesengte Feder']=ANDENKEN80['Eine schwarze Feder'];
@@ -114,7 +114,9 @@ function finishBattle__90(outcome){const vorher=(S.roster||[]).slice();const r=f
     if(outcome==='win'&&(f80Hat('Odos Aschenkreuz')||f80Hat('Odos Gebetsschnur')))S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+4));
     if(outcome==='win'&&f80Hat('Irmhilds grüne Schärpe')){const T=w48town();if(T)changeRep(T.faction,1,[])}}}catch(e){errLog('f90',e&&e.message,'finishBattle')}return r}
 finishBattle=finishBattle__90;
+/** Rast-Zusammenhalt für Andenken: +v je Paar, aber nur bis zur Obergrenze cap (Dauerrasten farmt nicht bis 100). */
+function f90bandBis(v,cap){const r=S.roster;for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i],b=r[j];a.rel=a.rel||{};b.rel=b.rel||{};const alt=a.rel[b.id]||0;if(alt>=cap)continue;const nv=Math.min(cap,alt+v);a.rel[b.id]=nv;b.rel[a.id]=nv}}
 const restDay__90_vor=restDay;
 function restDay__90(){const r=restDay__90_vor.apply(this,arguments);
-  try{if(S.f80){if(f80Hat('Gestrickte Handschuhe'))S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+5));if(f80Hat('Der Brief der Mutter'))w48band(1,[])}}catch(e){errLog('f90',e&&e.message,'restDay')}return r}
+  try{if(S.f80){if(f80Hat('Gestrickte Handschuhe'))S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+5));if(f80Hat('Der Brief der Mutter'))f90bandBis(1,40)}}catch(e){errLog('f90',e&&e.message,'restDay')}return r}
 restDay=restDay__90;
