@@ -70,5 +70,5 @@ function worldLight(ctx,now,HS,seen,cam,Wd,Hd){
   if(wx!=='klar')wxParts(ctx,now,Wd,Hd,wx,1);
   const lbl=`${TOD_N(T.h)} · ${WX_N[wx]}`;ctx.font=`600 11px 'Alegreya Sans', sans-serif`;const tw=ctx.measureText(lbl).width+14;ctx.fillStyle='rgba(243,232,204,.94)';ctx.fillRect(8,8,tw,20);ctx.strokeStyle='#23180e';ctx.lineWidth=1;ctx.strokeRect(8.5,8.5,tw-1,19);ctx.fillStyle='#23180e';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(lbl,15,18.5)}
 function battleLight(ctx,now,W,H){if(!B)return;if(B.wx===undefined){try{B.wx=S.party?wxAt(S.party.c,S.party.r):'klar';}catch(e){B.wx='klar'}}if(B.hour===undefined)B.hour=S&&S.hours!=null?S.hours:12;
-  const T=todOf(B.hour);if(T.night>0||T.warm>0){const L=B.units.filter(u=>!u.dead&&u.side!=='e').slice(0,4).map(u=>{const[x,y]=center(u.c,u.r);return[x,y-HS*.3,HS*1.6]});todShade(ctx,W,H,T,L,.32)}
+  const T=todOf(B.hour);if(T.night>0||T.warm>0){const L=B.units.filter(u=>!u.dead&&u.side!=='e').slice(0,4).map(u=>{const[x,y]=center(u.c,u.r);return[x,y-HS*.3,HS*1.6]});todShade(ctx,W,H,T,L,B.wx==='schnee'?.5:.32)}
   if(B.wx&&B.wx!=='klar'&&!(B.wx==='nebel'&&biomeOf().amb==='fog'))wxParts(ctx,now,W,H,B.wx,.8)}
