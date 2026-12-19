@@ -35,6 +35,8 @@ const f80Fertig=id=>f80Init().done.some(d=>d.id===id);
 const f80Ende=id=>{const d=f80Init().done.find(x=>x.id===id);return d?d.ende:null};
 const f80held=st=>S.roster.find(m=>m.id===st.held)||null;
 const f80hn=st=>{const m=f80held(st);return m?m.name.split(' ')[0]:(st.heldName||'Euer Bester').split(' ')[0]};
+/** Genitiv eines Namens: „Ysoldes“, aber „Windkreis’“ bei Endung auf s, x, z oder ß. */
+const gen80=name=>{const s=String(name||'');return /[sxzß]$/i.test(s)?s+'’':s+'s'};
 const fill80=(s,st)=>String(s).replace(/\{held\}/g,f80hn(st));
 const f80kampf=(t,foes,lohn)=>w48kampf(t,foes,lohn);
 function f80rekrut(n,bg,zug,name,bio){const m=w48rekrut(n,bg,zug);if(m){if(name){m.name=name;n[n.length-1]=name+' schließt sich der Kompanie an.'}if(bio)bioAdd(m,bio)}return m}
