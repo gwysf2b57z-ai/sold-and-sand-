@@ -14,8 +14,8 @@ const FS69={
   deserteurAnzahl:2,     // vorher 2–3, dazu immer der Hauptmann
   hauptmannMs:[62,68],   // vorher 66–72
   hauptmannHp:[64,74],   // vorher 70–80
-  wagZiel:[0,1.09,1.26,1.42],   // js/67 WAG.ziel, vorher [0,1.08,1.25,1.4]
-  wagZielHp:[0,1.01,1.16,1.32], // js/67 WAG.zielHp, vorher [0,1,1.15,1.3]
+  wagZiel:[0,1.09,1.20,1.42],   // js/67 WAG.ziel, vorher [0,1.08,1.25,1.4]; [2]: dev/wagnis-mess.js (Stufe 15, N=30, 9 Vorlagen reihum) 1,20→60 % [90%-KI 45–73], 1,26→43 % [30–58], 1,32→30 % [18–45]
+  wagZielHp:[0,1.01,1.105,1.32], // js/67 WAG.zielHp, vorher [0,1,1.15,1.3]; [2] proportional zu wagZiel[2] (1,16×1,20/1,26)
 };
 
 (function(){try{
