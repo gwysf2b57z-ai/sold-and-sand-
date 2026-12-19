@@ -3,7 +3,7 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-114 Funktionen, 278 Schichten.
+115 Funktionen, 279 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
@@ -95,6 +95,7 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `nemDay` | 40 | `nemDay__43` (43) |
 | `nemGain` | 40 | `nemGain__43` (43) |
 | `nemPane` | 40 | `nemPane__43` (43) |
+| `nemTalkUI` | 43 | `nemTalkUI__94` (94) |
 | `nemUnit` | 40 | `nemUnit__43` (43) |
 | `nemWorldCard` | 40 | `nemWorldCard__46` (46) |
 | `newGame` | 08 | `newGame__27` (27) |
