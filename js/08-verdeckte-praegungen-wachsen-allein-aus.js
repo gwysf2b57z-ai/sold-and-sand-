@@ -55,7 +55,7 @@ function newGame(){
   chron('Das Graue Banner wird in '+home.name+' neu gehisst. Drei Leute, ein Karren, 550 Gold und Mutter Wendel.');
   save();
 }
-/** Neues Spiel aus der Oberfläche (v86.1): erzeugt den neuen Spielstand, speichert ihn und lädt die Seite frisch.
+/** Neues Spiel aus der Oberfläche (v87.1): erzeugt den neuen Spielstand, speichert ihn und lädt die Seite frisch.
  *  So bleibt nichts aus dem alten Spiel im Arbeitsspeicher (Zwischenspeicher, offene Erzfeind-Meldungen,
  *  Neustart-Abbild, Zielleisten-Blitze, gewählter Söldner, laufende Reise, Kampf usw.) und alle Module
  *  richten sich wie beim ersten Start neu ein. Tests rufen weiter newGame() direkt auf. */
