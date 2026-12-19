@@ -1,5 +1,5 @@
 'use strict';
-/* Sold und Stahl – Feinschliff nach der Sog-Messung (Teil 69, v71.1 + v71.2)
+/* Sold und Stahl – Feinschliff nach der Sog-Messung (Teil 69, v71.1–v71.3)
    1) „Deserteure jagen“ war eine Wand: Eine Kompanie mit sechs Leuten auf Stufe 4 gewann an Tag 25
       nur 1 von 10 Kämpfen (dev/auftrag-balance.js), die Wildererbande eine Stufe darunter 10 von 10.
       Der Auftrag bleibt Stufe 3, bringt aber immer genau zwei Deserteure plus Hauptmann,
@@ -53,3 +53,28 @@ ratQuelle53(()=>{if(!(S.gold<0)||!(S.roster||[]).length)return [];
   return [{k:'schulden69-'+Math.floor(S.gold/100)+'-'+(S.debt||0),sym:'⚖',
     txt:`<b>Schulden: ${-S.gold} Gold.</b> Auswege: ${ware?`${ware} Stück Beute in einer Stadt verkaufen, `:''}einen leichten Auftrag (Gefahr 1) annehmen oder jemanden entlassen, dessen Sold drückt. Nach ${DEBT_GRACE} Tagen ohne Sold gehen die Unzufriedensten.`,
     knopf:'Aufträge',tu:()=>ratZuTab('auftraege')}]});
+
+/* ---------- 4) Schonzeit nach einem Rückschlag (v71.3) ----------
+   Befund (Bot-Läufe Tag 20–35): „Wolfsplage“ selbst ist leicht (gesunder Trupp 12 von 12 Siege,
+   dev/auftrag-balance.js). Die Wand war eine Abwärtsspirale: Nach schweren Verlusten jagten
+   Erzfeind-Rudel und -Trupps die frisch angeworbenen Leute und rieben sie immer wieder auf.
+   Jetzt verlieren Erzfeinde die Fährte, solange die Kompanie im Schnitt unter Stufe 3 liegt
+   (wie in den ersten Tagen, js/64), egal an welchem Tag. Wer sie selbst stellt, kämpft wie gewohnt. */
+function fs69Schonzeit(){try{return (S.roster||[]).length>0&&fruehStufe()<FRUEH.stufeUnter}catch(e){return false}}
+
+const nemBands__69_vor=nemBands;
+function nemBands__69(){
+  try{const schon=fs69Schonzeit();let n=0;
+    for(const b of S.bands||[]){
+      if(schon&&b.hunt&&b.nem!=null){b.hunt=false;b.fs69=1;n++}
+      else if(!schon&&b.fs69){delete b.fs69;if(b.nem!=null)b.hunt=true}}
+    if(schon&&n&&!S.fs69schon){S.fs69schon=1;chron('Die Jäger verlieren eure Fährte, solange die Kompanie sich neu aufstellt.')}
+    if(!schon)S.fs69schon=0}catch(e){errLog('feinschliff',String(e&&e.message||e),'nemBands')}
+  return nemBands__69_vor.apply(this,arguments)}
+nemBands=nemBands__69;
+
+const nemSpawnBand__69_vor=nemSpawnBand;
+function nemSpawnBand__69(n,force){let met=null;
+  try{if(!force&&n&&n.met>0&&fs69Schonzeit()){met=n.met;n.met=0}}catch(e){errLog('feinschliff',String(e),'nemSpawnBand')}
+  try{return nemSpawnBand__69_vor.apply(this,arguments)}finally{if(met!=null)n.met=met}}
+nemSpawnBand=nemSpawnBand__69;

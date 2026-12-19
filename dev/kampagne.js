@@ -61,7 +61,7 @@ const BOT = () => {
       let rd = 0; while (this.hpRatio() < .92 && rd < 5 && S.gold > wagesPerDay() * 2) { restDay(); rd++; }
       if (rd) this.note(`Rastet ${rd} Tag(e) in ${T.name}.`);
     },
-    pickContract(T) { if (S.active || (S.rep[T.faction] || 0) <= -40) return; const pw = this.power(), n = this.dep().length;
+    pickContract(T) { if (S.active || (S.rep[T.faction] || 0) <= -40) return; if (this.dep().length < 3) return; /* Bot-Fix v71.3: erst wieder auffüllen */ const pw = this.power(), n = this.dep().length;
       const ok = (T.contracts || []).map((c, i) => ({ c, i })).filter(o => o.c.diff <= (n < 5 || pw < 2.5 ? 1 : Math.min(5, 1 + Math.floor(pw / 2.2) + (n >= 6 ? 1 : 0))) && (o.c.tier || 0) <= (S.gold < wagesPerDay() * 8 ? 6 : 2 + Math.floor(pw / 1.5))).sort((a, b) => b.c.reward / (1 + Math.max(0, b.c.diff - pw / 2)) - a.c.reward / (1 + Math.max(0, a.c.diff - pw / 2)));
       if (!ok.length && S.gold < wagesPerDay() * 6) { const all = (T.contracts || []).map((c, i) => ({ c, i })).sort((a, b) => a.c.diff - b.c.diff || (a.c.tier || 0) - (b.c.tier || 0)); if (all.length) ok.push(all[0]); /* Bot-Fix v71.2: knappe Kasse → leichtesten Auftrag nehmen */ }
       if (!ok.length) return; const o = ok[0]; S.active = T.contracts.splice(o.i, 1)[0]; S.active.faction = T.faction; S.active.reward = Math.round(S.active.reward * rewMult(T.faction)); chron(`Auftrag „${S.active.title}“ in ${T.name} angenommen.`); this.note(`Auftrag: ${S.active.title} (${S.active.reward} Gold, Schwierigkeit ${S.active.diff}).`); },
