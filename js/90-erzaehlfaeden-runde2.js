@@ -102,7 +102,7 @@ Object.assign(ANDENKEN80,{
   'Irmhilds grüne Schärpe':'Adel bürgt für euch: Nach jedem Sieg +1 Ruf bei der nächsten Stadt.',
   'Der Brief der Mutter':'Beim Rasten rücken alle ein wenig zusammen.',
 });
-const f90feder=()=>f80Hat('Eine schwarze Feder')||f80Hat('Dagnas Federbrief')||f80Hat('Eine angesengte Feder');
+const f90feder=()=>f80Hat('Eine schwarze Feder')||f80Hat('Dagnas Federbrief')||f80Hat('Eine angesengte Feder')||f80Hat('Die zweite Feder');
 ANDENKEN80['Eine angesengte Feder']=ANDENKEN80['Eine schwarze Feder'];
 const startBattle__90_vor=startBattle;
 function startBattle__90(){const r=startBattle__90_vor.apply(this,arguments);
