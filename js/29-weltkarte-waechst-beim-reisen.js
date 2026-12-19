@@ -321,7 +321,7 @@ wcv.addEventListener('pointerup',e=>{
 wcv.style.touchAction='none';
 function renderWorld(){
   if($('view-world').hidden)return;renderPurse();
-  if(S.story&&(S.story.dlg||!S.story.pro)&&!W.moving&&!W.stq&&!$('overlay-root').innerHTML){W.stq=1;setTimeout(()=>{W.stq=0;if(!$('overlay-root').innerHTML&&!$('view-world').hidden)storyDialog()},120)}
+  if(S.story&&(S.story.dlg||!S.story.pro)&&!W.moving&&!W.stq&&!$('overlay-root').innerHTML){W.stq=1;setTimeout(()=>{W.stq=0;if(!$('overlay-root').innerHTML&&!$('view-world').hidden){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(!$('overlay-root').innerHTML&&!$('view-world').hidden)storyDialog()},{once:true});else storyDialog()}},120)}
   const T=townHere(),here=wtile(S.party.c,S.party.r),P=poiHere(),tier=dangerAt(S.party.c,S.party.r);
   let hov='';
   if(W.hover&&!W.moving){const[c,r]=unkey(W.hover),t=wtile(c,r);

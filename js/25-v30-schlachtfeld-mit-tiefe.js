@@ -179,6 +179,7 @@ function draw(now){
     ctx.fillStyle='rgba(12,15,17,.85)';ctx.fillRect(x-tw/2,y-HS*.95,tw,HS*.5);ctx.fillStyle='#f3e6c6';ctx.fillText(s,x,y-HS*.7);
   }
   // Gefallene
+  if(typeof drawBlood==='function')drawBlood(ctx);
   for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75*(lookW(d.weapon)==='biss'?1:1.3);const img=figBmp(d.ref?figOf(d.ref):{side:d.side,foe:d.foe,look:d.name,job:d.job,weapon:d.weapon,armor:d.armorKey,race:d.foe&&FOES[d.foe].race},true,fw,k>=1&&!d.downed?'grey':'',true);
     if(k>=1&&!d.dusted){d.dusted=1;fxDust(x+(d.side==='e'?1:-1)*fw*.45,y+HS*.35)}
     if(img){ctx.save();ctx.globalAlpha=1-k*.4;ctx.translate(x,y+HS*.35);ctx.rotate((d.side==='e'?1:-1)*k*Math.PI/2*.92);if(d.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.95,fw,fw);ctx.restore()}}
