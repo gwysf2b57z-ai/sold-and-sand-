@@ -107,7 +107,7 @@ function drawBlood(ctx){if(!B||!B.blood||!B.blood.length)return;ctx.save();const
    (Rang 0), dann Brosche aus Bronze, Silber, Gold (Rang 1, 2, ab 3), Symbol eingeprägt. */
 const BADGE_GLYPH={schildtraeger:'shield',haudegen:'axe',schuetze:'arrows',feldscher:'cross'};
 const BADGE_METAL=[null,['#d29a58','#8a5626','#3e2410'],['#eef1f4','#a4abb2','#4a5058'],['#ffe08a','#c8962e','#5a3c0c']];
-function shoulderBadge(o){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||typeof glyphSVG!=='function')return'';
+function shoulderBadge(o,right){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||typeof glyphSVG!=='function')return'';
   const J=JOBS[o.job];if(!J)return'';const gk=BADGE_GLYPH[o.job]||J.glyph;if(!gk)return'';
   const lvl=Math.min(3,o.rank||0),M=BADGE_METAL[lvl],jc=JOBCOL[o.job]||'#6a5a40';
   const ink=M?['','#241204','#22262c','#3a2002'][lvl]:shade(jc,.75);
@@ -121,14 +121,14 @@ function shoulderBadge(o){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||typeof 
       `<circle cx="12" cy="52" r="6.1" fill="none" stroke="${M[2]}" stroke-width=".5" opacity=".7"/>`+(lvl>=3?`<g fill="${M[0]}"><circle cx="12" cy="44.9" r=".9"/><circle cx="12" cy="59.1" r=".9"/><circle cx="4.9" cy="52" r=".9"/><circle cx="19.1" cy="52" r=".9"/></g>`:'');
   }
   const hi=M?`<g transform="translate(12 52) scale(.88) translate(-12.5 -52.5)" opacity=".6">${gk==='cross'?'':glyphSVG(gk,M[0])}</g>`:'';
-  return `<g transform="translate(22.9 21.6) scale(.52) translate(-12 -52)">${base}${hi}<g transform="translate(12 52) scale(.88) translate(-12 -52)">${gl}</g></g>`}
+  return `<g transform="translate(${right?'41.2 23.4':'22.9 21.6'}) scale(${right?.46:.52}) translate(-12 -52)">${base}${hi}<g transform="translate(12 52) scale(.88) translate(-12 -52)">${gl}</g></g>`}
 /* v71.12: Siegesmoment (Idee X). Ergänzt Zeitlupe und "Sieg!" aus js/62 um aufsteigende
    Glutfunken über den Siegern und kurz glimmenden Boden unter ihren Füßen. */
-const VICT={B:null,t0:0,ms:2200,p:[]};
+const VICT={B:null,t0:0,ms:2400,p:[]};
 if(typeof kwSieg==='function'){const kwSieg__70_vor=kwSieg;
   kwSieg=function(t,sub){const fresh=B&&KW.siegB!==B;const r=kwSieg__70_vor.apply(this,arguments);
     try{if(fresh&&!FXLOW&&B&&KW.siegB===B){VICT.B=B;VICT.held=null;VICT.t0=performance.now();VICT.p=[];
-      for(const u of B.units.filter(x=>!x.dead&&team(x)==='p'))for(let i=0;i<9;i++)VICT.p.push({u,dx:(Math.random()-.5)*1.1,d:Math.random()*.55,v:.7+Math.random()*.8,w:Math.random()*6.28,s:.7+Math.random()*1.1})}}catch(e){errLog('grafik',String(e),'kwSieg')}
+      for(const u of B.units.filter(x=>!x.dead&&team(x)==='p'))for(let i=0;i<13;i++)VICT.p.push({u,dx:(Math.random()-.5)*1.1,d:Math.random()*.55,v:.7+Math.random()*.8,w:Math.random()*6.28,s:.7+Math.random()*1.1})}}catch(e){errLog('grafik',String(e),'kwSieg')}
     return r}}
 const draw__70_vor=draw;
 draw=function(now){draw__70_vor(now);
@@ -140,7 +140,7 @@ draw=function(now){draw__70_vor(now);
         const g=ctx.createRadialGradient(x,gy,0,x,gy,HS*.8);g.addColorStop(0,`rgba(255,140,50,${a})`);g.addColorStop(1,'rgba(255,90,20,0)');
         ctx.fillStyle=g;ctx.save();ctx.translate(x,gy);ctx.scale(1,.42);ctx.translate(-x,-gy);ctx.beginPath();ctx.arc(x,gy,HS*.8,0,7);ctx.fill();ctx.restore()}
       const k=(T-p.d)/(1-p.d);if(k<=0||k>=1)continue;
-      const px=x+p.dx*HS+Math.sin(p.w+k*5)*HS*.12,py=gy-k*p.v*HS*2.6,r=Math.max(.8,HS*.05*p.s*(1-k*.6));
+      const px=x+p.dx*HS+Math.sin(p.w+k*5)*HS*.12,py=gy-k*p.v*HS*2.6,r=Math.max(1,HS*.065*p.s*(1-k*.6));
       ctx.globalAlpha=Math.min(1,k*5)*(1-k);ctx.fillStyle=k<.5?'#ffd27a':'#ff7a2a';ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();
       ctx.globalAlpha*=.35;ctx.beginPath();ctx.arc(px,py,r*2.6,0,7);ctx.fill()}
     ctx.restore()}catch(e){errLog('grafik',String(e),'sieg')}};
@@ -148,6 +148,26 @@ draw=function(now){draw__70_vor(now);
    (vorher lag das Fenster sofort über dem Feld). Nur einmal je Kampf, nur wenn der Siegesmoment läuft. */
 const showOverlay__70_vor=showOverlay;
 showOverlay=function(html,wide){try{if(VICT.B&&B===VICT.B&&B.over&&!VICT.held&&/^\s*<h2>Sieg<\/h2>/.test(html)){
-    const wait=Math.max(0,1300-(performance.now()-VICT.t0));if(wait>60){VICT.held=B;const a=arguments,self=this;
-      setTimeout(()=>{if($('overlay-root').innerHTML===''||VICT.held===B)showOverlay__70_vor.apply(self,a)},wait);return}}}catch(e){errLog('grafik',String(e),'showOverlay')}
+    VICT.held=B;const a=arguments,self=this,b=B;let done=false;
+    const go=()=>{if(done)return;done=true;document.removeEventListener('pointerdown',go,true);if(B===b||!B)showOverlay__70_vor.apply(self,a)};
+    VICT.t0=Math.max(VICT.t0,performance.now()-300);setTimeout(go,1900);setTimeout(()=>document.addEventListener('pointerdown',go,true),250);return}}catch(e){errLog('grafik',String(e),'showOverlay')}
   return showOverlay__70_vor.apply(this,arguments)};
+/* "Sieg!" ins obere Drittel, damit die Funken über den Siegern frei bleiben */
+if(typeof kwRuf==='function'){const kwRuf__70_vor=kwRuf;kwRuf=function(text,sub,art,ms,fy){if(art==='sieg')fy=.2;return kwRuf__70_vor.call(this,text,sub,art,ms,fy)}}
+/* v71.13: Röntgen-Umriss (Idee AE). Steht eine Figur vor der aktiven, scheint deren Umriss
+   in Glut-Orange durch, und ihre Balken liegen obenauf. */
+const XRAYC=new WeakMap();
+function xrayImg(img){let c=XRAYC.get(img);if(c)return c;const W=img.width,H=img.height,d=Math.max(3,Math.round(W/48));
+  c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  for(const[dx,dy]of[[-d,0],[d,0],[0,-d],[0,d],[-d*.7,-d*.7],[d*.7,-d*.7],[-d*.7,d*.7],[d*.7,d*.7]])g.drawImage(img,dx,dy);
+  g.globalCompositeOperation='source-in';g.fillStyle='#ffb050';g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='destination-out';g.drawImage(img,0,0);XRAYC.set(img,c);return c}
+function drawXray(ctx,u,live){const X=B&&B.xray;if(!X||!u||u.dead)return;
+  const i=live.findIndex(l=>l[0]===u);if(i<0)return;const[,[ux,uy]]=live[i];
+  const hid=live.slice(i+1).some(([v,[x,y]])=>v!==u&&Math.abs(x-ux)<HS*1.6&&y-uy>0&&y-uy<HS*1.8);if(!hid)return;
+  const t=xrayImg(X.img),pulse=.5+.5*Math.sin(performance.now()/320);
+  ctx.save();ctx.translate(X.x,X.y);if(X.flip)ctx.scale(-1,1);ctx.globalAlpha=.7+.3*pulse;ctx.drawImage(t,-X.fw/2,-X.fw*.955,X.fw,X.fw);ctx.restore();
+  // Balken der aktiven Figur obenauf
+  const bw=HS*.84,bx=X.x-bw/2,by=X.gy+HS*.3;ctx.save();ctx.fillStyle='rgba(8,10,12,.85)';ctx.fillRect(bx-1.2,by-1.2,bw+2.4,8);
+  if(u.armorMax){ctx.fillStyle='#8fb6cc';ctx.fillRect(bx,by,bw*u.armor/u.armorMax,2.4)}
+  ctx.fillStyle='#d24a2f';ctx.fillRect(bx,by+3.2,bw*clamp(u.hp/u.hpMax,0,1),2.6);ctx.strokeStyle='#e8b85a';ctx.lineWidth=1;ctx.strokeRect(bx-1.2,by-1.2,bw+2.4,8);ctx.restore()}
