@@ -70,5 +70,12 @@
  "js/67-wagnis.js",
  "js/68-schatzgeruechte.js",
  "js/69-feinschliff.js",
- "js/70-gemalte-figuren.js"
+ "js/70-gemalte-figuren.js",
+ "js/80-waffenruhm.js",
+ "js/81-trophaeenwand.js",
+ "js/82-held-des-kampfes.js",
+ "js/83-auftragsketten.js",
+ "js/84-kopfgeldtafel.js",
+ "js/85-geheimtipp.js",
+ "js/86-fruehschutz.js"
 ]
