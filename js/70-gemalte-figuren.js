@@ -205,18 +205,24 @@ draw=function(now){draw__70b_vor(now);
     for(const p of ASH.p){const y=(p.y+T*p.v*1.6)*H;if(y<0||y>H)continue;const x=(p.x+Math.sin(p.w+T*4)*.02)*W,r=Math.max(1,HS*.04*p.s);
       ctx.globalAlpha=Math.min(1,T*4)*(1-T*.6);ctx.fillStyle=p.s>1.4?'#9a9690':'#c8c4bc';ctx.beginPath();ctx.ellipse(x,y,r*1.4,r*.8,p.w+T*3,0,7);ctx.fill()}
     ctx.restore()}catch(e){errLog('grafik',String(e),'asche')}};
-/* v71.15: Kamera rückt im Siegesmoment heran (AM). Das fertige Bild wird auf sich selbst
-   vergrößert, Mitte = Schwerpunkt der Sieger. Funken und Glimmen wachsen mit. */
-const VZOOM={max:1.22};
-const draw__70c_vor=draw;
-draw=function(now){draw__70c_vor(now);
-  try{if(!VICT.B||VICT.B!==B||$('view-battle').hidden||RM)return;const t=(now-VICT.t0)/VICT.ms;if(t<0||t>1)return;
-    const win=B.units.filter(x=>!x.dead&&team(x)==='p');if(!win.length)return;
-    const e=t<.35?Math.sin(t/.35*Math.PI/2):t>.85?Math.cos((t-.85)/.15*Math.PI/2):1,z=1+(VZOOM.max-1)*e;if(z<1.005)return;
-    let cx=0,cy=0;for(const u of win){const[x,y]=center(u.c,u.r);cx+=x;cy+=y}cx/=win.length;cy/=win.length;cy-=HS*.4;
-    const W=cv.width,H=cv.height,k=W/(cv.clientWidth||W),sw=W/z,sh=H/z;
-    const sx=clamp(cx*k-sw/2,0,W-sw),sy=clamp(cy*k-sh/2,0,H-sh);
-    const ctx=cv.getContext('2d');ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingQuality='high';ctx.drawImage(cv,sx,sy,sw,sh,0,0,W,H);ctx.restore()}catch(e){errLog('grafik',String(e),'siegzoom')}};
+/* v71.15/16: Kamera rückt im Siegesmoment heran (AM). Als CSS-Transform auf dem Canvas-Element
+   (GPU, fast kostenlos); das Elternelement schneidet ab (overflow hidden). Vorher kopierte v71.15 das
+   ganze Bild in jedem Frame auf sich selbst, das ruckelte am Handy. */
+const VZOOM={max:1.22,on:false,tf:'',to:'',cp:'',tr:'',timer:0};
+function vzoomStart(){try{if(RM||VZOOM.on||!cv||!B)return;const win=B.units.filter(x=>!x.dead&&team(x)==='p');if(!win.length)return;
+  let cx=0,cy=0;for(const u of win){const[x,y]=center(u.c,u.r);cx+=x;cy+=y}cx/=win.length;cy=cy/win.length-HS*.4;
+  const W=cv.clientWidth,H=cv.clientHeight,z=VZOOM.max,sw=W/z,sh=H/z,sx=clamp(cx-sw/2,0,W-sw),sy=clamp(cy-sh/2,0,H-sh);
+  const st=cv.style,par=cv.parentElement;VZOOM.on=true;VZOOM.tf=st.transform;VZOOM.to=st.transformOrigin;VZOOM.tr=st.transition;VZOOM.ov=par?par.style.overflow:'';VZOOM.par=par;if(par)par.style.overflow='hidden';st.willChange='transform';
+  const base=VZOOM.tf&&VZOOM.tf!=='none'?VZOOM.tf+' ':'';
+  // Ursprung oben links, damit sich die Verschiebung mit dem Handy-Zoom aus js/42 verträgt
+  st.transformOrigin='0 0';
+  const ident=base+'translate(0px,0px) scale(1)';st.transition='none';st.transform=ident;void cv.offsetWidth;
+  st.transition='transform .6s cubic-bezier(.2,.7,.3,1)';
+  st.transform=base+`translate(${-sx*z}px,${-sy*z}px) scale(${z})`;
+  VZOOM.timer=setTimeout(()=>{st.transform=ident;VZOOM.timer=setTimeout(vzoomEnd,620)},Math.max(800,VICT.ms*.75))}catch(e){errLog('grafik',String(e),'siegzoom')}}
+function vzoomEnd(){if(!VZOOM.on)return;clearTimeout(VZOOM.timer);const st=cv.style;st.transition=VZOOM.tr;st.transform=VZOOM.tf;st.transformOrigin=VZOOM.to;st.willChange='';if(VZOOM.par)VZOOM.par.style.overflow=VZOOM.ov;VZOOM.on=false}
+if(typeof kwSieg==='function'){const kwSieg__70z_vor=kwSieg;kwSieg=function(){const r=kwSieg__70z_vor.apply(this,arguments);try{if(VICT.B===B&&!FXLOW)vzoomStart()}catch(e){}return r}}
+if(typeof startBattle==='function'){const sb__70z=startBattle;startBattle=function(){vzoomEnd();return sb__70z.apply(this,arguments)}}
 /* v71.15: Schriftzug "Niederlage" in aschgrauer Fraktur, langsam eingeblendet (Prüfrunde 9, Befund 1). */
 (function(){const st=document.createElement('style');st.textContent=`.ash-ruf{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;opacity:0;animation:ashIn 2.4s ease-out forwards}
 .ash-ruf .t{font-family:var(--font-display);font-weight:700;font-size:clamp(2.8rem,12vw,5.6rem);line-height:1;color:#b9b4ac;letter-spacing:.04em;text-shadow:0 0 18px rgba(0,0,0,.9),0 3px 0 #000}
@@ -225,3 +231,12 @@ draw=function(now){draw__70c_vor(now);
 @media (prefers-reduced-motion:reduce){.ash-ruf{animation:ashFade 2.4s forwards}@keyframes ashFade{0%,100%{opacity:0}20%,80%{opacity:1}}}`;document.head.appendChild(st)})();
 function ashTitle(){try{const el=document.createElement('div');el.className='ash-ruf';const[x,y]=typeof kwOrt==='function'?kwOrt(.3):[innerWidth/2,innerHeight*.3];
   el.style.left=x+'px';el.style.top=y+'px';el.innerHTML='<div class="t">Niederlage</div><div class="s">Das Feld ist verloren</div>';document.body.appendChild(el);setTimeout(()=>el.remove(),2500)}catch(e){}}
+/* v71.16: Roter Schimmer am Bildrand, solange ein Feind am Zug ist (AN). Blendet weich ein und aus. */
+const ENEMYEDGE={a:0,last:0};
+const draw__70d_vor=draw;
+draw=function(now){draw__70d_vor(now);
+  try{if(!B||$('view-battle').hidden)return;const u=!B.over&&!B.setup&&active();const want=u&&!u.dead&&team(u)!=='p'?1:0;
+    const dt=Math.min(100,now-(ENEMYEDGE.last||now));ENEMYEDGE.last=now;ENEMYEDGE.a+=(want-ENEMYEDGE.a)*Math.min(1,dt/260);if(ENEMYEDGE.a<.02)return;
+    const ctx=cv.getContext('2d'),W=cv.clientWidth,H=cv.clientHeight,a=ENEMYEDGE.a*(.22+.06*Math.sin(now/420));
+    const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(150,20,10,0)');g.addColorStop(1,`rgba(150,20,10,${a})`);
+    ctx.save();ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore()}catch(e){errLog('grafik',String(e),'feindrand')}};
