@@ -41,7 +41,7 @@ function f80rekrut(n,bg,zug,name,bio){const m=w48rekrut(n,bg,zug);if(m){if(name)
 /** Andenken mit Wirkung: Name → Beschreibung (die Wirkung selbst steckt in js/90). */
 const ANDENKEN80={};
 const f80Hat=name=>f80Init().andenken.some(a=>a.name===name);
-function f80andenken(name,n){const f=f80Init();f.andenken.push({name,tag:S.day});n.push('Andenken: '+name)}
+function f80andenken(name,n){const f=f80Init();if(f.andenken.some(a=>a.name===name))return;f.andenken.push({name,tag:S.day});n.push('Andenken: '+name)}
 /** Eine Spur, die auf den Drahtzieher zeigt. Erst ab zwei Spuren beginnt der Handlungsstrang. */
 function f80Spur(id,t,n){const f=f80Init();if(!t||f.spuren.some(x=>x.id===id))return;f.spuren.push({id,t,tag:S.day});f80G('gramfeld',-1,n);n.push('Eine Spur: '+t)}
 /** Macht eine Figur zum Erzfeind (js/40). Fällt still weg, wenn das Erzfeind-System fehlt. */
@@ -204,7 +204,7 @@ function f80Beenden(st,def,ek,n,eigen){const f=f80Init(),e0=eigen||def.enden[ek]
   try{if(e.run)e.run(n,st)}catch(err){errLog('f80',err&&err.message,'ende '+def.id)}
   if(e.spur)f80Spur(def.id+':'+ek,e.spur,n);
   if(e.andenken)f80andenken(e.andenken,n);
-  f.aktiv=f.aktiv.filter(x=>x!==st);f.done.push({id:def.id,ende:ek,titel:e.titel,tag:S.day,held:st.heldName,wahl:st.log.map(x=>x.t)});
+  f.aktiv=f.aktiv.filter(x=>x!==st);f.done.push({id:def.id,ende:ek,titel:e.titel,tag:S.day,held:st.heldName,wahl:st.log.map(x=>x.t),fl:Object.assign({},st.fl)});
   const h=f80held(st);if(h)bioAdd(h,def.titel+': '+e.titel+'.');
   chron(def.titel+', Ende: '+e.titel);
   let html=`<div class="saga-end"><span class="label">Ende des Fadens · ${esc(e.titel)}</span><p>${esc(fill80(e.text,st))}</p></div>`;
@@ -292,7 +292,7 @@ function f80Section(){const f=f80Init();
   const figs=f.met.map(k=>{const g=f80Gunst(k);return`<span class="chip f80-g ${g>0?'gut':g<0?'boese':''}" title="${esc(FIG80[k].rolle)}">${esc(FIG80[k].name)}: ${esc(GUNST80(g))}</span>`}).join('');
   const and=f.andenken.map(a=>{const w=ANDENKEN80[a.name];return`<span class="chip ${w?'f80-wirkt':''}" title="${esc(w||'Eine Erinnerung.')}">${esc(a.name)}</span>`}).join('')+f.andenken.filter(a=>ANDENKEN80[a.name]).map(a=>`<p class="muted f80-wtxt">${esc(a.name)}: ${esc(ANDENKEN80[a.name])}</p>`).join('');
   if(!aktiv&&!done&&!figs)return`<section class="sec f80s"><div class="sec-head"><h2>Erzählfäden</h2></div><p class="muted">Noch erzählt niemand von euch. Geschichten beginnen unterwegs, wenn die Kompanie etwas getan hat, das sie weckt.</p>${keim?`<ul class="f80-keim">${keim}</ul>`:''}</section>`;
-  return`<section class="sec f80s"><div class="sec-head"><h2>Erzählfäden</h2><span class="muted">${f.done.length} von ${FAEDEN80.length} erzählt</span></div>${aktiv}
+  return`<section class="sec f80s"><div class="sec-head"><h2>Erzählfäden</h2><span class="muted">${f.done.filter(x=>{const d=f80Def(x.id);return d&&!d.kurz}).length} von ${FAEDEN80.filter(d=>!d.kurz).length} Fäden erzählt</span></div>${aktiv}
    ${figs?`<h4>Gesichter der Straße</h4><div class="injs">${figs}</div>`:''}
    ${keim?`<h4>Was in der Luft liegt</h4><ul class="f80-keim">${keim}</ul>`:''}
    ${done?`<details class="gk-alt"><summary>Erzählte Fäden (${f.done.length})</summary><ul>${done}</ul></details>`:''}

@@ -188,7 +188,7 @@ function draw(now){
   for(const[v,[x,y0]]of live){
     const bob=v.anim?0:Math.sin(now/600+v.c*1.7+v.r)*HS*.02,y=y0,gy=y+HS*.42;
     const sc={p:'#80a8bf',a:'#7fc46a',e:'#c44b31',f:'#b07ad8'}[v.side];
-    if(v===u){const pulse=.5+.5*Math.sin(now/260);ctx.save();ctx.strokeStyle=`rgba(240,192,96,${.18+pulse*.17})`;ctx.lineWidth=7+pulse*4;ctx.beginPath();ctx.ellipse(x,gy,HS*.62,HS*.25,0,0,7);ctx.stroke();ctx.strokeStyle='#e8b85a';ctx.lineWidth=2.5;ctx.stroke();ctx.restore()}
+    if(v===u&&!B.over){const pulse=.5+.5*Math.sin(now/260);ctx.save();ctx.strokeStyle=`rgba(240,192,96,${.18+pulse*.17})`;ctx.lineWidth=7+pulse*4;ctx.beginPath();ctx.ellipse(x,gy,HS*.62,HS*.25,0,0,7);ctx.stroke();ctx.strokeStyle='#e8b85a';ctx.lineWidth=2.5;ctx.stroke();ctx.restore()}
     else{ctx.strokeStyle=sc;ctx.globalAlpha=.85;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.stroke();ctx.globalAlpha=1}
     ctx.fillStyle={p:'rgba(60,110,140,.22)',a:'rgba(80,150,60,.25)',e:'rgba(170,50,30,.22)',f:'rgba(130,70,170,.25)'}[v.side];ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.fill();
     if(v.nem!=null&&typeof nemMark==='function')nemMark(ctx,v,x,gy,now);

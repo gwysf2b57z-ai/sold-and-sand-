@@ -3,7 +3,7 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-114 Funktionen, 272 Schichten.
+114 Funktionen, 273 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
@@ -26,13 +26,13 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `sheetHTML` | 21 | `sheetHTML__60` (60) → `sheetHTML__66` (66) → `sheetHTML__82` (82) → `sheetHTML__85` (85) |
 | `targetValue` | 23 | `targetValue__40` (40) → `targetValue__43` (43) → `targetValue__44` (44) → `targetValue__52` (52) |
 | `zielListe` | 50 | `zielListe__51` (51) → `zielListe__57` (57) → `zielListe__58` (58) → `zielListe__68` (68) |
+| `advanceHours` | 29 | `advanceHours__40` (40) → `advanceHours__48` (48) → `advanceHours__92` (92) |
 | `draw` | 25 | `draw__49` (49) → `draw__52` (52) → `draw__62` (62) |
 | `killUnit` | 07 | `killUnit__40` (40) → `killUnit__55` (55) → `killUnit__84` (84) |
 | `renderPanel` | 24 | `renderPanel__41` (41) → `renderPanel__42` (42) → `renderPanel__42b` (42) |
 | `slotsHTML` | 40 | `slotsHTML__42` (42) → `slotsHTML__42b` (42) → `slotsHTML__62` (62) |
 | `slotsWire` | 40 | `slotsWire__42` (42) → `slotsWire__42b` (42) → `slotsWire__62` (62) |
 | `stadtPane` | 34 | `stadtPane__44` (44) → `stadtPane__51` (51) → `stadtPane__84` (84) |
-| `advanceHours` | 29 | `advanceHours__40` (40) → `advanceHours__48` (48) |
 | `beginFight` | 23 | `beginFight__42` (42) → `beginFight__42b` (42) |
 | `changeMorale` | 15 | `changeMorale__40` (40) → `changeMorale__49` (49) |
 | `drawClash` | 39 | `drawClash__46` (46) → `drawClash__68` (68) |
