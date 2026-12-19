@@ -3,7 +3,7 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-111 Funktionen, 235 Schichten.
+112 Funktionen, 237 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
@@ -40,6 +40,7 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `nemAfter` | 40 | `nemAfter__43` (43) → `nemAfter__43b` (43) |
 | `nemBattleStart` | 40 | `nemBattleStart__43` (43) → `nemBattleStart__43b` (43) |
 | `nemEnd` | 40 | `nemEnd__43` (43) → `nemEnd__43b` (43) |
+| `nemSpawnBand` | 40 | `nemSpawnBand__64` (64) → `nemSpawnBand__69` (69) |
 | `openPoi` | 29 | `openPoi__40` (40) → `openPoi__43` (43) |
 | `openTrav` | 40 | `openTrav__46` (46) → `openTrav__68` (68) |
 | `refreshTown` | 08 | `refreshTown__51` (51) → `refreshTown__67` (67) |
@@ -83,12 +84,12 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `mercTitle` | 10 | `mercTitle__27` (27) |
 | `moraleTurnStart` | 15 | `moraleTurnStart__49` (49) |
 | `moveBands` | 29 | `moveBands__40` (40) |
+| `nemBands` | 40 | `nemBands__69` (69) |
 | `nemCard` | 40 | `nemCard__43` (43) |
 | `nemChips` | 40 | `nemChips__43` (43) |
 | `nemDay` | 40 | `nemDay__43` (43) |
 | `nemGain` | 40 | `nemGain__43` (43) |
 | `nemPane` | 40 | `nemPane__43` (43) |
-| `nemSpawnBand` | 40 | `nemSpawnBand__64` (64) |
 | `nemUnit` | 40 | `nemUnit__43` (43) |
 | `nemWorldCard` | 40 | `nemWorldCard__46` (46) |
 | `newGame` | 08 | `newGame__27` (27) |
