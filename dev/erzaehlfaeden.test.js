@@ -76,6 +76,16 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    showView('world');const k=w48kampf('Probe',['dieb'],10);k.bandId=bd.id;startBattle(k);await w(100);const tuch=B.log.some(l=>/weiße Tuch/.test(l.t));
    S.roster.forEach(m=>m.hp=Math.max(1,m.hp-20));const h0=S.roster.map(m=>m.hp);finishBattle('win');await w(50);closeOverlay();const geheilt=S.roster.some((m,i)=>m.hp>h0[i]);return{tuch,geheilt}});
   const ok3d=r3d.tuch&&r3d.geheilt;if(!ok3d)bad++;console.log(ok3d?'OK ':'!! ',label,'Tuch/Stab',JSON.stringify(r3d));
+  // Fester Test: run-Funktionen bekommen (n,st). Wer nur einen Parameter nimmt und trotzdem st benutzt, hat den alten Fehler.
+  const r0=await pg.evaluate(()=>{const b=[];const chk=(fn,wo)=>{if(typeof fn==='function'&&fn.length===1&&/\bst\b/.test(fn.toString()))b.push(wo)};
+   FAEDEN80.forEach(d=>{(d.akte||[]).forEach((a,i)=>(a.o||[]).forEach(o=>chk(o.run,d.id+' Akt '+(i+1)+': '+o.t)));Object.entries(d.enden||{}).forEach(([k,e])=>chk(e&&e.run,d.id+' Ende '+k));if(d.heldTot)chk(d.heldTot.run,d.id+' heldTot')});return b});
+  if(r0.length)bad++;console.log(r0.length?'!! ':'OK ',label,'run-Parameter (n,st)',r0.slice(0,4));
+  // Erzfeind stirbt mitten im Faden: eigenes Ende
+  const r3e=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();showView('world');S.roster.push(makeMerc('soeldner',{lvl:3}));delete S.f80;f80Init();
+   const e=nemCreate({foe:'hauptmann',kind:'sieg',origin:'kompanie'});e.met=1;e.f94=1;S.f80.aktiv=[{id:'feindbrief',akt:1,tag:0,fl:{hin:1},log:[],held:S.roster[0].id,start:0,nid:e.id}];e.alive=false;S.day=10;
+   const p=runSaga();await w(20);const t=document.querySelector('#overlay-root').innerText;document.getElementById('f80-ok').click();await p;
+   return{ende:(S.f80.done[0]||{}).ende,tuch:S.f80.andenken.some(a=>a.name==='Ein weißes Tuch'),bad:/undefined|NaN|\{/.test(t)}});
+  const ok3e=r3e.ende==='abbruch'&&r3e.tuch&&!r3e.bad;if(!ok3e)bad++;console.log(ok3e?'OK ':'!! ',label,'Erzfeind tot im Faden',JSON.stringify(r3e));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
   if(OUT){await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const sec=document.querySelector('.f80s');if(sec)sec.scrollIntoView()});await shot('f80-reiter');
