@@ -157,17 +157,51 @@ if(typeof kwRuf==='function'){const kwRuf__70_vor=kwRuf;kwRuf=function(text,sub,
 /* v71.13: Röntgen-Umriss (Idee AE). Steht eine Figur vor der aktiven, scheint deren Umriss
    in Glut-Orange durch, und ihre Balken liegen obenauf. */
 const XRAYC=new WeakMap();
-function xrayImg(img){let c=XRAYC.get(img);if(c)return c;const W=img.width,H=img.height,d=Math.max(3,Math.round(W/48));
+function xrayImg(img,col){col=col||'#ffb050';let m=XRAYC.get(img);if(!m){m={};XRAYC.set(img,m)}let c=m[col];if(c)return c;const W=img.width,H=img.height,d=Math.max(3,Math.round(W/48));
   c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   for(const[dx,dy]of[[-d,0],[d,0],[0,-d],[0,d],[-d*.7,-d*.7],[d*.7,-d*.7],[-d*.7,d*.7],[d*.7,d*.7]])g.drawImage(img,dx,dy);
-  g.globalCompositeOperation='source-in';g.fillStyle='#ffb050';g.fillRect(0,0,W,H);
-  g.globalCompositeOperation='destination-out';g.drawImage(img,0,0);XRAYC.set(img,c);return c}
+  g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='destination-out';g.drawImage(img,0,0);m[col]=c;return c}
 function drawXray(ctx,u,live){const X=B&&B.xray;if(!X||!u||u.dead)return;
   const i=live.findIndex(l=>l[0]===u);if(i<0)return;const[,[ux,uy]]=live[i];
   const hid=live.slice(i+1).some(([v,[x,y]])=>v!==u&&Math.abs(x-ux)<HS*1.6&&y-uy>0&&y-uy<HS*1.8);if(!hid)return;
-  const t=xrayImg(X.img),pulse=.5+.5*Math.sin(performance.now()/320);
+  const boss=u.foe&&FOES[u.foe]&&FOES[u.foe].boss,t=xrayImg(X.img,team(u)==='p'?'#ffb050':boss?'#ffd060':'#ff4a26'),pulse=.5+.5*Math.sin(performance.now()/320);
   ctx.save();ctx.translate(X.x,X.y);if(X.flip)ctx.scale(-1,1);ctx.globalAlpha=.7+.3*pulse;ctx.drawImage(t,-X.fw/2,-X.fw*.955,X.fw,X.fw);ctx.restore();
   // Balken der aktiven Figur obenauf
   const bw=HS*.84,bx=X.x-bw/2,by=X.gy+HS*.3;ctx.save();ctx.fillStyle='rgba(8,10,12,.85)';ctx.fillRect(bx-1.2,by-1.2,bw+2.4,8);
   if(u.armorMax){ctx.fillStyle='#8fb6cc';ctx.fillRect(bx,by,bw*u.armor/u.armorMax,2.4)}
   ctx.fillStyle='#d24a2f';ctx.fillRect(bx,by+3.2,bw*clamp(u.hp/u.hpMax,0,1),2.6);ctx.strokeStyle='#e8b85a';ctx.lineWidth=1;ctx.strokeRect(bx-1.2,by-1.2,bw+2.4,8);ctx.restore()}
+/* v71.14: Sieger-Pose (AI): Sieger heben sich kurz und wachsen leicht. */
+function victPose(v,now){if(!VICT.B||VICT.B!==B||team(v)!=='p')return 0;const t=(now-VICT.t0)/VICT.ms;if(t<0||t>1)return 0;
+  return Math.sin(Math.min(1,t*3)*Math.PI/2)*(t>.8?(1-t)/.2:1)}
+/* v71.14: Waffe neben dem Gefallenen (AB). Die eigene Waffe als kleines Bild, liegend. */
+const DROPIMG={};
+function droppedImg(k){if(DROPIMG[k])return DROPIMG[k];let svg='';try{svg=f3Weapon(k)||''}catch(e){svg=''}
+  svg=svg.replace(/<path[^>]*url\(#F3FORM\)[^>]*\/>/g,'');if(!svg)return DROPIMG[k]=null;
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`);return DROPIMG[k]=im}
+function drawDropped(ctx,d,x,y,fw){try{if(!d||d.fled)return;const w=lookW(d.weapon||'');if(!w||w==='biss'||/schild/.test(w))return;
+  const im=droppedImg(w);if(!im||!im.complete||!im.naturalWidth)return;
+  const h=((d.c*13+d.r*7)%5)/5,sd=d.side==='e'?1:-1,[hx,hy]=F3H;
+  ctx.save();ctx.translate(x-sd*fw*(.18+h*.12),y+HS*(.12+h*.08));ctx.rotate(sd*(Math.PI/2+.25+h*.5));
+  ctx.globalAlpha=.92;ctx.filter&&(ctx.filter='brightness(.75) saturate(.7)');
+  const s=fw/64;ctx.drawImage(im,-(hx+2)*s,-(hy-8)*s,fw,fw);ctx.restore()}catch(e){}}
+/* v71.14: Niederlage (AK): Asche fällt, das Feld wird fahl, das Fenster wartet kurz. */
+const ASH={B:null,t0:0,ms:2600,p:[]};
+const finishBattle__70_vor=finishBattle;
+finishBattle=function(outcome){const b=B;try{if(outcome==='loss'&&b&&!b.over&&!FXLOW&&(typeof kwZeigen!=='function'||kwZeigen())){ASH.B=b;ASH.held=null;ASH.t0=performance.now();
+    ASH.p=Array.from({length:70},()=>({x:Math.random(),y:-Math.random()*.6,v:.25+Math.random()*.35,w:Math.random()*6.28,s:.6+Math.random()*1.2}))}}catch(e){}
+  return finishBattle__70_vor.apply(this,arguments)};
+const showOverlay__70b_vor=showOverlay;
+showOverlay=function(html,wide){try{if(ASH.B&&B===ASH.B&&B.over&&!ASH.held&&/^\s*<h2>Niederlage<\/h2>/.test(html)){
+    ASH.held=B;const a=arguments,self=this,b=B;let done=false;
+    const go=()=>{if(done)return;done=true;document.removeEventListener('pointerdown',go,true);if(B===b||!B)showOverlay__70b_vor.apply(self,a)};
+    setTimeout(go,1700);setTimeout(()=>document.addEventListener('pointerdown',go,true),250);return}}catch(e){errLog('grafik',String(e),'showOverlay')}
+  return showOverlay__70b_vor.apply(this,arguments)};
+const draw__70b_vor=draw;
+draw=function(now){draw__70b_vor(now);
+  try{if(!ASH.B||ASH.B!==B||$('view-battle').hidden)return;const T=(now-ASH.t0)/ASH.ms;if(T>1||T<0){if(T>1)ASH.B=null;return}
+    const ctx=cv.getContext('2d'),W=cv.clientWidth,H=cv.clientHeight;ctx.save();
+    const a=.38*Math.sin(Math.min(1,T*2)*Math.PI/2);ctx.fillStyle=`rgba(40,42,48,${a})`;ctx.fillRect(0,0,W,H);
+    for(const p of ASH.p){const y=(p.y+T*p.v*1.6)*H;if(y<0||y>H)continue;const x=(p.x+Math.sin(p.w+T*4)*.02)*W,r=Math.max(1,HS*.04*p.s);
+      ctx.globalAlpha=Math.min(1,T*4)*(1-T*.6);ctx.fillStyle=p.s>1.4?'#9a9690':'#c8c4bc';ctx.beginPath();ctx.ellipse(x,y,r*1.4,r*.8,p.w+T*3,0,7);ctx.fill()}
+    ctx.restore()}catch(e){errLog('grafik',String(e),'asche')}};
