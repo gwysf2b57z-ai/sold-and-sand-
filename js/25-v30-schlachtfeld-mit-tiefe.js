@@ -24,7 +24,7 @@ function cliffFace(g,x,y,yb,L,rnd){if(L<1)return;const R=HS+.3,V=(i,yy)=>{const 
   g.restore()}
 function coverFront(ctx,v,x,gy,now){if(FXLOW||!B||!B.tiles)return;const t=B.tiles[v.r]&&B.tiles[v.r][v.c];if(!t)return;
   if(t.t==='wald'){const bio=biomeOf(),sw=Math.sin(now/900+v.c)*HS*.03;ctx.save();ctx.globalAlpha=.88;
-    for(const[dx,dy,r]of[[-.42,.02,.3],[.4,.06,.28],[-.1,.16,.26],[.18,.12,.24]]){rr(ctx,x+dx*HS+sw,gy+dy*HS,r*HS,r*HS*.75,B.biome==='huegel'?'#8a9550':'#6f8f48','#1f2c18')}ctx.restore()}
+    for(const[dx,dy,r]of[[-.42,.02,.3],[.4,.06,.28],[-.1,.16,.26],[.18,.12,.24]]){rr(ctx,x+dx*HS+sw,gy+dy*HS,r*HS,r*HS*.75,B.biome==='huegel'?'#8a9550':'#6f8f48','#1f2c18');if(B.wx==='schnee'){ctx.fillStyle='rgba(246,249,255,.92)';ctx.beginPath();ctx.ellipse(x+dx*HS+sw,gy+dy*HS-r*HS*.45,r*HS*.7,r*HS*.28,0,0,7);ctx.fill()}}ctx.restore()}
   else if(t.t==='sumpf'){const k=(now/1400+v.c*.3)%1;ctx.strokeStyle=`rgba(190,220,210,${.35*(1-k)})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(x,gy+HS*.05,HS*(.35+k*.35),HS*(.12+k*.12),0,0,7);ctx.stroke();
     ctx.fillStyle='rgba(30,46,42,.55)';ctx.beginPath();ctx.ellipse(x,gy+HS*.06,HS*.42,HS*.13,0,0,7);ctx.fill()}}
 function buildBattleBG(){
@@ -51,12 +51,13 @@ function buildBattleBG(){
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=B.tiles[r][c];if(!t.h)continue;const[x,y]=center(c,r),yb=centerBase(c,r)[1],L=t.h*LIFT();
     for(let k=0;k<=L;k+=.7){hexPath(g,x,yb-k,HS+.3);g.fillStyle=shade(G[2],-.38-.18*(1-k/L));g.fill()}
     cliffFace(g,x,y,yb,L,rnd);
-    hexPath(g,x,y,HS+.3);const top=g.createLinearGradient(x-HS,y-HS,x+HS,y+HS);top.addColorStop(0,shade(bio.high[1],.08));top.addColorStop(1,bio.high[0]);g.fillStyle=top;g.fill();if(SNOW){hexPath(g,x,y,HS+.3);g.fillStyle='rgba(236,241,248,.6)';g.fill()}
+    hexPath(g,x,y,HS+.3);const top=g.createLinearGradient(x-HS,y-HS,x+HS,y+HS);top.addColorStop(0,shade(bio.high[1],.08));top.addColorStop(1,bio.high[0]);g.fillStyle=top;g.fill();
     g.save();hexPath(g,x,y,HS);g.clip();for(let i=0;i<22;i++){const px=x+(rnd()-.5)*HS*1.8,py=y+(rnd()-.5)*HS*1.7;g.strokeStyle=rnd()<.5?shade(bio.high[1],.15):shade(bio.high[0],-.2);g.beginPath();g.moveTo(px,py);g.lineTo(px+(rnd()-.5)*2,py-2-rnd()*3);g.stroke()}g.restore();
+    if(SNOW){hexPath(g,x,y,HS+.3);g.fillStyle='rgba(238,243,250,.86)';g.fill();for(let i=0;i<4;i++){const px=x+(rnd()-.5)*HS*1.2,py=y+(rnd()-.5)*HS*1.1;rr(g,px,py,HS*.32,HS*.12,'rgba(255,255,255,.5)','rgba(255,255,255,0)',0,0)}}
     hexPath(g,x,y,HS+.3);g.strokeStyle='rgba(255,240,200,.18)';g.lineWidth=1;g.stroke();
     for(let i=0;i<3;i++){const a=Math.PI*(.15+rnd()*.7),px=x+Math.cos(a)*HS*.8,py=y+Math.sin(a)*HS*.7;rr(g,px,py,HS*.07,HS*.05,'#b9b6a4','#4a4a40')}}
   // 3. feines Raster
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const[x,y]=center(c,r);hexPath(g,x,y,HS-.5);g.strokeStyle=SNOW?'rgba(36,46,66,.42)':'rgba(10,12,6,.2)';g.lineWidth=1;g.stroke();hexPath(g,x,y,HS-1.8);g.strokeStyle='rgba(255,250,220,.045)';g.stroke()}
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const[x,y]=center(c,r);hexPath(g,x,y,HS-.5);g.strokeStyle=SNOW?'rgba(36,46,66,.22)':'rgba(10,12,6,.2)';g.lineWidth=1;g.stroke();hexPath(g,x,y,HS-1.8);g.strokeStyle='rgba(255,250,220,.045)';g.stroke()}
   // 4. Requisiten nach Tiefe
   const objs=[];const dens=B.biome==='wald'?1.6:B.biome==='sumpf'?.9:1;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=B.tiles[r][c],[x,y]=center(c,r);
@@ -189,6 +190,7 @@ function draw(now){
     else{ctx.strokeStyle=sc;ctx.globalAlpha=.85;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.stroke();ctx.globalAlpha=1}
     ctx.fillStyle={p:'rgba(60,110,140,.22)',a:'rgba(80,150,60,.25)',e:'rgba(170,50,30,.22)',f:'rgba(130,70,170,.25)'}[v.side];ctx.beginPath();ctx.ellipse(x,gy,HS*.56,HS*.22,0,0,7);ctx.fill();
     if(v.nem!=null&&typeof nemMark==='function')nemMark(ctx,v,x,gy,now);
+    if(v.foe&&FOES[v.foe]&&FOES[v.foe].boss&&!FXLOW){const pu=.75+.25*Math.sin(now/420);ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(x,gy,HS*.2,x,gy,HS*.95);gr.addColorStop(0,`rgba(255,140,50,${.38*pu})`);gr.addColorStop(.6,`rgba(220,70,20,${.22*pu})`);gr.addColorStop(1,'rgba(200,50,10,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x,gy,HS*.95,HS*.38,0,0,7);ctx.fill();ctx.restore();ctx.strokeStyle=`rgba(255,150,60,${.75*pu})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,gy,HS*.62,HS*.25,0,0,7);ctx.stroke()}
     if(!FXLOW){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+HS*.16,gy+HS*.04,HS*.5,HS*.16,-.08,0,7);ctx.fill()}
     const fl=v.flash&&now-v.flash<200;
     const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.22:v.nem!=null?1.1:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1.08:1.44);
