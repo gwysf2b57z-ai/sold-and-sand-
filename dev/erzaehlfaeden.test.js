@@ -1,4 +1,4 @@
-// Test v76: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
+// Test v77.1: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
 function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);let ok=false;try{ok=f.startsWith(ROOT+path.sep)&&fs.statSync(f).isFile()}catch(e){}if(!ok){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
@@ -61,6 +61,10 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    showView('world');startBattle(w48kampf('Probe',['dieb'],10));await w(100);const feder=B.log.some(l=>/schwarze Feder/.test(l.t));
    const m=S.roster[1];B.units.filter(u=>u.ref===m).forEach(u=>{u.dead=true;u.hp=0});finishBattle('loss');await w(50);closeOverlay();
    const mette=(S.chronicle||S.chron||[]).some?JSON.stringify(S).includes('Mette zeichnet'):false;return{feder,mette}});
+  const r3b=await pg.evaluate(()=>{newGame();S.roster.push(makeMerc('soeldner',{lvl:3}));f80Init();f80andenken('Trudes Grenzstein',[]);f80andenken('Trudes Grenzstein',[]);
+   S.lehen57={stufe:1,c:S.party.c,r:S.party.r};const r0=S.renown||0;restDay();restDay();restDay();const r1=S.renown;
+   const c=S.party.c;S.party.c=c+1;advanceHours(1,[]);S.party.c=c;restDay();restDay();return{doppelt:S.f80.andenken.length,erst:r1-r0,danach:S.renown-r1}});
+  const ok3b=r3b.doppelt===1&&r3b.erst===1&&r3b.danach===1;if(!ok3b)bad++;console.log(ok3b?'OK ':'!! ',label,'Trude/Duplikate',JSON.stringify(r3b));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
   if(OUT){await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const sec=document.querySelector('.f80s');if(sec)sec.scrollIntoView()});await shot('f80-reiter');
