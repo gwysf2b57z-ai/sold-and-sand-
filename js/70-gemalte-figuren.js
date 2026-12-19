@@ -12,7 +12,7 @@ f3P=function(d,f,w){const base=PAINT.on?f3P_flat(d,f,w).replace('stroke-linejoin
   if(!PAINT.on||!f||f==='none'||/HATCH|MAIL|QUILT|SCALE|LAM|FUR|FORM/.test(f))return base;
   return base+`<path d="${d}" fill="url(#F3FORM)" stroke="none"/>`};
 /** SVG-Defs für Form-Verlauf und Mal-Filter, Ids mit Präfix p. */
-function paintDefs(p,side){const rimC=side==='e'?'#ff4a26':'#ffd08a',rimO=side==='e'?'.6':'.42';return `<radialGradient id="${p}FORM" cx=".28" cy=".2" r="1" fx=".25" fy=".15">`+
+function paintDefs(p,side){const rimC=side==='e'?'#ff4a26':'#ffd08a',rimO=side==='e'?'.45':'.38';return `<radialGradient id="${p}FORM" cx=".28" cy=".2" r="1" fx=".25" fy=".15">`+
   `<stop offset="0" stop-color="#fff1d8" stop-opacity=".34"/><stop offset=".38" stop-color="#fff1d8" stop-opacity="0"/>`+
   `<stop offset=".62" stop-color="#120c08" stop-opacity="0"/><stop offset="1" stop-color="#120c08" stop-opacity=".55"/></radialGradient>`+
   `<filter id="${p}PAINT" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">`+
@@ -63,15 +63,15 @@ figBmp=function(o,bare,size,fx,grade){const img=figImg(o,bare);if(!img.complete|
     g.drawImage(img,0,0,px,px);m.set(k,c)}
   return c};
 
-/* v71.7: Schneedecke. Bei Schneewetter wird der Kampfboden weiß-bläulich überpudert, mit helleren Verwehungen.
-   Das Wetter steht sonst erst beim ersten Bild fest (battleLight), deshalb hier vorab bestimmt. */
-const buildBattleBG__70_vor=buildBattleBG;
-buildBattleBG=function(){const r=buildBattleBG__70_vor.apply(this,arguments);
-  try{if(B&&B.wx===undefined)B.wx=S.party?wxAt(S.party.c,S.party.r):'klar';
-    if(B&&B.wx==='schnee'&&B.bg){const g=B.bg.getContext('2d'),W=B.bg.width,H=B.bg.height;g.save();g.setTransform(1,0,0,1,0,0);
-      g.fillStyle='rgba(230,236,244,.5)';g.fillRect(0,0,W,H);
-      let sd=(B.seed||7)%2147483647;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
-      for(let i=0;i<40;i++){const x=rnd()*W,y=rnd()*H,rx=W*(.03+rnd()*.06),ry=rx*(.45+rnd()*.25),gr=g.createRadialGradient(x,y,0,x,y,rx);
-        gr.addColorStop(0,'rgba(250,252,255,.22)');gr.addColorStop(1,'rgba(250,252,255,0)');g.fillStyle=gr;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
-      g.fillStyle='rgba(60,80,120,.08)';g.fillRect(0,0,W,H);g.restore()}}catch(e){}
-  return r};
+/* v71.8: Schneedecke nur auf dem Boden (Aufruf aus buildBattleBG in js/25, vor Hügeln, Raster und Requisiten),
+   dazu Schneekappen auf Bäumen und Steinen. */
+function snowGround(g,w,h,rnd){g.save();g.fillStyle='rgba(232,238,246,.72)';g.fillRect(0,0,w,h);
+  for(let i=0;i<Math.round(w*h/2600);i++){const x=rnd()*w,y=rnd()*h,rx=HS*(.5+rnd()*1.6),ry=rx*(.35+rnd()*.2),gr=g.createRadialGradient(x,y,0,x,y,rx);
+    const lit=rnd()<.6;gr.addColorStop(0,lit?'rgba(252,253,255,.5)':'rgba(150,165,190,.22)');gr.addColorStop(1,'rgba(240,245,255,0)');g.fillStyle=gr;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
+  g.fillStyle='rgba(90,105,130,.55)';for(let i=0;i<Math.round(w*h/900);i++){g.fillRect(rnd()*w,rnd()*h,1,1)}
+  g.restore()}
+function snowCaps(g,objs){g.save();for(const o of objs){const[k,x,y,s]=o;g.fillStyle='rgba(246,249,255,.92)';g.strokeStyle='rgba(120,135,160,.5)';g.lineWidth=.6;
+  if(k==='t'){for(const[dx,dy,r]of[[0,-1.25,.34],[-.28,-.92,.26],[.3,-.86,.24]]){g.beginPath();g.ellipse(x+dx*s,y+dy*s,r*s,r*s*.45,0,0,7);g.fill();g.stroke()}}
+  else if(k==='r'||k==='r2'){const ss=k==='r2'?s*.6:s;g.beginPath();g.ellipse(x-ss*.1,y-ss*.68,ss*.62,ss*.22,-.08,0,7);g.fill();g.stroke()}
+  else if(k==='b'){g.beginPath();g.ellipse(x,y-s*.55,s*.5,s*.18,0,0,7);g.fill()}}
+  g.restore()}
