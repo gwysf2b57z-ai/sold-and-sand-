@@ -190,12 +190,12 @@ function f80Faellig(){const f=f80Init();
 /** Ist heute ein Akt fällig oder darf ein neuer Faden beginnen? (Nie Pflicht, nichts läuft ab.) */
 function f80Due(){if(!S||!S.roster||!S.roster.length)return false;const f=f80Init();f.aktiv=f.aktiv.filter(st=>f80Def(st.id));
   if(f80Faellig())return true;return f.aktiv.length<F80.maxAktiv&&S.day>=f.next&&f80Bereit().length>0}
-function f80HeldWahl(){const r=S.roster.slice().sort((a,b)=>b.lvl-a.lvl);return pick(r.slice(0,Math.min(3,r.length)))}
+function f80HeldWahl(def){let r=S.roster.slice().sort((a,b)=>b.lvl-a.lvl);if(def&&def.heldOk){const g=r.filter(m=>{try{return def.heldOk(m)}catch(e){return true}});if(g.length)r=g}return pick(r.slice(0,Math.min(3,r.length)))}
 /** Spielt den nächsten fälligen Akt oder beginnt einen neuen Faden. Gibt ggf. einen Kampf zurück. */
 function runFaden(){const f=f80Init();let st=f80Faellig();
-  if(!st){const b=f80Bereit();if(!b.length)return Promise.resolve(null);const d=b.find(x=>x.strang)||pick(b);const h=f80HeldWahl();
+  if(!st){const b=f80Bereit();if(!b.length)return Promise.resolve(null);const d=b.find(x=>x.strang)||pick(b);const h=f80HeldWahl(d);
     st={id:d.id,akt:0,tag:S.day,fl:{},log:[],held:h?h.id:null,heldName:h?h.name:'',start:S.day};f.aktiv.push(st);f.next=S.day+R(F80.startPause[0],F80.startPause[1])}
-  if(!f80held(st)){const h=f80HeldWahl();if(h){st.held=h.id;st.heldName=h.name}}
+  if(!f80held(st)){const h=f80HeldWahl(f80Def(st.id));if(h){st.held=h.id;st.heldName=h.name}}
   if(st.ausgang)return f80Nachkampf(st);
   return f80Show(st)}
 function f80KopfHTML(def){const f=f80Init();return def.figuren.filter(k=>f.met.includes(k)).map(k=>{const g=f80Gunst(k);return`<span class="chip f80-g ${g>0?'gut':g<0?'boese':''}">${esc(FIG80[k].name)}: ${esc(GUNST80(g))}</span>`}).join('')}

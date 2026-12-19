@@ -12,27 +12,27 @@ Object.assign(FIG80,{
 const f90nach=st=>{const m=f80held(st);const t=(m?m.name:st.heldName||'').split(' ');return t.length>1?t.slice(1).join(' '):''};
 const f90jost=st=>('Jost '+f90nach(st)).trim();
 /** Der zuletzt gefallene Erzfeind, den die Kompanie kannte. */
-function f90toter(){try{const l=ensureNem().list.filter(n=>!n.alive&&(n.met||n.heard)&&!n.f80);return l.sort((a,b)=>(b.died||0)-(a.died||0))[0]||null}catch(e){return null}}
+function f90toter(){try{const fem=typeof NEM_FEM!=='undefined'?NEM_FEM:new Set();const l=ensureNem().list.filter(n=>!n.alive&&(n.met||n.heard)&&!n.f80&&!n.beast&&n.race!=='untot'&&n.race!=='tier'&&!fem.has(String(n.name||'').split(' ')[0]));return l.sort((a,b)=>(b.died||0)-(a.died||0))[0]||null}catch(e){return null}}
 const f90nn=st=>{if(!st.nn){const n=f90toter();st.nn=n?n.name:'eines Mannes, den ihr erschlagen habt';st.nt=n&&n.title?n.title:''}return st.nn};
 
 FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
- {id:'blut',titel:'Gleiches Blut',figuren:['jost'],rueck:'den Bruder',
-  keim:()=>(S.wins||0)>=6&&S.roster.length>=3,hinweis:()=>{const f=6-(S.wins||0);return f>0?`Noch ${f} ${f===1?'Sieg':'Siege'}. Irgendwann steht jemand Bekanntes auf der anderen Seite.`:'Mehr Leute in der Kompanie, dann beginnt er.'},
+ {id:'blut',titel:'Gleiches Blut',figuren:['jost'],rueck:'den Bruder',heldOk:m=>sexOf(m)==='m',
+  keim:()=>(S.wins||0)>=6&&S.roster.length>=3&&S.roster.some(m=>sexOf(m)==='m'),hinweis:()=>{const f=6-(S.wins||0);return f>0?`Noch ${f} ${f===1?'Sieg':'Siege'}. Irgendwann steht jemand Bekanntes auf der anderen Seite.`:'Mehr Leute in der Kompanie, dann beginnt er.'},
   akte:[
    {titel:'Ein bekanntes Gesicht',text:st=>`Nach einem Scharmützel an der Furt treibt ihr ein paar versprengte Söldner zusammen. Einer, kaum siebzehn, hält den Kopf gesenkt. ${f80hn(st)} bleibt vor ihm stehen und sagt einen Namen: „Jost.“ Es ist sein jüngerer Bruder, in den Farben eines fremden Haufens.`,
-    o:[{t:'Den Jungen laufen lassen',a:'ehre',g:{jost:1},f:{laufen:1},run:st=>'Ihr dreht euch weg. Als ihr wieder hinseht, ist der Junge im Schilf verschwunden.'},
+    o:[{t:'Den Jungen laufen lassen',a:'ehre',g:{jost:1},f:{laufen:1},run:()=>'Ihr dreht euch weg. Als ihr wieder hinseht, ist der Junge im Schilf verschwunden.'},
        {t:'Ihn mitnehmen und reden lassen',a:'list',g:{jost:0},f:{gefangen:1},run:()=>'Am Feuer redet Jost erst nicht, dann viel zu schnell: von einem Hauptmann namens Rasmus Kalk, von Schulden, die er nie gemacht hat, und von einem Vertrag mit seinem Daumenabdruck.'},
        {t:'{held} entscheiden lassen',a:'schutz',g:{jost:1},f:{held:1},run:(n,st)=>{const m=f80held(st);if(m)bioAdd(m,'Fand seinen Bruder Jost unter den Feinden wieder.');w48band(2,n);return`${f80hn(st)} sagt lange nichts. Dann nimmt er Jost am Kragen und zieht ihn zum Feuer. „Er isst mit uns. Morgen sehen wir weiter.“`}}]},
    {titel:'Rasmus Kalk',text:st=>(st.fl.laufen?`Jost hat den Weg zurück zu seinem Haufen gefunden. Ein Bauer erzählt euch, dass dessen Hauptmann, Rasmus Kalk, einen Jungen hat auspeitschen lassen, weil er bei der Furt davongelaufen sei.`
       :`Rasmus Kalk schickt einen Boten: Jost gehöre ihm, mit Vertrag und Daumenabdruck. Er will ihn zurück, oder sein Geld.`)+` ${f80hn(st)} schärft seit dem Morgen dasselbe Messer.`,
     o:[{t:'Josts Vertrag auslösen',a:'ehre',g:{jost:2},f:{frei:1},ok:()=>S.gold>=100,run:n=>{w48gold(-100,n);return'Kalk zählt das Gold, zerreißt den Vertrag und spuckt auf die Fetzen. „Zu teuer für so einen Hänfling. Euer Pech.“'}},
        {t:'Kalks Haufen überfallen',a:'haerte',g:{jost:1},f:{frei:1},fN:{weg:1},run:()=>({text:'Im Morgennebel fallt ihr über Kalks Lager her. Jost steht mitten darin, ohne Waffe.',battle:f80kampf('Kalks Haufen',['deserteur','deserteur','armbruster','hauptmann'],R(110,150))})},
-       {t:'Jost seinen eigenen Weg gehen lassen',a:'wolf',g:{jost:-1},f:{weg:1},run:st=>`„Er ist alt genug“, sagt ihr. ${f80hn(st)} nickt, aber er sieht euch an diesem Abend nicht mehr an.`}]},
+       {t:'Jost seinen eigenen Weg gehen lassen',a:'wolf',g:{jost:-1},f:{weg:1},run:(n,st)=>`„Er ist alt genug“, sagt ihr. ${f80hn(st)} nickt, aber er sieht euch an diesem Abend nicht mehr an.`}]},
    {titel:'Brüder',text:st=>st.fl.frei?`Jost ist frei. Er sitzt neben ${f80hn(st)} am Feuer, die Knie bis ans Kinn gezogen, und fragt, was er jetzt tun soll.`
       :`Wochen später, auf einem anderen Feld, steht Jost wieder auf der Gegenseite. Diesmal hält er ein Schwert. Als er ${f80hn(st)} erkennt, lässt er es sinken.`,
     o:[{t:'Ihn in die Kompanie aufnehmen',a:'schutz',g:{jost:1},ende:'bruder',zeig:st=>!!st.fl.frei,run:()=>'Er bekommt einen Gambeson, der ihm zu groß ist, und einen Platz neben seinem Bruder.'},
        {t:'Ihn heimschicken',a:'ehre',g:{jost:1},ende:'heim',zeig:st=>!!st.fl.frei,run:n=>{w48gold(-20,n);return'Ihr gebt ihm Reisegeld und einen Brief für die Mutter. Er dreht sich auf dem Hügel noch dreimal um.'}},
-       {t:'Ihm den Rücken freihalten',a:'schutz',g:{jost:2},ende:'schonung',zeig:st=>!st.fl.frei,run:st=>`${f80hn(st)} stellt sich vor ihn, bis das Gefecht vorbei ist. Danach geht Jost einfach weg, ohne Waffe, ohne Farben.`},
+       {t:'Ihm den Rücken freihalten',a:'schutz',g:{jost:2},ende:'schonung',zeig:st=>!st.fl.frei,run:(n,st)=>{const m=f80held(st);if(m)bioAdd(m,'Stellte sich im Gefecht schützend vor den eigenen Bruder.');return`${f80hn(st)} stellt sich vor ihn, bis das Gefecht vorbei ist. Danach geht Jost einfach weg, ohne Waffe, ohne Farben.`}},
        {t:'Ihn als Gefangenen nehmen',a:'list',g:{jost:-1},ende:'kette',zeig:st=>!st.fl.frei,run:()=>'Ihr fesselt ihn und bringt ihn zum nächsten Vogt. Kalks Haufen ist ohne ihn ein Mann weniger.'}]}],
   enden:{
    bruder:{titel:'Zwei vom selben Blut',text:'Jost lernt schnell, und er lernt von dem Richtigen. Einmal erzählt er am Feuer, wer Kalk bezahlt hat: ein Verwalter mit einem Siegel, ein Turm über drei Ähren.',spur:'Rasmus Kalk, der Josts Vertrag hielt, wurde von Gramfelds Verwalter bezahlt.',
@@ -79,7 +79,7 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
     o:[{t:'Ihm einen Platz anbieten',a:'schutz',g:{witwe:2},ende:'frieden',zeig:st=>!!st.fl.reden,run:()=>'„Dein Vater hat für Geld gekämpft. Wir auch. Komm mit und such dir aus, für wen.“'},
        {t:'Ihm sagen, er soll heimgehen',a:'ehre',g:{witwe:1},ende:'heimweg',zeig:st=>!!st.fl.reden,run:()=>'Er sieht euch lange an. Dann bindet er das Schwert vom Rücken und legt es vor euch in den Staub.'},
        {t:'Ihn ziehen lassen',a:'wolf',g:{witwe:-1},ende:'rache',zeig:st=>!!st.fl.zerschlagen,run:()=>'Ihr seht ihm nach, bis er hinter dem Hügel verschwindet. Es wird nicht das letzte Mal sein.'},
-       {t:'Ihn verschonen und den Kampf beenden',a:'ehre',g:{witwe:2},ende:'gnade',zeig:st=>!st.fl.reden&&!st.fl.zerschlagen,run:st=>`${f80hn(st)} entwaffnet ihn beim dritten Hieb und reicht ihm das Schwert mit dem Griff voran zurück.`},
+       {t:'Ihn verschonen und den Kampf beenden',a:'ehre',g:{witwe:2},ende:'gnade',zeig:st=>!st.fl.reden&&!st.fl.zerschlagen,run:(n,st)=>`${f80hn(st)} entwaffnet ihn beim dritten Hieb und reicht ihm das Schwert mit dem Griff voran zurück.`},
        {t:'Den Zweikampf zu Ende bringen',a:'haerte',g:{witwe:-3},ende:'blutlinie',zeig:st=>!st.fl.reden&&!st.fl.zerschlagen,run:()=>({text:'Seine Leute ziehen blank, als der erste Hieb fällt.',battle:f80kampf('Der Zweikampf',['hauptmann','deserteur','deserteur'],R(100,140))})}]}],
   enden:{
    frieden:{titel:'Das Schwert des Vaters',text:'Der Junge zieht mit euch. Die Witwe schickt zum Winter ein Paket mit gestrickten Handschuhen, für jeden einen.',run:(n,st)=>{const m=w48rekrut(n,'soeldner','eisern');if(m){bioAdd(m,'Sohn von '+f90nn(st)+', den die Kompanie erschlug. Kam trotzdem.')}w48heal(10,n)},andenken:'Gestrickte Handschuhe'},
@@ -99,18 +99,18 @@ Object.assign(ANDENKEN80,{
   'Odos Aschenkreuz':'Nach jedem Sieg +4 Leben für alle.',
   'Odos Gebetsschnur':'Nach jedem Sieg +4 Leben für alle.',
   'Gestrickte Handschuhe':'Beim Rasten +5 Leben für alle zusätzlich.',
-  'Irmhilds grüne Schärpe':'Im Land der Markgräfin bekannt: Ruf steigt nach Siegen schneller (+1 Ruf bei der nächsten Stadt).',
+  'Irmhilds grüne Schärpe':'Adel bürgt für euch: Nach jedem Sieg +1 Ruf bei der nächsten Stadt.',
   'Der Brief der Mutter':'Beim Rasten rücken alle ein wenig zusammen.',
 });
 const f90feder=()=>f80Hat('Eine schwarze Feder')||f80Hat('Dagnas Federbrief')||f80Hat('Eine angesengte Feder');
 ANDENKEN80['Eine angesengte Feder']=ANDENKEN80['Eine schwarze Feder'];
 const startBattle__90_vor=startBattle;
 function startBattle__90(){const r=startBattle__90_vor.apply(this,arguments);
-  try{if(S.f80&&f90feder()&&B&&B.units){B.units.filter(u=>u.side==='p').forEach(u=>u.morale=(u.morale||0)+5);addLog('Die schwarze Feder am Banner: +5 Moral für alle.','sys')}}catch(e){errLog('f90',e&&e.message,'startBattle')}return r}
+  try{if(S.f80&&f90feder()&&B&&B.units){B.units.filter(u=>u.side==='p').forEach(u=>u.morale=clamp((u.morale||0)+5,0,100));addLog('Die schwarze Feder am Banner: +5 Moral für alle.','sys')}}catch(e){errLog('f90',e&&e.message,'startBattle')}return r}
 startBattle=startBattle__90;
 const finishBattle__90_vor=finishBattle;
 function finishBattle__90(outcome){const vorher=(S.roster||[]).slice();const r=finishBattle__90_vor.apply(this,arguments);
-  try{if(S.f80){if(f80Hat('Mettes Kohlebild der Kompanie'))vorher.filter(m=>!S.roster.includes(m)).forEach(m=>chron(`Mette zeichnet ${m.name} ein letztes Mal, so, wie er am Feuer saß.`));
+  try{if(S.f80){if(f80Hat('Mettes Kohlebild der Kompanie'))vorher.filter(m=>!S.roster.includes(m)).forEach(m=>chron(`Mette zeichnet ${m.name} ein letztes Mal, mit dem Feuer im Rücken. Das Bild hängt jetzt am Wagen.`));
     if(outcome==='win'&&(f80Hat('Odos Aschenkreuz')||f80Hat('Odos Gebetsschnur')))S.roster.forEach(m=>m.hp=Math.min(eff(m).hpMax,m.hp+4));
     if(outcome==='win'&&f80Hat('Irmhilds grüne Schärpe')){const T=w48town();if(T)changeRep(T.faction,1,[])}}}catch(e){errLog('f90',e&&e.message,'finishBattle')}return r}
 finishBattle=finishBattle__90;
