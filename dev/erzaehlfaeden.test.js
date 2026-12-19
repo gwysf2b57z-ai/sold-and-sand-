@@ -1,4 +1,4 @@
-// Test v74: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
+// Test v74.1: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
 function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);let ok=false;try{ok=f.startsWith(ROOT+path.sep)&&fs.statSync(f).isFile()}catch(e){}if(!ok){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
@@ -27,7 +27,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
     o.erz=(o.erz||0)+(S.nem&&S.nem.list||[]).filter(x=>x.f80).length;
     S.f80.done.forEach(d=>{o.enden[d.id+':'+d.ende]=1});if(S.f80.done.some(d=>d.id==='gramfeld'))o.gramfeld++;
     o.fertig=(o.fertig||0)+(S.f80.done.length===FAEDEN80.length?1:0)}
-   o.bad=o.txt.filter(t=>/undefined|NaN|\{[a-zA-Z]+\}|\[object/.test(t));o.lagerfeuer=lagerGespraech()&&true;return o});
+   o.bad=o.txt.filter(t=>/undefined|NaN|\{[a-zA-Z]+\}|\[object|Euer stellt|Euer sagt|Euer entwaffnet|Euer Bester/.test(t));o.lagerfeuer=lagerGespraech()&&true;return o});
   const nEnden=Object.keys(r1.enden).length;
   const ok1=!r1.bad.length&&!r1.haenger&&!r1.ohneMarke&&r1.niederlagen>0&&(label!=='desktop'||r1.erz>0)&&r1.gramfeld>0&&!errs.length&&nEnden>=12;if(!ok1)bad++;
   console.log(ok1?'OK ':'!! ',label,'Schritte',r1.schritte,'Kämpfe',r1.kaempfe,'Enden',nEnden,'Strang fertig',r1.gramfeld,'Niederlagen',r1.niederlagen,'Erzfeinde',r1.erz,'alle fertig',r1.fertig,r1.bad.slice(0,2),errs.slice(0,3));
