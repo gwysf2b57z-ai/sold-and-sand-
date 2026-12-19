@@ -174,7 +174,7 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   if(t3||rk===2)s+=`<path d="M21.4 42.1 H42.6" stroke="${gold}" stroke-width=".9"/>`;
   const wn=o.worn||0;if(wn>=1)s+=`<g fill="#6e120b" opacity=".85"><path d="M36 26 l1.4 -.4 l.4 1.4 l-1.2 .6Z"/><rect x="26" y="30" width=".9" height=".9"/></g>`;
   if(wn>=2)s+=`<g fill="#7d150c" opacity=".9"><path d="M27.4 24 l2 -.6 l.6 1.8 l-1.4 1.6 l-.8 -1Z"/><rect x="35" y="38" width="1" height="1"/></g>`;
-  const rkk=o.rank||0;for(let i=0;i<rkk;i++){const y=23.4+i*1.5;s+=`<path d="M21.4 ${y} L23.2 ${y+1.2} L25 ${y}" stroke="${INK}" stroke-width="1.3" fill="none"/><path d="M21.4 ${y} L23.2 ${y+1.2} L25 ${y}" stroke="#e8c160" stroke-width=".6" fill="none"/>`}
+  const SB=typeof shoulderBadge==='function'?shoulderBadge(o):'';const rkk=o.rank||0;for(let i=0;i<rkk;i++){const y=(SB?25.6:23.4)+i*1.5;s+=`<path d="M21.4 ${y} L23.2 ${y+1.2} L25 ${y}" stroke="${INK}" stroke-width="1.3" fill="none"/><path d="M21.4 ${y} L23.2 ${y+1.2} L25 ${y}" stroke="#e8c160" stroke-width=".6" fill="none"/>`}
   if(o.bandage)s+=`<path d="M23.6 22 L40.4 30" stroke="#ece6d6" stroke-width="1.6"/>`;
   // Hals + Kopf
   s+=f3P('M30.4 15.4 L33.6 15.4 L33.9 19.2 L30.1 19.2Z',shade(skin[1],-.05),.6);
@@ -186,6 +186,7 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   // Schild (am hinteren Arm, vor dem Körper)
   const SH=f3Shield(w,o);if(SH){s+=SH.svg;if(o.cv&&o.side==='p'&&S&&S.crest){const cid=id+'cr';const b=w==='schild'?[12.4,22.8,12.2,19]:[9.6,21.4,14.8,28];
     s+=`<defs><clipPath id="${cid}"><path d="${w==='schild'?'M12.6 23 L24.4 23 L24 32.6 L18.5 41.2 L13 32.6Z':'M9.8 21.6 L24.2 21.6 L23.9 46.2 L17 49.4 L10.1 46.2Z'}"/></clipPath></defs><g clip-path="url(#${cid})"><g transform="translate(${b[0]} ${b[1]}) scale(${b[2]/40} ${b[3]/48})">${crestBody({...S.crest},cid+'b')}</g></g>`+f3P(w==='schild'?'M12.2 22.6 L24.8 22.6 L24.4 32.6 L18.5 41.8 L12.6 32.6Z':'M9.6 21.4 L24.4 21.4 L24.1 46.4 L17 49.6 L9.9 46.4Z','none',.9)}}
+  s+=SB;
   // vorderer Arm
   const farm=A.t==='plate'||A.t==='m'||A.t==='s'||A.t==='lam'?shade(AC[0],-.12):shade(A.c?AC[0]:cloth,-.1);
   if(o.sling)s+=f3P('M38 22 L44 30 L37 30Z','#ddd6c4',.5);
