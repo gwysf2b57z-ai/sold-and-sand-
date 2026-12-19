@@ -12,7 +12,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    const o={txt:[],enden:{},kaempfe:0,schritte:0,haenger:0,gramfeld:0};
    for(let lauf=0;lauf<(window.innerWidth>1000?40:12);lauf++){
     newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('soeldner',{lvl:2}),makeMerc('soeldner',{lvl:8}));
-    S.gold=lauf%3?2000:20;S.day=lauf%2?90:30;S.ash={day0:1,stage:1,sites:[],wave:0,pending:null,king:false,depth:0,best:0,falls:0,runs:0};S.wins=10;S.renown=60;ensureVoelker();{const vb=Object.keys(VOELKER).filter(k=>!VOELKER[k].hostile);S.bund[vb[lauf%vb.length]]=1}S.krieg[Object.keys(VOELKER).find(k=>k!=='mensch')||Object.keys(VOELKER)[0]]={since:1,siege:0};S.feuer={log:[1,2,3,4,5,6],neu:0};S.lehen57={stufe:1,c:S.party.c,r:S.party.r};S.wegNach=[];delete S.f80;if(S.nem)S.nem.list=[];{const e=nemCreate({foe:'deserteur',kind:'sieg',origin:'kompanie'});e.met=1;e.alive=false;e.died=20}
+    S.gold=lauf%3?2000:20;S.day=lauf%2?90:30;S.ash={day0:1,stage:1,sites:[],wave:0,pending:null,king:false,depth:0,best:0,falls:0,runs:0};S.wins=10;S.renown=60;ensureVoelker();{const vb=Object.keys(VOELKER).filter(k=>!VOELKER[k].hostile);S.bund[vb[lauf%vb.length]]=1}S.krieg[Object.keys(VOELKER).find(k=>k!=='mensch')||Object.keys(VOELKER)[0]]={since:1,siege:0};S.feuer={log:[1,2,3,4,5,6],neu:0};S.lehen57={stufe:1,c:S.party.c,r:S.party.r};S.wegNach=[];delete S.f80;if(S.nem)S.nem.list=[];{const e=nemCreate({foe:'deserteur',kind:'sieg',origin:'kompanie'});e.met=1;e.alive=false;e.died=20}{const e2=nemCreate({foe:'hauptmann',kind:'sieg',origin:'kompanie'});e2.met=1}{const vb=Object.keys(VOELKER).filter(k=>!VOELKER[k].hostile&&!S.krieg[k]&&!S.bund[k]);if(vb.length)S.besiegt[vb[lauf%vb.length]]=5}
     let guard=0;const siegQuote=lauf%2?1:.4;
     while(guard++<90){f80Init();S.day++;S.f80.next=0;S.f80.aktiv.forEach(st=>{if(st.tag>S.day)st.tag=0});S.wegNach=[];
       if(!f80Due())break;const p=runSaga();let b=null,klicks=0;
@@ -71,6 +71,11 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    f80andenken('Ein leerer Platz am Feuer',[]);f80andenken('Der Brief der Mutter',[]);const p1=S.roster[0],p2=S.roster[1];p1.rel=p1.rel||{};p2.rel=p2.rel||{};p1.rel[p2.id]=p2.rel[p1.id]=38;for(let i=0;i<5;i++)f90bandBis(1,40);const b1=p1.rel[p2.id];p1.rel[p2.id]=p2.rel[p1.id]=55;f90bandBis(1,40);const band=b1===40&&p1.rel[p2.id]===55?40:b1+'/'+p1.rel[p2.id];restDay();
    return{altGleich:alt===alt2,neuXp:x1>1000,einmal:nb===1,glut,band}});
   const ok3c=r3c.altGleich&&r3c.neuXp&&r3c.einmal&&r3c.glut&&r3c.band===40;if(!ok3c)bad++;console.log(ok3c?'OK ':'!! ',label,'Schwertgriff/Glut',JSON.stringify(r3c));
+  const r3d=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('soeldner',{lvl:3}));f80Init();f80andenken('Ein Stab aus schwarzem Holz',[]);f80andenken('Ein weißes Tuch',[]);
+   const e=nemCreate({foe:'hauptmann',kind:'sieg',origin:'kompanie'});e.met=1;S.bands=S.bands||[];const bd={id:9999,nem:e.id,foes:['hauptmann','soldat'],c:S.party.c,r:S.party.r,name:'Probe'};S.bands.push(bd);e.band=bd.id;
+   showView('world');const k=w48kampf('Probe',['dieb'],10);k.bandId=bd.id;startBattle(k);await w(100);const tuch=B.log.some(l=>/weiße Tuch/.test(l.t));
+   S.roster.forEach(m=>m.hp=Math.max(1,m.hp-20));const h0=S.roster.map(m=>m.hp);finishBattle('win');await w(50);closeOverlay();const geheilt=S.roster.some((m,i)=>m.hp>h0[i]);return{tuch,geheilt}});
+  const ok3d=r3d.tuch&&r3d.geheilt;if(!ok3d)bad++;console.log(ok3d?'OK ':'!! ',label,'Tuch/Stab',JSON.stringify(r3d));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
   if(OUT){await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const sec=document.querySelector('.f80s');if(sec)sec.scrollIntoView()});await shot('f80-reiter');
