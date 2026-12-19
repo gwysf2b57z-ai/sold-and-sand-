@@ -85,6 +85,13 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    const e=nemCreate({foe:'hauptmann',kind:'sieg',origin:'kompanie'});e.met=1;e.f94=1;S.f80.aktiv=[{id:'feindbrief',akt:1,tag:0,fl:{hin:1},log:[],held:S.roster[0].id,start:0,nid:e.id}];e.alive=false;S.day=10;
    const p=runSaga();await w(20);const t=document.querySelector('#overlay-root').innerText;document.getElementById('f80-ok').click();await p;
    return{ende:(S.f80.done[0]||{}).ende,tuch:S.f80.andenken.some(a=>a.name==='Ein weißes Tuch'),bad:/undefined|NaN|\{/.test(t)}});
+  const r3f=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();showView('world');S.roster.push(makeMerc('soeldner',{lvl:9}),makeMerc('dieb',{lvl:2}),makeMerc('bauer',{lvl:2}));delete S.f80;f80Init();
+   const M=S.roster.find(m=>m.lvl>=9),L1=S.roster.find(m=>m.lvl===2&&m.bg==='dieb'),L2=S.roster.find(m=>m.lvl===2&&m.bg==='bauer');L1.lehrer55=M.id;L2.lehrer55=M.id;
+   S.f80.aktiv=[{id:'lehre',akt:1,tag:0,fl:{},log:[],held:L1.id,heldName:L1.name,start:0,mid:M.id,mName:M.name}];S.roster=S.roster.filter(m=>m!==L1);M.lehrer55=null;L2.lehrer55=null;
+   const X=makeMerc('jaeger',{lvl:9});S.roster.push(X);L2.lehrer55=X.id;S.day=10;
+   const p=runSaga();await w(20);const t=document.querySelector('#overlay-root').innerText;document.getElementById('f80-ok').click();await p;
+   return{ende:(S.f80.done[0]||{}).ende,bad:/undefined|NaN|\{/.test(t)}});
+  const ok3f=r3f.ende==='abbruch'&&!r3f.bad;if(!ok3f)bad++;console.log(ok3f?'OK ':'!! ',label,'Lehrling entlassen',JSON.stringify(r3f));
   const ok3e=r3e.ende==='abbruch'&&r3e.tuch&&!r3e.bad;if(!ok3e)bad++;console.log(ok3e?'OK ':'!! ',label,'Erzfeind tot im Faden',JSON.stringify(r3e));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder

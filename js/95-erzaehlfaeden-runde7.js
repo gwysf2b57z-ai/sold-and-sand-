@@ -13,7 +13,9 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
   keim:()=>S.roster.some(m=>lehrMeister(m)),hinweis:()=>'Erst wenn ein Veteran einen Lehrling unter seine Fittiche nimmt.',
   heldOk:m=>!!lehrMeister(m),
   heldTot:{titel:'Eine Lehre ohne Ende',vorab:'{held} ist gefallen, bevor die Lehre zu Ende war.',text:'Am Grab steht lange jemand mit einer alten Narbe auf der Hand. Danach hängt die Waffe des Lehrlings am Gürtel dessen, der {held} alles beigebracht hat.',run:n=>{w48band(3,n)},andenken:'Ein Heft voller Griffe'},
-  abbruch:st=>f95meister(st)?null:{titel:'Der leere Platz neben {held}',vorab:`${f95mn(st)} ist nicht mehr bei der Kompanie.`,text:`{held} übt jetzt allein, jeden Morgen, mit den Griffen, die noch nicht ganz sitzen. Manchmal ruft {held} noch ${f95mn(st)} über den Platz, aber niemand antwortet.`,run:(n,st)=>{const m=f80held(st);if(m){gainXp(m,20,n);n.push(m.name+': +20 Erfahrung')}},andenken:'Ein Heft voller Griffe'},
+  abbruch:st=>{const M=f95meister(st),L=f80held(st);
+    if(M&&L&&L.lehrer55!==M.id&&L.gelehrt55!==M.id)return{titel:'Eine Lehre ohne Lehrling',vorab:`${f95mn(st)} hat den Lehrling verloren, bevor die Lehre zu Ende war.`,text:`${f95mn(st)} redet nicht darüber. Aber am Feuer liegt jetzt ein Heft mit Griffen, das niemand mehr lernen wird, und manchmal blättert ${f95mn(st)} nachts darin.`,run:n=>{w48band(1,n)},andenken:'Ein Heft voller Griffe'};
+    return M?null:{titel:'Der leere Platz neben {held}',vorab:`${f95mn(st)} ist nicht mehr bei der Kompanie.`,text:`{held} übt jetzt allein, jeden Morgen, mit den Griffen, die noch nicht ganz sitzen. Manchmal ruft {held} noch ${f95mn(st)} über den Platz, aber niemand antwortet.`,run:(n,st)=>{const m=f80held(st);if(m){gainXp(m,20,n);n.push(m.name+': +20 Erfahrung')}},andenken:'Ein Heft voller Griffe'}},
   akte:[
    {titel:'Der erste Streit',text:st=>`Vor dem Abmarsch stehen ${f95mn(st)} und {held} über einer Karte, und keiner gibt nach. ${f95mn(st)} will den Hohlweg meiden. {held} sagt, der Hohlweg sei der kürzeste Weg, und ein Meister sei nicht automatisch klüger, nur älter.`,
     o:[{t:'Dem Meister recht geben',a:'haerte',f:{meister:1},run:(n,st)=>`„Älter heißt: noch am Leben“, knurrt ${f95mn(st)}. {held} sagt den ganzen Tag kein Wort, marschiert aber dicht hinter dem Meister.`},
@@ -32,7 +34,7 @@ FAEDEN80.splice(FAEDEN80.findIndex(f=>f.strang),0,
   verloren:'Der Hohlweg bleibt eine offene Frage zwischen Meister und Lehrling.'},
 
  {id:'kunzwette',titel:'Kunz’ letzte Wette',figuren:['kunz'],rueck:'Kunz',
-  keim:()=>f92spaeter('pfand',15),hinweis:()=>'Erst wenn ihr Kunz Krummfinger schon einmal begegnet seid und eine Weile vergangen ist.',
+  keim:()=>f92spaeter('pfand',15)&&f80Init().met.includes('kunz'),hinweis:()=>'Erst wenn ihr Kunz Krummfinger schon einmal begegnet seid und eine Weile vergangen ist.',
   akte:[
    {titel:'Krumme Finger, schnelle Beine',text:()=>`Ein Mann springt aus dem Gebüsch direkt vor eure Pferde, außer Atem, mit zerrissenem Mantel. Kunz Krummfinger. „Ihr erinnert euch an mich“, sagt er, und es klingt nicht wie eine Frage. „Ich habe gegen die falschen Leute gewürfelt. Versteckt mich im Tross, nur ein paar Tage.“`+(f80Gunst('kunz')<0?' Er sieht euch an, als wüsste er, dass ihr ihm nichts schuldet.':''),
     o:[{t:'Ihn im Tross verstecken',a:'schutz',g:{kunz:2},f:{versteckt:1},run:()=>'Kunz verschwindet unter einer Plane zwischen den Kochtöpfen. Am Abend hat er schon zweimal mit dem Koch gewürfelt und beide Male verloren, absichtlich, sagt er.'},
