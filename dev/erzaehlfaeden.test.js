@@ -68,8 +68,9 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   const r3c=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('soeldner',{lvl:3}));f80Init();f80andenken('Ein abgegriffener Schwertgriff',[]);
    advanceHours(1,[]);const alt=S.roster.map(m=>m.xp).join();advanceHours(1,[]);const alt2=S.roster.map(m=>m.xp).join();const neu=makeMerc('bauer');neu.lvl=1;neu.xp=0;S.roster.push(neu);advanceHours(1,[]);const x1=neu.xp+neu.lvl*1000;advanceHours(1,[]);advanceHours(1,[]);const nb=(neu.bio||[]).filter(b=>/Schwertgriff/.test(b.t)).length;
    f80andenken('Glut aus der alten Esse',[]);showView('world');startBattle(w48kampf('Probe',['aschenknecht'],10));await w(100);const glut=B.log.some(l=>/Glut aus der alten Esse/.test(l.t));finishBattle('win');await w(50);closeOverlay();
-   return{altGleich:alt===alt2,neuXp:x1>1000,einmal:nb===1,glut}});
-  const ok3c=r3c.altGleich&&r3c.neuXp&&r3c.einmal&&r3c.glut;if(!ok3c)bad++;console.log(ok3c?'OK ':'!! ',label,'Schwertgriff/Glut',JSON.stringify(r3c));
+   f80andenken('Ein leerer Platz am Feuer',[]);f80andenken('Der Brief der Mutter',[]);const p1=S.roster[0],p2=S.roster[1];p1.rel=p1.rel||{};p2.rel=p2.rel||{};p1.rel[p2.id]=p2.rel[p1.id]=38;for(let i=0;i<5;i++)f90bandBis(1,40);const b1=p1.rel[p2.id];p1.rel[p2.id]=p2.rel[p1.id]=55;f90bandBis(1,40);const band=b1===40&&p1.rel[p2.id]===55?40:b1+'/'+p1.rel[p2.id];restDay();
+   return{altGleich:alt===alt2,neuXp:x1>1000,einmal:nb===1,glut,band}});
+  const ok3c=r3c.altGleich&&r3c.neuXp&&r3c.einmal&&r3c.glut&&r3c.band===40;if(!ok3c)bad++;console.log(ok3c?'OK ':'!! ',label,'Schwertgriff/Glut',JSON.stringify(r3c));
   const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
   if(OUT){await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const sec=document.querySelector('.f80s');if(sec)sec.scrollIntoView()});await shot('f80-reiter');
