@@ -577,7 +577,7 @@ ensureVoelker();ensureTowns();ensureStory();syncDims();landRecalc();checkExpand(
 function askNewGame(){
   showOverlay(`<span class="label">Neues Spiel</span><h2>Alles neu beginnen?</h2><p>Der aktuelle Spielstand wird gelöscht: Kompanie, Gold, Ruf, Krisen und Chronik. Es wird eine neue Welt erzeugt. Das lässt sich nicht rückgängig machen.</p><div class="dlg-row"><button class="danger" id="ng-yes">Ja, neue Welt erzeugen</button><button id="ng-no">Abbrechen</button></div>`);
   $('ng-no').onclick=closeOverlay;$('ng-no').focus();
-  $('ng-yes').onclick=()=>{closeOverlay();B=null;try{retreatArm=false}catch(e){}newGame();showView('world');window.scrollTo({top:0})};
+  $('ng-yes').onclick=()=>{B=null;neuesSpielStarten()};
 }
 $('btn-new').onclick=askNewGame;
 async function saveCode(){save();const j=JSON.stringify(S);if(window.CompressionStream){try{const u=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return 'SUS2:'+btoa(b)}catch(e){}}return 'SUS1:'+btoa(unescape(encodeURIComponent(j)))}

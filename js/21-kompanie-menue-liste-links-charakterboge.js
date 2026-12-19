@@ -164,7 +164,7 @@ $('view-camp').addEventListener('click',e=>{
   if(act==='autosell'){S.autoSell=!S.autoSell}
   if(act==='sell'){if(!T)return;const it=S.stash.splice(+b.dataset.i,1)[0];S.gold+=sellPrice(it,T)}
   if(act==='dismiss'){const id=+b.dataset.id;if(dismissArm!==id){dismissArm=id}else{const m=S.roster.find(x=>x.id===id);S.roster=S.roster.filter(x=>x.id!==id);if(m&&m.trinket)S.stash.push({t:'t',k:m.trinket});chron(m.name+' wurde entlassen.');dismissArm=null}}
-  if(act==='reset'){if(dismissArm!=='reset'){dismissArm='reset'}else{dismissArm=null;newGame();showView('world');return}}
+  if(act==='reset'){if(dismissArm!=='reset'){dismissArm='reset'}else{dismissArm=null;neuesSpielStarten();return}}
   if(act==='sel'){const id=+b.dataset.id;if(id!==campSel){campSel=id;sheetAnim=true;renderCamp()}return}
   if(act==='stab'){sheetTab=b.dataset.tab;renderCamp();return}
   if(act==='equip'){openEquip(+b.dataset.id,b.dataset.slot);return}
