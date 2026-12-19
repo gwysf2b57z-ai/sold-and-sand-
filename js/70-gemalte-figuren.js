@@ -56,7 +56,7 @@ figureSVG=function(o,bare){const svg=paintSVG(figureSVG_flat(o,bare),o&&o.side),
    ein Kontrast-Schritt und ein dunkler Saum, damit Figuren sich auch vor hellem Schnee abheben. */
 const FIGGRADE='saturate(1.12) contrast(1.06)';
 figBmp=function(o,bare,size,fx,grade){const img=figImg(o,bare);if(!img.complete||!img.naturalWidth)return null;
-  const px=Math.max(32,Math.min(640,Math.ceil(size*(window.devicePixelRatio||1)/16)*16));let m=FIGBMP.get(img);if(!m){m=new Map();FIGBMP.set(img,m)}
+  const px=Math.max(32,Math.min(768,Math.ceil(size*(typeof battleDPR==='function'?battleDPR():(window.devicePixelRatio||1))/16)*16));let m=FIGBMP.get(img);if(!m){m=new Map();FIGBMP.set(img,m)}
   const k=px+'|'+(fx||'')+'|'+(grade?1:0);let c=m.get(k);
   if(!c){c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');
     if(CFILT){const f=(grade?(PAINT.on?FIGGRADE:GRADE):'')+(fx==='flash'?' brightness(2.6) saturate(.3)':fx==='grey'?' grayscale(.6) brightness(.6)':'');if(f.trim())g.filter=f.trim()}
@@ -178,7 +178,7 @@ function victPose(v,now){if(!VICT.B||VICT.B!==B||team(v)!=='p')return 0;const t=
 const DROPIMG={};
 function droppedImg(k){if(DROPIMG[k])return DROPIMG[k];let svg='';try{svg=f3Weapon(k)||''}catch(e){svg=''}
   svg=svg.replace(/<path[^>]*url\(#F3FORM\)[^>]*\/>/g,'');if(!svg)return DROPIMG[k]=null;
-  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`);return DROPIMG[k]=im}
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg width="256" height="256" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`);return DROPIMG[k]=im}
 function drawDropped(ctx,d,x,y,fw){try{if(!d||d.fled)return;const w=lookW(d.weapon||'');if(!w||w==='biss'||/schild/.test(w))return;
   const im=droppedImg(w);if(!im||!im.complete||!im.naturalWidth)return;
   const h=((d.c*13+d.r*7)%5)/5,sd=d.side==='e'?1:-1,[hx,hy]=F3H;
@@ -240,3 +240,26 @@ draw=function(now){draw__70d_vor(now);
     const ctx=cv.getContext('2d'),W=cv.clientWidth,H=cv.clientHeight,a=ENEMYEDGE.a*(.22+.06*Math.sin(now/420));
     const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(150,20,10,0)');g.addColorStop(1,`rgba(150,20,10,${a})`);
     ctx.save();ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore()}catch(e){errLog('grafik',String(e),'feindrand')}};
+/* v71.17: Scharfe Figuren in Safari (iPhone). Safari rastert ein SVG-Bild ohne feste Größe in
+   seiner Eigengröße (64 x 64 aus der viewBox) und zieht es beim drawImage hoch: auf dem
+   Retina-Display wirken die Figuren dann pixelig und verschwommen. Chrome rastert in Zielgröße,
+   darum fiel es im Test nicht auf. Lösung: dem SVG eine feste Rastergröße mitgeben. */
+const FIGRES=512,FIGCACHE2={};
+figImg=function(o,bare){const k=[o.side,o.race,o.job,o.weapon,o.armor,bare?1:0,o.bandage?1:0,o.patch?1:0,o.sling?1:0,o.look==null?'':o.look,o.wq||0,o.aq||0,o.worn||0,o.rank||0,o.foe||'',o.cv||0].join('|');
+  let im=FIGCACHE2[k];if(!im){const svg=String(figureSVG(o,bare)).replace(/^<svg(?![^>]*\swidth=)/,`<svg width="${FIGRES}" height="${FIGRES}"`);
+    im=new Image(FIGRES,FIGRES);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);FIGCACHE2[k]=im}return im};
+/* Dasselbe für das Kompanie-Wappen auf der Karte (Canvas). */
+const CRIMG2={};
+if(typeof crestImg==='function')crestImg=function(){const c=S.crest||CREST0,k=crestHash()+'';let im=CRIMG2[k];
+  if(!im){const svg=String(crestSVG(c)).replace(/^<svg(?![^>]*\swidth=)/,'<svg width="200" height="240"');im=new Image(200,240);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);CRIMG2[k]=im}return im};
+/* v71.17: Schärfe beim Hineinzoomen am Handy. js/42 vergrößert das Feld per CSS (scale bis 1,6),
+   gezeichnet wurde aber nur in Grundgröße x DPR: das Bild wurde hochgezogen und weich.
+   Jetzt rendert das Feld in DPR x Zoom (gedeckelt auf Faktor 4 und 12 Mio. Pixel für iOS). */
+function battleDPR(w,h){const d=window.devicePixelRatio||1;let z=1;try{if(typeof phoneB==='function'&&phoneB()&&typeof PH==='object'&&PH.z>1)z=PH.z}catch(e){}
+  let s=Math.min(4,d*z);w=w||parseFloat(cv&&cv.style.width)||0;h=h||parseFloat(cv&&cv.style.height)||0;
+  if(w&&h&&w*h*s*s>12e6)s=Math.max(d>1?Math.min(d,2):1,Math.sqrt(12e6/(w*h)));return s}
+if(typeof phApplyZoom==='function'){const phApplyZoom__70=phApplyZoom;let tmr=0;
+  phApplyZoom=function(){const r=phApplyZoom__70.apply(this,arguments);try{clearTimeout(tmr);tmr=setTimeout(()=>{try{if(B&&typeof resize==='function')resize()}catch(e){}},220)}catch(e){}return r}}
+/* Nebel am Handy: Canvas-Schwaden und Pixi-Rauch lagen doppelt über den Figuren (milchiger Schleier). */
+if(typeof wxParts==='function'){const wxParts__70=wxParts;wxParts=function(ctx,now,W,H,wx,str){if(wx==='nebel'&&typeof phoneB==='function'&&phoneB())str*=.55;return wxParts__70.call(this,ctx,now,W,H,wx,str)}}
+if(typeof pxScene==='function'){const pxScene__70=pxScene;pxScene=function(){const r=pxScene__70.apply(this,arguments);try{if(typeof phoneB==='function'&&phoneB()&&PX&&PX.fog)for(const s of PX.fog)s.alpha*=.5}catch(e){}return r}}

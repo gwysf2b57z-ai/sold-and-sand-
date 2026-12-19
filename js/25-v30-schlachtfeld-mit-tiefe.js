@@ -29,7 +29,7 @@ function coverFront(ctx,v,x,gy,now){if(FXLOW||!B||!B.tiles)return;const t=B.tile
     ctx.fillStyle='rgba(30,46,42,.55)';ctx.beginPath();ctx.ellipse(x,gy+HS*.06,HS*.42,HS*.13,0,0,7);ctx.fill()}}
 function buildBattleBG(){
   cv.classList.toggle('cssgrade',!CFILT);
-  const w=parseFloat(cv.style.width),h=parseFloat(cv.style.height),dpr=window.devicePixelRatio||1;
+  const w=parseFloat(cv.style.width),h=parseFloat(cv.style.height),dpr=(typeof battleDPR==='function'?battleDPR(w,h):(window.devicePixelRatio||1));
   const off=document.createElement('canvas');off.width=Math.round(w*dpr);off.height=Math.round(h*dpr);const g=off.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   const rnd=mulberry(B.seed),bio=biomeOf(),G=bio.ground;
   if(B.wx===undefined){try{B.wx=S.party?wxAt(S.party.c,S.party.r):'klar'}catch(e){B.wx='klar'}}const SNOW=B.wx==='schnee'&&typeof snowGround==='function';
@@ -91,7 +91,7 @@ function resize(){
   const wrap=$('map-wrap');const avail=wrap.clientWidth-8;if(avail<120)return;
   const vb=$('view-battle'),off=wrap.getBoundingClientRect().top-vb.getBoundingClientRect().top,availH=Math.max(document.body.classList.contains('in-battle')&&window.innerWidth<=950?200:260,window.innerHeight-off-(window.innerWidth<=950?14:46));
   HS=phoneB()?phoneHS(wrap,avail):Math.max(14,Math.min(66,(avail-2*PAD)/(SQ3*(COLS+.5)),(availH-2*PAD)/(3.1+1.5*(ROWS-1))));
-  const w=PAD*2+SQ3*HS*(COLS+.5),h=PAD*2+HS*(3.1+1.5*(ROWS-1));const dpr=window.devicePixelRatio||1;
+  const w=PAD*2+SQ3*HS*(COLS+.5),h=PAD*2+HS*(3.1+1.5*(ROWS-1));const dpr=(typeof battleDPR==='function'?battleDPR(w,h):(window.devicePixelRatio||1));
   if(B&&B.bg&&cv.width===Math.round(w*dpr)&&cv.height===Math.round(h*dpr))return;
   cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
   cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
