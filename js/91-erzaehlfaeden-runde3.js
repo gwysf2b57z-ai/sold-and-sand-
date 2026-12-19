@@ -14,7 +14,8 @@ Object.assign(FIG80,{
      else{n.push('Jost geht wieder. Er gibt der Kompanie die Schuld, und vielleicht hat er recht.');f80G('jost',-1,n)}chron('Jost besucht das Grab seines Bruders '+(st.heldName||'')+'.')},andenken:null}})();
 
 /** Ein Volk, mit dem gerade Krieg herrscht (Name für die Texte). */
-const F91VOLK={nord:['die Frostklans','der Frostklans'],elf:['das Hainvolk','des Hainvolks'],zwerg:['die Steinsippen','der Steinsippen'],ork:['die Orkhorden','der Orkhorden'],echse:['das Schuppenvolk','des Schuppenvolks'],pardel:['das Pardelvolk','des Pardelvolks'],drache:['die Drachenblütigen','der Drachenblütigen'],untot:['die Verfluchten','der Verfluchten']};
+/* Volksnamen mit Artikel kommen aus js/33 (VOLKFORM): [Nominativ, Akkusativ, Dativ, Genitiv, Mehrzahl]. */
+const F91VOLK=Object.fromEntries(Object.entries(VOLKFORM).map(([k,f])=>[k,[f[1],f[3]]]));
 function f91krieg(){try{const v=Object.keys(S.krieg||{}).find(k=>!(S.besiegt||{})[k]);return v?{v}:null}catch(e){return null}}
 /** Volk im Krieg mit Artikel: f91vk(st) = Akkusativ („gegen das Hainvolk“), f91vkG(st) = Genitiv („des Hainvolks“). */
 const f91vkP=st=>{if(!st.vkk){const k=f91krieg();st.vkk=k&&F91VOLK[k.v]?k.v:'_'}return F91VOLK[st.vkk]||['den Feind','des Feindes']};
