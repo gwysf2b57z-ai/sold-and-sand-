@@ -1,4 +1,4 @@
-// Test v72: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
+// Test v74.1: Erzählfäden (js/80). Start: node dev/erzaehlfaeden.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
 function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0])}catch(e){r.writeHead(400);return r.end()}if(p==='/')p='/index.html';const f=path.join(ROOT,p);let ok=false;try{ok=f.startsWith(ROOT+path.sep)&&fs.statSync(f).isFile()}catch(e){}if(!ok){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});return new Promise(r=>s.listen(0,()=>r(s)))}
@@ -12,21 +12,25 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    const o={txt:[],enden:{},kaempfe:0,schritte:0,haenger:0,gramfeld:0};
    for(let lauf=0;lauf<(window.innerWidth>1000?40:12);lauf++){
     newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}),makeMerc('soeldner',{lvl:2}));
-    S.gold=lauf%3?2000:20;S.day=30;S.wins=10;S.wegNach=[];delete S.f80;
-    let guard=0;
-    while(guard++<40){f80Init();S.f80.next=0;S.f80.aktiv.forEach(st=>st.tag=0);S.wegNach=[];
-      if(!f80Due())break;const p=runSaga();await w(5);
-      const bt=[...document.querySelectorAll('#overlay-root button[data-f80]')].filter(b=>!b.disabled);
-      if(!bt.length){o.haenger++;o.txt.push('KEINE WAHL: '+document.querySelector('#overlay-root').innerText);closeOverlay();break}
-      o.txt.push(document.querySelector('#overlay-root').innerText);
-      bt[Math.floor(Math.random()*bt.length)].click();await w(5);o.txt.push(document.querySelector('#overlay-root').innerText);
-      document.getElementById('f80-ok').click();const b=await p;if(b){o.kaempfe++;S.wins++}o.schritte++}
+    S.gold=lauf%3?2000:20;S.day=30;S.wins=10;S.renown=60;S.wegNach=[];delete S.f80;if(S.nem)S.nem.list=[];{const e=nemCreate({foe:'deserteur',kind:'sieg',origin:'kompanie'});e.met=1;e.alive=false;e.died=20}
+    let guard=0;const siegQuote=lauf%2?1:.4;
+    while(guard++<60){f80Init();S.f80.next=0;S.f80.aktiv.forEach(st=>{if(st.tag>S.day)st.tag=0});S.wegNach=[];
+      if(!f80Due())break;const p=runSaga();let b=null,klicks=0;
+      while(klicks++<6){await w(5);const root=document.querySelector('#overlay-root');o.txt.push(root.innerText);
+        const ok=document.getElementById('f80-ok');if(ok){ok.click();break}
+        const bt=[...root.querySelectorAll('button[data-f80],button[data-f80n]')].filter(x=>!x.disabled);
+        if(!bt.length){o.haenger++;o.txt.push('KEINE WAHL: '+root.innerText);closeOverlay();break}
+        bt[Math.floor(Math.random()*bt.length)].click()}
+      b=await p;o.schritte++;
+      if(b){o.kaempfe++;if(!b.f80)o.ohneMarke=(o.ohneMarke||0)+1;const sieg=Math.random()<siegQuote;if(sieg)S.wins++;else o.niederlagen=(o.niederlagen||0)+1;f80KampfEnde(b,sieg?'win':'loss')}}
+    if(S.f80.aktiv.some(st=>st.wartet==='kampf'))o.haenger++;
+    o.erz=(o.erz||0)+(S.nem&&S.nem.list||[]).filter(x=>x.f80).length;
     S.f80.done.forEach(d=>{o.enden[d.id+':'+d.ende]=1});if(S.f80.done.some(d=>d.id==='gramfeld'))o.gramfeld++;
     o.fertig=(o.fertig||0)+(S.f80.done.length===FAEDEN80.length?1:0)}
-   o.bad=o.txt.filter(t=>/undefined|NaN|\{[a-zA-Z]+\}|\[object/.test(t));o.lagerfeuer=lagerGespraech()&&true;return o});
+   o.bad=o.txt.filter(t=>/undefined|NaN|\{[a-zA-Z]+\}|\[object|Euer stellt|Euer sagt|Euer entwaffnet|Euer Bester/.test(t));o.lagerfeuer=lagerGespraech()&&true;return o});
   const nEnden=Object.keys(r1.enden).length;
-  const ok1=!r1.bad.length&&!r1.haenger&&r1.gramfeld>0&&!errs.length&&nEnden>=12;if(!ok1)bad++;
-  console.log(ok1?'OK ':'!! ',label,'Schritte',r1.schritte,'Kämpfe',r1.kaempfe,'Enden',nEnden,'Strang fertig',r1.gramfeld,'alle fertig',r1.fertig,r1.bad.slice(0,2),errs.slice(0,3));
+  const ok1=!r1.bad.length&&!r1.haenger&&!r1.ohneMarke&&r1.niederlagen>0&&(label!=='desktop'||r1.erz>0)&&r1.gramfeld>0&&!errs.length&&nEnden>=12;if(!ok1)bad++;
+  console.log(ok1?'OK ':'!! ',label,'Schritte',r1.schritte,'Kämpfe',r1.kaempfe,'Enden',nEnden,'Strang fertig',r1.gramfeld,'Niederlagen',r1.niederlagen,'Erzfeinde',r1.erz,'alle fertig',r1.fertig,r1.bad.slice(0,2),errs.slice(0,3));
   if(label==='desktop')console.log('    Enden:',Object.keys(r1.enden).sort().join(' '));
   // 2) Altstand ohne S.f80 lädt, Kompanie-Reiter zeigt den Abschnitt
   const r2=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}));delete S.f80;S.day=3;
@@ -36,6 +40,12 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    renderCamp();await w(50);const sec=document.querySelector('.f80s');return{due0,leer,titel,txt:sec?sec.innerText:''}});
   const ok2=r2.due0===false&&r2.leer&&/Akt 2 von/.test(r2.txt)&&/Gesichter der Straße|Was in der Luft/.test(r2.txt);if(!ok2)bad++;
   console.log(ok2?'OK ':'!! ',label,'Altstand/Reiter',JSON.stringify(r2).slice(0,240));
+  // 3) Andenken wirken: Feder gibt Moral im Kampf, Mette hält Gefallene in der Chronik
+  const r3=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));newGame();S.roster.push(makeMerc('soeldner',{lvl:3}),makeMerc('dieb',{lvl:2}));f80Init().andenken.push({name:'Eine schwarze Feder',tag:1},{name:'Mettes Kohlebild der Kompanie',tag:1});
+   showView('world');startBattle(w48kampf('Probe',['dieb'],10));await w(100);const feder=B.log.some(l=>/schwarze Feder/.test(l.t));
+   const m=S.roster[1];B.units.filter(u=>u.ref===m).forEach(u=>{u.dead=true;u.hp=0});finishBattle('loss');await w(50);closeOverlay();
+   const mette=(S.chronicle||S.chron||[]).some?JSON.stringify(S).includes('Mette zeichnet'):false;return{feder,mette}});
+  const ok3=r3.feder&&r3.mette;if(!ok3)bad++;console.log(ok3?'OK ':'!! ',label,'Andenken',JSON.stringify(r3));
   // Bilder
   if(OUT){await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const sec=document.querySelector('.f80s');if(sec)sec.scrollIntoView()});await shot('f80-reiter');
    await pg.evaluate(async()=>{newGame();showView('world');S.roster.push(makeMerc('moench',{lvl:3}),makeMerc('dieb',{lvl:2}));S.day=30;S.wins=8;delete S.f80;f80Init();S.f80.met=['dagna'];S.f80.gunst={dagna:2};S.f80.aktiv=[{id:'raben',akt:2,tag:0,fl:{gerettet:1},log:[],held:S.roster[0].id}];window.__p=runSaga()});

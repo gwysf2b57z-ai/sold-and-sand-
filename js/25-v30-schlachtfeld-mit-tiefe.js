@@ -179,9 +179,10 @@ function draw(now){
     ctx.fillStyle='rgba(12,15,17,.85)';ctx.fillRect(x-tw/2,y-HS*.95,tw,HS*.5);ctx.fillStyle='#f3e6c6';ctx.fillText(s,x,y-HS*.7);
   }
   // Gefallene
+  if(typeof drawBlood==='function')drawBlood(ctx);
   for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75*(lookW(d.weapon)==='biss'?1:1.3);const img=figBmp(d.ref?figOf(d.ref):{side:d.side,foe:d.foe,look:d.name,job:d.job,weapon:d.weapon,armor:d.armorKey,race:d.foe&&FOES[d.foe].race},true,fw,k>=1&&!d.downed?'grey':'',true);
     if(k>=1&&!d.dusted){d.dusted=1;fxDust(x+(d.side==='e'?1:-1)*fw*.45,y+HS*.35)}
-    if(img){ctx.save();ctx.globalAlpha=1-k*.4;ctx.translate(x,y+HS*.35);ctx.rotate((d.side==='e'?1:-1)*k*Math.PI/2*.92);if(d.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.95,fw,fw);ctx.restore()}}
+    if(img){const ox=(((d.c*7+d.r*3)%3)-1)*HS*.16*k,oy=(((d.c+d.r*5)%3)-1)*HS*.06*k;ctx.save();if(k>.3){ctx.fillStyle=`rgba(10,8,6,${.32*k})`;ctx.beginPath();ctx.ellipse(x+ox,y+HS*.38+oy,fw*.46,HS*.2,0,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.translate(x+ox,y+HS*.35+oy);ctx.rotate((d.side==='e'?1:-1)*k*Math.PI/2*.92);if(d.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.95,fw,fw);ctx.restore()}}
   const live=B.units.filter(x=>!x.dead).map(v=>[v,unitPos(v,now)]).sort((a,b)=>a[1][1]-b[1][1]);
   for(const[v,[x,y0]]of live){
     const bob=v.anim?0:Math.sin(now/600+v.c*1.7+v.r)*HS*.02,y=y0,gy=y+HS*.42;
@@ -193,7 +194,7 @@ function draw(now){
     if(v.foe&&FOES[v.foe]&&FOES[v.foe].boss&&!FXLOW&&isFinite(x)&&isFinite(gy)&&isFinite(HS)){const pu=.75+.25*Math.sin(now/420);ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(x,gy,HS*.2,x,gy,HS*.95);gr.addColorStop(0,`rgba(255,140,50,${.38*pu})`);gr.addColorStop(.6,`rgba(220,70,20,${.22*pu})`);gr.addColorStop(1,'rgba(200,50,10,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x,gy,HS*.95,HS*.38,0,0,7);ctx.fill();ctx.restore();ctx.strokeStyle=`rgba(255,150,60,${.75*pu})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,gy,HS*.62,HS*.25,0,0,7);ctx.stroke()}
     if(!FXLOW){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+HS*.16,gy+HS*.04,HS*.5,HS*.16,-.08,0,7);ctx.fill()}
     const fl=v.flash&&now-v.flash<200;
-    const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.22:v.nem!=null?1.1:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1.08:1.44);
+    const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.15:v.nem!=null?1.1:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1.08:1.44);
     const img=figBmp(v.ref?{...figOf(v.ref),worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0}:{side:v.side==='p'?'p':'e',foe:v.foe,look:v.name,worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0,job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race},true,fw,fl?'flash':'',true);
     if(img){ctx.save();ctx.translate(x,gy+HS*.03+bob);if(team(v)!=='p')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);if(v.stuck)drawStuck(ctx,v,fw);ctx.restore()}
     coverFront(ctx,v,x,gy,now);

@@ -81,3 +81,73 @@ function figExtras(o){let g='';
   if(o.apron)g+=f3P('M27.2 25.6 C30 25.2 34 25.2 36.8 25.6 L38.6 43.2 C34.4 44 29.6 44 25.4 43.2Z',o.apron,.6)+`<path d="M23.6 26 C27 24.8 37 24.8 40.4 26" stroke="${shade(o.apron,-.35)}" stroke-width=".7" fill="none"/><path d="M29.6 30 L29 42.6 M34.4 30 L35 42.6" stroke="${shade(o.apron,-.25)}" stroke-width=".35" opacity=".7"/>`;
   if(o.scarf)g+=f3P('M27.2 12.2 C26.8 7.2 29.4 5 32 5 C34.6 5 37.2 7.2 36.8 12.2 C36 9.6 34.2 8.2 32 8.2 C29.8 8.2 28 9.6 27.2 12.2Z',o.scarf,.6)+f3P('M35.8 10.6 C37.6 12.4 38.2 15.2 37.4 17.6 L35.6 16.8 C36.2 14.8 36 12.6 35.8 10.6Z',shade(o.scarf,-.15),.5)+f3P('M27.2 12.2 C27 14.4 27.4 15.8 28.2 16.8 L27 17 C26.2 15.4 26.4 13.6 27.2 12.2Z',o.scarf,.4);
   return g}
+/** Schöpfkelle statt Waffe (Mutter Wendel). Griff in der Hand (F3H), Kelle oben. */
+function f3Ladle(){const[hx,hy]=F3H;return f3L(hx-.4,hy+2.4,hx+2.8,hy-15,'#8a6238',1)+`<path d="M${hx+.6} ${hy-17.4} C${hx+.8} ${hy-14.6} ${hx+5.6} ${hy-14.4} ${hx+6} ${hy-17.6} Z" fill="#9aa2a6" stroke="${INK}" stroke-width=".6"/><path d="M${hx+1.6} ${hy-16.8} C${hx+2.6} ${hy-15.8} ${hx+4} ${hy-15.8} ${hx+5} ${hy-16.8}" stroke="#eef2f4" stroke-width=".4" fill="none"/>`}
+
+/* v71.10: Blutspuren. Jeder Treffer mit Lebensschaden hinterlässt Spritzer am Boden des Feldes (bleiben bis Kampfende,
+   höchstens 80). Untote und Tiere ohne Blut: Untote hinterlassen Staub. */
+const fxHit__70_vor=fxHit;
+fxHit=function(t,hp,arm,sev){const r=fxHit__70_vor.apply(this,arguments);
+  try{if(B&&t&&hp>0&&!FXLOW){B.blood=B.blood||[];const und=t.foe&&FOES[t.foe]&&FOES[t.foe].race==='untot'||(t.ref&&t.ref.race==='untot');
+    const n=Math.min(5,1+Math.round(hp/12));for(let i=0;i<n;i++)B.blood.push({c:t.c,r:t.r,dx:(Math.random()-.5)*1.1,dy:(Math.random()-.2)*.5,s:.06+Math.random()*Math.random()*.2*Math.min(2,hp/12),a:Math.random()*6.28,u:und,t:B.round||0});
+    if(B.blood.length>80)B.blood.splice(0,B.blood.length-80)}}catch(e){}
+  return r};
+/** Zeichnet die Blutspuren unter Gefallene und Lebende. */
+function drawBlood(ctx){if(!B||!B.blood||!B.blood.length)return;ctx.save();const snow=B.wx==='schnee',R=B.round||0;
+  for(const b of B.blood){const[x,y]=center(b.c,b.r),px=x+b.dx*HS,py=y+HS*.3+b.dy*HS*.4,rx=b.s*HS,ry=rx*.5;
+    // v71.11: weicher Rand, Alter dunkelt von Rot nach Braun
+    const age=Math.min(1,Math.max(0,(R-(b.t==null?R:b.t))/4));
+    const c=b.u?[150,145,130]:[Math.round(118-age*52),Math.round(10+age*20),Math.round(8+age*8)],a0=b.u?.55:(snow?.8:.66)-age*.12;
+    ctx.save();ctx.translate(px,py);ctx.rotate(b.a*.2);ctx.scale(1,ry/rx);
+    const gr=ctx.createRadialGradient(0,0,rx*.15,0,0,rx);gr.addColorStop(0,`rgba(${c},${a0})`);gr.addColorStop(.6,`rgba(${c},${a0*.8})`);gr.addColorStop(1,`rgba(${c},0)`);
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle=`rgba(${c},${a0*.7})`;ctx.beginPath();ctx.arc(px+Math.cos(b.a)*rx*1.5,py+Math.sin(b.a)*ry*1.5,rx*.2,0,7);ctx.fill()}
+  ctx.restore()}
+/* v71.11/v71.12: Laufbahn-Abzeichen auf der Schulter. Gemalt statt Knopf: aufgenähter Stoffflicken
+   (Rang 0), dann Brosche aus Bronze, Silber, Gold (Rang 1, 2, ab 3), Symbol eingeprägt. */
+const BADGE_GLYPH={schildtraeger:'shield',haudegen:'axe',schuetze:'arrows',feldscher:'cross'};
+const BADGE_METAL=[null,['#d29a58','#8a5626','#3e2410'],['#eef1f4','#a4abb2','#4a5058'],['#ffe08a','#c8962e','#5a3c0c']];
+function shoulderBadge(o){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||typeof glyphSVG!=='function')return'';
+  const J=JOBS[o.job];if(!J)return'';const gk=BADGE_GLYPH[o.job]||J.glyph;if(!gk)return'';
+  const lvl=Math.min(3,o.rank||0),M=BADGE_METAL[lvl],jc=JOBCOL[o.job]||'#6a5a40';
+  const ink=M?['','#241204','#22262c','#3a2002'][lvl]:shade(jc,.75);
+  const gl=gk==='cross'?`<path d="M12 47.2 V56.8 M7.2 52 H16.8" stroke="${M?'#8a1e12':'#e8d8c0'}" stroke-width="2.8" stroke-linecap="round"/>`:glyphSVG(gk,ink);
+  const id='bd'+(++FIGN);let base;
+  if(!M){// Stoffflicken: Schildform in Laufbahnfarbe mit Ziernaht
+    base=f3P('M5.4 45.6 H18.6 V52 Q18.6 57.4 12 60 Q5.4 57.4 5.4 52Z',shade(jc,.08),.9)+`<path d="M7 47.2 H17 V52 Q17 56.2 12 58.2 Q7 56.2 7 52Z" fill="none" stroke="${shade(jc,.55)}" stroke-width=".7" stroke-dasharray="1.1 .9"/>`;
+  }else{
+    base=`<defs><radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="${M[0]}"/><stop offset=".65" stop-color="${M[1]}"/><stop offset="1" stop-color="${M[2]}"/></radialGradient></defs>`+
+      `<circle cx="12" cy="52.4" r="8" fill="${INK}" opacity=".55"/><circle cx="12" cy="52" r="7.6" fill="url(#${id})" stroke="${INK}" stroke-width=".9"/>`+
+      `<circle cx="12" cy="52" r="6.1" fill="none" stroke="${M[2]}" stroke-width=".5" opacity=".7"/>`+(lvl>=3?`<g fill="${M[0]}"><circle cx="12" cy="44.9" r=".9"/><circle cx="12" cy="59.1" r=".9"/><circle cx="4.9" cy="52" r=".9"/><circle cx="19.1" cy="52" r=".9"/></g>`:'');
+  }
+  const hi=M?`<g transform="translate(12 52) scale(.88) translate(-12.5 -52.5)" opacity=".6">${gk==='cross'?'':glyphSVG(gk,M[0])}</g>`:'';
+  return `<g transform="translate(22.9 21.6) scale(.52) translate(-12 -52)">${base}${hi}<g transform="translate(12 52) scale(.88) translate(-12 -52)">${gl}</g></g>`}
+/* v71.12: Siegesmoment (Idee X). Ergänzt Zeitlupe und "Sieg!" aus js/62 um aufsteigende
+   Glutfunken über den Siegern und kurz glimmenden Boden unter ihren Füßen. */
+const VICT={B:null,t0:0,ms:2200,p:[]};
+if(typeof kwSieg==='function'){const kwSieg__70_vor=kwSieg;
+  kwSieg=function(t,sub){const fresh=B&&KW.siegB!==B;const r=kwSieg__70_vor.apply(this,arguments);
+    try{if(fresh&&!FXLOW&&B&&KW.siegB===B){VICT.B=B;VICT.held=null;VICT.t0=performance.now();VICT.p=[];
+      for(const u of B.units.filter(x=>!x.dead&&team(x)==='p'))for(let i=0;i<9;i++)VICT.p.push({u,dx:(Math.random()-.5)*1.1,d:Math.random()*.55,v:.7+Math.random()*.8,w:Math.random()*6.28,s:.7+Math.random()*1.1})}}catch(e){errLog('grafik',String(e),'kwSieg')}
+    return r}}
+const draw__70_vor=draw;
+draw=function(now){draw__70_vor(now);
+  try{if(!VICT.B||VICT.B!==B||$('view-battle').hidden)return;const T=(now-VICT.t0)/VICT.ms;if(T>1||T<0){if(T>1)VICT.B=null;return}
+    const ctx=cv.getContext('2d');ctx.save();ctx.globalCompositeOperation='lighter';
+    const seen=new Set();
+    for(const p of VICT.p){const u=p.u;const[x,y]=center(u.c,u.r),gy=y+HS*.42;
+      if(!seen.has(u)){seen.add(u);const a=.42*Math.sin(Math.min(1,T*2.2)*Math.PI/2)*(1-T);
+        const g=ctx.createRadialGradient(x,gy,0,x,gy,HS*.8);g.addColorStop(0,`rgba(255,140,50,${a})`);g.addColorStop(1,'rgba(255,90,20,0)');
+        ctx.fillStyle=g;ctx.save();ctx.translate(x,gy);ctx.scale(1,.42);ctx.translate(-x,-gy);ctx.beginPath();ctx.arc(x,gy,HS*.8,0,7);ctx.fill();ctx.restore()}
+      const k=(T-p.d)/(1-p.d);if(k<=0||k>=1)continue;
+      const px=x+p.dx*HS+Math.sin(p.w+k*5)*HS*.12,py=gy-k*p.v*HS*2.6,r=Math.max(.8,HS*.05*p.s*(1-k*.6));
+      ctx.globalAlpha=Math.min(1,k*5)*(1-k);ctx.fillStyle=k<.5?'#ffd27a':'#ff7a2a';ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();
+      ctx.globalAlpha*=.35;ctx.beginPath();ctx.arc(px,py,r*2.6,0,7);ctx.fill()}
+    ctx.restore()}catch(e){errLog('grafik',String(e),'sieg')}};
+/* Das Ergebnis-Fenster wartet beim Sieg kurz, damit Zeitlupe, "Sieg!" und Funken zu sehen sind
+   (vorher lag das Fenster sofort über dem Feld). Nur einmal je Kampf, nur wenn der Siegesmoment läuft. */
+const showOverlay__70_vor=showOverlay;
+showOverlay=function(html,wide){try{if(VICT.B&&B===VICT.B&&B.over&&!VICT.held&&/^\s*<h2>Sieg<\/h2>/.test(html)){
+    const wait=Math.max(0,1300-(performance.now()-VICT.t0));if(wait>60){VICT.held=B;const a=arguments,self=this;
+      setTimeout(()=>{if($('overlay-root').innerHTML===''||VICT.held===B)showOverlay__70_vor.apply(self,a)},wait);return}}}catch(e){errLog('grafik',String(e),'showOverlay')}
+  return showOverlay__70_vor.apply(this,arguments)};
