@@ -2,7 +2,7 @@
 /* ================= v62: Die Aschenwende – sehr schweres Endspiel =================
    Ab etwa Tag 70 (nach der ersten Krise) erwacht im Glutschlund der Aschenkönig.
    Vier Glutherolde halten je ein Siegel. Erst wenn alle vier gefallen sind, öffnet sich
-   der Schlund: drei Kämpfe hintereinander, ohne Rast. Die Aschenflut steigt alle 12 Tage.
+   der Schlund: drei Kämpfe hintereinander, ohne Rast. Die Aschenflut steigt mit jedem gebrochenen Siegel (js/47, FLUT_NACH_TATEN).
    Nach dem Sieg bleibt der Schlund offen: Abstiege in immer größere Tiefe, ohne Ende.
    Alte Spielstände: S.ash fehlt einfach, bis die Aschenwende beginnt. */
 
@@ -63,21 +63,21 @@ function ashStart(){
   for(const k of Object.keys(ASH_HERALDS))if(!put(k,8,20)){sites.length=0;return false} /* lieber später neu versuchen als ein unerreichbares Siegel */
   S.ash={day0:S.day,stage:1,sites,wave:0,pending:null,king:false,depth:0,best:0,falls:0,runs:0};
   chron('Die Aschenwende beginnt. Der Aschenkönig ist erwacht.');
-  S.news={title:'Die Aschenwende',text:'Der Himmel im Osten glüht seit drei Nächten. Aus einem Riss in der Erde, den die Alten den Glutschlund nennen, steigt ein König aus Asche, der vor tausend Jahren begraben wurde. Vier Glutherolde haben je ein Siegel um den Schlund gelegt. Erst wenn alle vier gefallen sind, öffnet sich der Weg zum Thron. Alle 12 Tage steigt die Aschenflut, und mit ihr die Stärke seiner Diener. Dies ist kein Auftrag für eine gewöhnliche Kompanie. Die Glutmale und der Schlund sind auf der Karte markiert.'};
+  S.news={title:'Die Aschenwende',text:'Der Himmel im Osten glüht seit drei Nächten. Aus einem Riss in der Erde, den die Alten den Glutschlund nennen, steigt ein König aus Asche, der vor tausend Jahren begraben wurde. Vier Glutherolde haben je ein Siegel um den Schlund gelegt. Erst wenn alle vier gefallen sind, öffnet sich der Weg zum Thron. Mit jedem Siegel, das fällt, steigt die Aschenflut, und mit ihr die Stärke seiner Diener. Der König wartet. Er hat tausend Jahre gewartet, er kann auch warten, bis ihr bereit seid. Dies ist kein Auftrag für eine gewöhnliche Kompanie. Die Glutmale und der Schlund sind auf der Karte markiert.'};
   for(let i=0;i<2;i++)ashSpawnBand();
   return true}
 function ashSpawnBand(){if(!ashOn()||S.ash.king)return;const n0=S.bands.length;const st=S.ash.stage;
   const pool=st>=4?['aschenknecht','aschenknecht','glutschuetze','brandhund','aschenwaechter','glutpriester']:st>=2?['aschenknecht','glutschuetze','brandhund','brandhund','aschenwaechter']:['aschenknecht','brandhund','brandhund','glutschuetze'];
   const foes=pool.slice(0,Math.min(6,3+st));
   spawnBand({name:st>=4?'Aschenheer':'Aschenrotte',foes,loot:[260,420]});const b=S.bands[S.bands.length-1];if(S.bands.length>n0&&b){b.ash=true;b.tier=Math.max(b.tier||0,4);b.foes=foes.slice(0,6)}}
-/** Ziel-Stufe der Aschenflut (1..5). Heute: alle 12 Tage eine Stufe. Andere Module dürfen diese Funktion ersetzen. */
+/** Ziel-Stufe der Aschenflut (1..5). Grundform: alle 12 Tage eine Stufe; js/47 ersetzt sie (Flut nur durch Taten). Andere Module dürfen diese Funktion ersetzen. */
 function ashFlutStufe(){const a=S.ash;return Math.min(ASH_MAXSTAGE,Math.max(a.stage,1+Math.floor((S.day-a.day0)/ASH_STAGE_DAYS)))}
 function ashDay(){
   if(!ashOn()){if(ashDue())ashStart();return}
   const a=S.ash;if(a.king)return;
   const st=ashFlutStufe();
   if(st>a.stage){a.stage=st;chron(`Die Aschenflut steigt: Stufe ${st} von ${ASH_MAXSTAGE}.`);
-    S.news={title:`Die Aschenflut steigt (${st} von ${ASH_MAXSTAGE})`,text:st>=ASH_MAXSTAGE?'Die Asche bedeckt das Land. Die Diener des Königs sind so stark wie nie und ziehen in Heeren umher. Stärker werden sie nicht mehr, aber sie warten auch nicht länger.':'Der Himmel wird dunkler. Die Diener des Aschenkönigs werden zäher, schneller und zahlreicher. Jeder Tag, den ihr zögert, macht den Weg zum Thron schwerer.'}}
+    S.news={title:`Die Aschenflut steigt (${st} von ${ASH_MAXSTAGE})`,text:st>=ASH_MAXSTAGE?'Die Asche bedeckt das Land. Die Diener des Königs sind so stark wie nie und ziehen in Heeren umher. Stärker werden sie nicht mehr, aber sie warten auch nicht länger.':'Der Himmel wird dunkler. Die Diener des Aschenkönigs werden zäher, schneller und zahlreicher. Mit jedem Siegel, das ihr brecht, wehrt sich der König heftiger. Doch er rührt sich erst, wenn ihr es tut.'}}
   const ashB=S.bands.filter(b=>b.ash).length;if(S.day%3===0&&ashB<2+(a.stage>=3?1:0))ashSpawnBand();
 }
 
