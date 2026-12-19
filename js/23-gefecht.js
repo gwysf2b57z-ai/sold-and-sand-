@@ -83,7 +83,7 @@ const active=()=>B&&B.order[B.idx];
 function beginTurn(u){
   if(B.over)return;
   if(!u||u.dead){advance();return}
-  u.ap=u.apMax;u.guard=0;u.healed=false;u.meuchelt=false;u.moved=false;u.rageAp=0;B.preview=null;B.mode='attack';B.fern70=null;B.tapKey=null;
+  u.ap=u.apMax;u.guard=0;u.healed=false;u.meuchelt=false;u.moved=false;u.rageAp=0;B.preview=null;B.mode='attack';B.tapKey=null;
   if(statusTurnStart(u))return;
   moraleTurnStart(u);B.reach=reach(u);
   renderPanel();

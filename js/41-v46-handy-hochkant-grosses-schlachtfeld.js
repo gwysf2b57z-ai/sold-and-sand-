@@ -35,7 +35,7 @@ function phonePanel(){
   let acts='';
   if(mine){const aks=mercAbils(u);
     const atkNo=u.ap<apCost(u);const canAny=!atkNo||aks.some(k=>!abDisabled(u,k,abFor(u,k)));
-    acts=`<div class="dk-acts"><button class="tile ${B.mode==='attack'&&!PH.self&&!atkNo&&(!w.ranged||B.fern70===u)?'active':''}" data-pabil="attack" ${atkNo?'disabled':''}><span class="c">${apCost(u)}</span><span class="g">${w.ranged?'➶':'⚔'}</span>Angriff</button>`+
+    acts=`<div class="dk-acts"><button class="tile ${B.mode==='attack'&&!PH.self&&!atkNo?'active':''}" data-pabil="attack" ${atkNo?'disabled':''}><span class="c">${apCost(u)}</span><span class="g">${w.ranged?'➶':'⚔'}</span>Angriff</button>`+
       aks.map(k=>{const a=abFor(u,k);const on=B.mode===k||PH.self===k;const dis=abDisabled(u,k,a);return `<button class="tile ${on&&!dis?'active':''}" data-pabil="${k}" ${dis?'disabled':''} title="${esc(a.desc)}"><span class="c">${a.ap}</span><span class="g">${abGlyph(a)}</span>${esc(phoneShort(a.name))}</button>`}).join('')+
       `<button class="tile" id="b-wait" ${u.waited||u.ap<u.apMax||B.idx>=B.order.length-1?'disabled':''}><span class="g">⏳</span>Warten</button><button class="tile end primary ${canAny?'':'pulse'}" id="b-end">${canAny?'Zug<br>beenden':'Keine AP mehr<br>Zug beenden'}</button></div>`}
   else acts=`<p class="hint dk-wait" style="margin:0;font-size:.75rem">${u.side!=='p'?esc(u.name)+' ist am Zug …':'…'}</p>`;
@@ -50,7 +50,7 @@ function phonePanel(){
   if(q('dk-cancel'))q('dk-cancel').onclick=()=>{PH.self=null;B.mode='attack';B.preview=null;renderPanel()};
   if(q('dk-use'))q('dk-use').onclick=()=>{const k=PH.self;PH.self=null;B.mode='attack';if(k)useSelf(u,k)};
   $('panel').querySelectorAll('[data-pabil]').forEach(b=>b.onclick=()=>{const k=b.dataset.pabil;B.preview=null;B.tapKey=null;
-    if(k==='attack'){PH.self=null;if(w.ranged)B.fern70=B.mode==='attack'&&B.fern70===u?null:u;B.mode='attack';return renderPanel()}
+    if(k==='attack'){PH.self=null;B.mode='attack';return renderPanel()}
     const a=abFor(u,k);if(a.target==='self'){B.mode='attack';PH.self=PH.self===k?null:k;return renderPanel()}
     PH.self=null;B.mode=B.mode===k?'attack':k;renderPanel()});
   const fl=q('b-flee');if(fl){fl.disabled=!mine;fl.classList.toggle('arm',!!retreatArm);fl.textContent=retreatArm?'Wirklich fliehen?':'⚑ Rückzug'}

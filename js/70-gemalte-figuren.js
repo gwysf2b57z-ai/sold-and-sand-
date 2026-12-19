@@ -256,7 +256,7 @@ if(typeof crestImg==='function')crestImg=function(){const c=S.crest||CREST0,k=cr
    gezeichnet wurde aber nur in Grundgröße x DPR: das Bild wurde hochgezogen und weich.
    Jetzt rendert das Feld in DPR x Zoom (gedeckelt auf Faktor 4 und 12 Mio. Pixel für iOS). */
 function battleDPR(w,h){const d=window.devicePixelRatio||1;let z=1;try{if(typeof phoneB==='function'&&phoneB()&&typeof PH==='object'&&PH.z>1)z=PH.z}catch(e){}
-  let s=Math.min(4,d*z);w=w||parseFloat(cv&&cv.style.width)||0;h=h||parseFloat(cv&&cv.style.height)||0;
+  let s=Math.min(5,d*z);w=w||parseFloat(cv&&cv.style.width)||0;h=h||parseFloat(cv&&cv.style.height)||0;
   if(w&&h&&w*h*s*s>12e6)s=Math.max(d>1?Math.min(d,2):1,Math.sqrt(12e6/(w*h)));return s}
 if(typeof phApplyZoom==='function'){const phApplyZoom__70=phApplyZoom;let tmr=0;
   phApplyZoom=function(){const r=phApplyZoom__70.apply(this,arguments);try{clearTimeout(tmr);tmr=setTimeout(()=>{try{if(B&&typeof resize==='function')resize()}catch(e){}},220)}catch(e){}return r}}
@@ -270,68 +270,37 @@ if(typeof pxScene==='function'){const pxScene__70=pxScene;pxScene=function(){con
 const NB70=(c,r)=>{const o=r&1;return[[c+1,r],[c+o,r+1],[c-1+o,r+1],[c-1,r],[c-1+o,r-1],[c+o,r-1]]};
 function hexEdge70(x,y,s,i){const a=Math.PI/180*(60*i-30),b=Math.PI/180*(60*i+30);return[x+s*Math.cos(a),y+s*Math.sin(a),x+s*Math.cos(b),y+s*Math.sin(b)]}
 /** Zeichnet die Außenkante einer Feldmenge (Set von key(c,r)). */
-function drawContour70(ctx,set,col,dash,now,fein){const segs=[];for(const k of set){const[c,r]=unkey(k),[x,y]=center(c,r),n=NB70(c,r);
+function drawContour70(ctx,set,col,dash,now){const segs=[];for(const k of set){const[c,r]=unkey(k),[x,y]=center(c,r),n=NB70(c,r);
     for(let i=0;i<6;i++){if(!set.has(key(n[i][0],n[i][1])))segs.push(hexEdge70(x,y,HS-1.5,i))}}
   if(!segs.length)return;ctx.save();ctx.lineCap='round';
-  if(!fein){ctx.strokeStyle='rgba(12,9,6,.6)';ctx.lineWidth=4.5;ctx.beginPath();for(const q of segs){ctx.moveTo(q[0],q[1]);ctx.lineTo(q[2],q[3])}ctx.stroke()}
-  ctx.strokeStyle=col;ctx.lineWidth=fein?1.4:2.2;if(dash){ctx.setLineDash(dash);ctx.lineDashOffset=-now/70}ctx.beginPath();for(const q of segs){ctx.moveTo(q[0],q[1]);ctx.lineTo(q[2],q[3])}ctx.stroke();ctx.restore()}
-function drawReach70(ctx,u,now){try{const sn=B.wx==='schnee';
-    /* v86: zurückgenommen (Meik: Randlinie viel zu viel). Keine Außenkontur, keine dunkle Innenkante mehr,
-       nur ruhige Füllung mit feiner heller Kante je Feld. */
-    for(const[k,v]of B.reach){if(!v.prev)continue;const[c,r]=unkey(k),[x,y]=center(c,r),z=inZOC(u,c,r);
-      hexPath(ctx,x,y,HS-3);ctx.fillStyle=z?(sn?'rgba(200,60,40,.28)':'rgba(205,70,45,.18)'):(sn?'rgba(226,128,40,.28)':'rgba(245,205,115,.17)');ctx.fill();
-      ctx.strokeStyle=z?'rgba(235,95,65,.5)':(sn?'rgba(240,140,50,.6)':'rgba(255,222,140,.4)');ctx.lineWidth=1;ctx.stroke()}
-    return true}catch(e){errLog('grafik',String(e),'reach');return false}}
-// Ziele: Bodenring unter den Figuren, Linie + Etikett obenauf (drawTargetsTop70 nach den Figuren)
+  ctx.strokeStyle='rgba(12,9,6,.4)';ctx.lineWidth=3.4;ctx.beginPath();for(const q of segs){ctx.moveTo(q[0],q[1]);ctx.lineTo(q[2],q[3])}ctx.stroke();
+  ctx.strokeStyle=col;ctx.lineWidth=1.6;if(dash){ctx.setLineDash(dash);ctx.lineDashOffset=-now/70}ctx.beginPath();for(const q of segs){ctx.moveTo(q[0],q[1]);ctx.lineTo(q[2],q[3])}ctx.stroke();ctx.restore()}
+function drawReach70(ctx,u,now){try{const set=new Set(),sn=B.wx==='schnee';
+    for(const[k,v]of B.reach){if(!v.prev)continue;set.add(k);const[c,r]=unkey(k),[x,y]=center(c,r),z=inZOC(u,c,r);
+      hexPath(ctx,x,y,HS-3);ctx.fillStyle=z?(sn?'rgba(200,60,40,.34)':'rgba(205,70,45,.26)'):(sn?'rgba(226,128,40,.36)':'rgba(245,205,115,.24)');ctx.fill();
+      hexPath(ctx,x,y,HS-4.5);ctx.strokeStyle='rgba(14,10,6,.45)';ctx.lineWidth=2;ctx.stroke();
+      hexPath(ctx,x,y,HS-3);ctx.strokeStyle=z?'rgba(235,95,65,.85)':(sn?'rgba(240,140,50,.9)':'rgba(255,222,140,.75)');ctx.lineWidth=1.2;ctx.stroke();
+      }
+    drawContour70(ctx,set,sn?'rgba(236,128,36,.8)':'rgba(255,214,120,.7)',null,now);return true}catch(e){errLog('grafik',String(e),'reach');return false}}
+// Ziele (v71.20, Meiks Wunsch): ohne Auswahl nur dezente Zielringe; Sichtlinie nur zum
+// angetippten Fernkampf-Ziel (B.preview), dann mit Status frei/Deckung/keine Sicht.
 let TG70=null;
-function drawTargets70(ctx,u,ab,now){try{TG70=null;const w=WEAPONS[u.weapon];if(ab&&ab.target!=='enemy')return true;
-    const ranged=!!(w&&w.ranged)&&!(ab&&ab.melee);const enoughAP=u.ap>=apCost(u,ab);
-    /* v86: Sichtlinien nur, wenn der Fernkampf gewählt ist (Meik 19.12.): Fern-Fähigkeit aktiv oder Angriff-Knopf
-       angetippt (B.fern70). Sonst nur ein ruhiger Ring um treffbare Feinde und die Linie zum angetippten Ziel. */
-    const zielen=ranged&&(!!ab||B.fern70===u),pv=B.preview&&B.preview.type==='attack'?B.preview.t:null;
-    if(ranged&&!zielen){const pulse=.5+.5*Math.sin(now/240),list=[];
-      for(const f of foesOf(u)){const ok=enoughAP&&canHit(u,u.c,u.r,f,ab);
-        if(ok){const[x,y]=center(f.c,f.r);ctx.save();hexPath(ctx,x,y,HS-3);ctx.strokeStyle=`rgba(220,80,50,${.6+.3*pulse})`;ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.lineDashOffset=-now/60;ctx.stroke();ctx.restore()}
-        if(f===pv){let st=ok?'frei':'';const s=typeof sicht52==='function'?sicht52(u,u.c,u.r,f):{};
-          if(ok&&(s.halb||s.leute||s.holz||(typeof paveseAm52==='function'&&paveseAm52(f))))st='deckung';else if(!ok&&s.block&&enoughAP)st='block';
-          if(st){const col=st==='frei'?'255,96,60':st==='deckung'?'245,176,80':'170,165,160';let pc='';if(st!=='block')try{pc=Math.round(hitChance(u,f,ab).chance)+'%'}catch(e){}list.push({f,st,col,pc})}}}
-      TG70={u,ranged,list};return true}
-    if(ranged&&!(ab&&ab.nohit)&&enoughAP){const R=wRange(u),hu=hgt(u.c,u.r),set=new Set();
-      for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const d=hdist(u.c,u.r,c,r);if(d>=1&&d<=R+Math.max(0,hu-hgt(c,r))&&tileAt(c,r))set.add(key(c,r))}
-      drawContour70(ctx,set,'rgba(255,196,120,.35)',[HS*.14,HS*.24],now,1)}
-    const pulse=.5+.5*Math.sin(now/240),list=[];
-    for(const f of foesOf(u)){const[x,y]=center(f.c,f.r);
-      const ok=enoughAP&&(ab&&ab.nohit?hdist(u.c,u.r,f.c,f.r)<=ab.range:canHit(u,u.c,u.r,f,ab));
-      let st=ok?'frei':'';
-      if(ranged&&typeof sicht52==='function'){const s=sicht52(u,u.c,u.r,f);const inR=hdist(u.c,u.r,f.c,f.r)<=wRange(u)+hRangeBonus(u,u.c,u.r,f);
-        if(ok&&(s.halb||s.leute||s.holz||(typeof paveseAm52==='function'&&paveseAm52(f))))st='deckung';else if(!ok&&inR&&s.block&&enoughAP)st='block'}
-      if(!st)continue;
-      const col=st==='frei'?'255,96,60':st==='deckung'?'245,176,80':'170,165,160';
-      ctx.save();hexPath(ctx,x,y,HS-2.5);if(st!=='block'){ctx.fillStyle=`rgba(${col},${.16+.1*pulse})`;ctx.fill()}
-      ctx.strokeStyle='rgba(10,8,6,.65)';ctx.lineWidth=5;ctx.stroke();
-      ctx.strokeStyle=`rgba(${col},${st==='block'?.7:.8+.2*pulse})`;ctx.lineWidth=2.8;if(st==='block')ctx.setLineDash([4,4]);ctx.stroke();ctx.restore();
-      let pc='';if(st!=='block')try{if(!(ab&&ab.nohit))pc=Math.round(hitChance(u,f,ab).chance)+'%'}catch(e){}
-      list.push({f,st,col,pc})}
-    TG70={u,ranged,list};return true}catch(e){errLog('grafik',String(e),'ziele');return false}}
+function drawTargets70(ctx,u,ab,now){try{TG70=null;if(ab&&ab.target!=='enemy')return true;const w=WEAPONS[u.weapon];
+    const ranged=!!(w&&w.ranged)&&!(ab&&ab.melee),enoughAP=u.ap>=apCost(u,ab),p=B.preview,sel=p&&p.type==='attack'&&p.t?p.t:null;
+    for(const f of foesOf(u)){const ok=enoughAP&&(ab&&ab.nohit?hdist(u.c,u.r,f.c,f.r)<=ab.range:canHit(u,u.c,u.r,f,ab));if(!ok&&f!==sel)continue;
+      const[x,y]=center(f.c,f.r);ctx.save();hexPath(ctx,x,y,HS-3);ctx.strokeStyle=f===sel?'rgba(255,110,70,.95)':'rgba(220,80,50,.85)';ctx.lineWidth=f===sel?2.6:2;ctx.setLineDash([5,4]);ctx.lineDashOffset=-now/60;ctx.stroke();ctx.restore()}
+    if(ranged&&sel&&team(sel)!==team(u)&&typeof sicht52==='function'){const s=sicht52(u,u.c,u.r,sel);
+      const st=s.block?'block':(s.halb||s.leute||s.holz||(typeof paveseAm52==='function'&&paveseAm52(sel)))?'deckung':'frei';
+      TG70={u,f:sel,st,col:st==='frei'?'255,110,70':st==='deckung'?'245,176,80':'200,70,50'}}
+    return true}catch(e){errLog('grafik',String(e),'ziele');return false}}
 function drawTargetsTop70(ctx,live,now){try{const T=TG70;if(!T||!B||B.over||B.busy||B.proj)return;const u=T.u;if(active&&active()!==u)return;
     const pos=v=>{const e=live&&live.find(z=>z[0]===v);return e?e[1]:center(v.c,v.r)};
-    const[x1,y1]=pos(u);const ya=y1-HS*.75;
-    for(const t of T.list){const[x,y]=pos(t.f);const yb=y-HS*.7;
-      if(T.ranged){ctx.save();ctx.lineCap='round';
-        ctx.strokeStyle='rgba(10,8,6,.6)';ctx.lineWidth=5.5;if(t.st==='block')ctx.setLineDash([3,7]);ctx.beginPath();ctx.moveTo(x1,ya);ctx.lineTo(x,yb);ctx.stroke();
-        ctx.strokeStyle=`rgba(${t.col},${t.st==='block'?.75:.95})`;ctx.lineWidth=t.st==='frei'?2.8:2.4;
-        if(t.st==='deckung')ctx.setLineDash([HS*.22,HS*.12]);else if(t.st==='block')ctx.setLineDash([3,7]);
-        ctx.lineDashOffset=-now/50;ctx.beginPath();ctx.moveTo(x1,ya);ctx.lineTo(x,yb);ctx.stroke();ctx.restore()}
-      // Etikett über dem Kopf (beim angetippten Ziel zeigt js/25 die Chance schon)
-      if(t.st!=='block'&&B.preview&&B.preview.type==='attack'&&B.preview.t===t.f)continue;
-      ctx.save();const tx=x,ty=y-HS*2.05;
-      if(t.st==='block'){const d=HS*.22;ctx.fillStyle='rgba(12,10,8,.9)';ctx.beginPath();ctx.arc(tx,ty,HS*.34,0,7);ctx.fill();ctx.strokeStyle='rgba(170,165,160,.9)';ctx.lineWidth=1.4;ctx.stroke();
-        ctx.strokeStyle='rgba(235,80,55,1)';ctx.lineWidth=3.2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(tx-d,ty-d);ctx.lineTo(tx+d,ty+d);ctx.moveTo(tx+d,ty-d);ctx.lineTo(tx-d,ty+d);ctx.stroke()}
-      else if(t.pc){const fs=Math.round(HS*.42);ctx.font=`800 ${fs}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-        const icon=t.st==='deckung'?HS*.42:0,tw=ctx.measureText(t.pc).width+icon+12,th=HS*.54;
-        ctx.fillStyle='rgba(12,10,8,.9)';ctx.beginPath();ctx.roundRect?ctx.roundRect(tx-tw/2,ty-th/2,tw,th,4):ctx.rect(tx-tw/2,ty-th/2,tw,th);ctx.fill();
-        ctx.strokeStyle=`rgba(${t.col},.95)`;ctx.lineWidth=1.6;ctx.stroke();
-        ctx.fillStyle=t.st==='frei'?'#ffe2c4':'#fbe9c8';ctx.fillText(t.pc,tx+icon/2,ty+1);
-        if(icon){const sx=tx-tw/2+HS*.27,sy=ty-HS*.04,sz=HS*.15;ctx.fillStyle='rgba(245,176,80,1)';ctx.beginPath();ctx.moveTo(sx-sz,sy-sz);ctx.lineTo(sx+sz,sy-sz);ctx.lineTo(sx+sz,sy+sz*.2);ctx.quadraticCurveTo(sx+sz,sy+sz*1.1,sx,sy+sz*1.4);ctx.quadraticCurveTo(sx-sz,sy+sz*1.1,sx-sz,sy+sz*.2);ctx.closePath();ctx.fill()}}
-      ctx.restore()}
-  }catch(e){errLog('grafik',String(e),'ziele-oben')}}
+    const[x1,y1]=pos(u),[x,y]=pos(T.f),ya=y1-HS*.3,yb=y-HS*.3;
+    ctx.save();ctx.lineCap='round';const dash=T.st==='frei'?[]:T.st==='deckung'?[HS*.2,HS*.12]:[3,6];
+    ctx.setLineDash(dash);ctx.lineDashOffset=-now/50;ctx.strokeStyle='rgba(10,8,6,.55)';ctx.lineWidth=4.5;ctx.beginPath();ctx.moveTo(x1,ya);ctx.lineTo(x,yb);ctx.stroke();
+    ctx.strokeStyle=`rgba(${T.col},.95)`;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x1,ya);ctx.lineTo(x,yb);ctx.stroke();ctx.setLineDash([]);
+    if(T.st!=='frei'){const zz=(typeof phoneB==='function'&&phoneB()&&typeof PH==='object'&&PH.z>1)?PH.z:1,mx=(x1+x)/2,my=(ya+yb)/2,rr=HS*.3/zz;
+      ctx.fillStyle='rgba(12,10,8,.9)';ctx.beginPath();ctx.arc(mx,my,rr,0,7);ctx.fill();ctx.strokeStyle=`rgba(${T.col},.95)`;ctx.lineWidth=1.4;ctx.stroke();
+      if(T.st==='block'){const d=rr*.55;ctx.strokeStyle='rgba(235,80,55,1)';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(mx-d,my-d);ctx.lineTo(mx+d,my+d);ctx.moveTo(mx+d,my-d);ctx.lineTo(mx-d,my+d);ctx.stroke()}
+      else{const sz=rr*.5;ctx.fillStyle='rgba(245,176,80,1)';ctx.beginPath();ctx.moveTo(mx-sz,my-sz);ctx.lineTo(mx+sz,my-sz);ctx.lineTo(mx+sz,my+sz*.2);ctx.quadraticCurveTo(mx+sz,my+sz*1.1,mx,my+sz*1.4);ctx.quadraticCurveTo(mx-sz,my+sz*1.1,mx-sz,my+sz*.2);ctx.closePath();ctx.fill()}}
+    ctx.restore()}catch(e){errLog('grafik',String(e),'ziele-oben')}}
