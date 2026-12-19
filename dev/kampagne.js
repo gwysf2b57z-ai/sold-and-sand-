@@ -73,6 +73,7 @@ const BOT = () => {
       if (S.crisis && pw >= 5 && n >= 5 && hp > .85) return { c: S.crisis.lair.c, r: S.crisis.lair.r, why: 'Krise' };
       if (S.story && S.story.target && pw >= 2.5 + (S.story.act || 0) * 1.5 && hp > .8) return { c: S.story.target.c, r: S.story.target.r, why: 'Hauptgeschichte' };
       if (S.pq && S.pq.target && hp > .8) return { c: S.pq.target.c, r: S.pq.target.r, why: 'Persönliche Geschichte' };
+      if (S.active && (hp < .85 || n < 3)) return null; // geschwächt: erst rasten, nicht denselben Auftrag erneut angehen
       if (S.active) return { c: S.active.target.c, r: S.active.target.r, why: 'Auftrag' };
       const here = townHere(); let towns = S.towns.filter(t => t !== here && wtile(t.c, t.r).v); if (!towns.length) { towns = S.towns.filter(t => t !== here); /* Bot-Fix v71.2: ohne sichtbare Nachbarstadt nicht ewig rasten, sondern losziehen */ }
       towns = towns.sort((a, b) => hdist(a.c, a.r, S.party.c, S.party.r) - hdist(b.c, b.r, S.party.c, S.party.r));
@@ -124,6 +125,12 @@ const BOT = () => {
     async run(maxTicks) {
       const w = ms => new Promise(r => setTimeout(r, ms));
       for (let i = 0; i < maxTicks && !this.over; i++) {
+        { const tagJetzt = S.day; if (this.wdTag !== tagJetzt) { this.wdTag = tagJetzt; this.wdT = Date.now(); }
+          else if (Date.now() - this.wdT > 90000) { this.wdT = Date.now(); const ov = $('overlay-root').innerText.replace(/\s+/g, ' ').slice(0, 160);
+            this.note('Wachhund: 90 s ohne neuen Tag. Overlay: ' + (ov || '–') + ' | Kampf: ' + (B ? (B.over ? 'vorbei' : 'läuft, Runde ' + B.round) : 'keiner') + '. Setze zurück.');
+            (this.wd = this.wd || []).push({ d: S.day, ov, kampf: B ? (B.over ? 'vorbei' : 'Runde ' + B.round) : '' });
+            try { if (B && !B.over) finishBattle('retreat'); } catch (e) { this.note('Wachhund-Rückzug: ' + e.message); }
+            try { closeOverlay(); } catch (e) { this.note('Wachhund-Schließen: ' + e.message); } B = null; showView('world'); W.moving = false; restDay(); } }
         if (B && !B.over) { await this.battle(); await w(30); continue; }
         if (this.handleOverlay()) { await w(40); continue; }
         if (B && B.over) { B = null; showView('world'); continue; }
