@@ -15,21 +15,21 @@ f3P=function(d,f,w){const base=PAINT.on?f3P_flat(d,f,w).replace('stroke-linejoin
 function paintDefs(p){return `<radialGradient id="${p}FORM" cx=".28" cy=".2" r="1" fx=".25" fy=".15">`+
   `<stop offset="0" stop-color="#fff1d8" stop-opacity=".34"/><stop offset=".38" stop-color="#fff1d8" stop-opacity="0"/>`+
   `<stop offset=".62" stop-color="#120c08" stop-opacity="0"/><stop offset="1" stop-color="#120c08" stop-opacity=".55"/></radialGradient>`+
-  `<filter id="${p}PAINT" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">`+
+  `<filter id="${p}PAINT" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">`+
   `<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>`+
   `<feDisplacementMap in="SourceGraphic" in2="n" scale=".28" xChannelSelector="R" yChannelSelector="G" result="d"/>`+
   `<feGaussianBlur in="SourceAlpha" stdDeviation="1.3" result="b"/>`+
-  `<feDiffuseLighting in="b" surfaceScale="2.6" diffuseConstant="1.18" lighting-color="#fff4e6" result="dif"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>`+
+  `<feDiffuseLighting in="b" surfaceScale="2.6" diffuseConstant="1.32" lighting-color="#fff4e6" result="dif"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>`+
   `<feBlend in="d" in2="dif" mode="multiply" result="lit0"/><feComposite in="lit0" in2="d" operator="in" result="lit"/>`+
-  `<feSpecularLighting in="b" surfaceScale="2.6" specularConstant=".7" specularExponent="18" lighting-color="#ffc98a" result="sp"><feDistantLight azimuth="225" elevation="38"/></feSpecularLighting>`+
+  `<feSpecularLighting in="b" surfaceScale="2.6" specularConstant=".42" specularExponent="18" lighting-color="#ffc98a" result="sp"><feDistantLight azimuth="225" elevation="38"/></feSpecularLighting>`+
   `<feComposite in="sp" in2="d" operator="in" result="spc"/>`+
   `<feOffset in="SourceAlpha" dx="-.9" dy=".3" result="off"/><feComposite in="SourceAlpha" in2="off" operator="out" result="edge"/>`+
-  `<feGaussianBlur in="edge" stdDeviation=".35" result="edgeb"/><feFlood flood-color="#9fc4ff" flood-opacity=".55"/><feComposite in2="edgeb" operator="in" result="rim"/>`+
+  `<feGaussianBlur in="edge" stdDeviation=".35" result="edgeb"/><feFlood flood-color="#9fc4ff" flood-opacity=".38"/><feComposite in2="edgeb" operator="in" result="rim"/>`+
   `<feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="1" seed="3" result="g0"/>`+
   `<feColorMatrix in="g0" type="matrix" values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  .33 .33 .33 0 -.42" result="g1"/><feComposite in="g1" in2="d" operator="in" result="grain"/>`+
   `<feMerge><feMergeNode in="lit"/><feMergeNode in="grain"/></feMerge><feComposite in2="d" operator="in" result="m1"/>`+
   `<feComposite in="spc" in2="m1" operator="arithmetic" k2=".55" k3="1" result="m2"/>`+
-  `<feComposite in="rim" in2="m2" operator="arithmetic" k2="1" k3="1" result="m3"/><feComposite in="m3" in2="d" operator="in"/>`+
+  `<feComposite in="rim" in2="m2" operator="arithmetic" k2="1" k3="1" result="m3"/><feComposite in="m3" in2="d" operator="in" result="m4"/><feComponentTransfer in="m4" result="m5"><feFuncR type="linear" slope="1.12" intercept="-.04"/><feFuncG type="linear" slope="1.12" intercept="-.04"/><feFuncB type="linear" slope="1.12" intercept="-.04"/></feComponentTransfer><feMorphology in="SourceAlpha" operator="dilate" radius=".55" result="hd"/><feGaussianBlur in="hd" stdDeviation=".5" result="hb"/><feFlood flood-color="#0d0906" flood-opacity=".55"/><feComposite in2="hb" operator="in" result="halo"/><feMerge><feMergeNode in="halo"/><feMergeNode in="m5"/></feMerge>`+
   `</filter>`}
 /** Fertiges Figuren-SVG bemalen: Defs einfügen, Inhalt in den Mal-Filter legen, Schraffur dämpfen. */
 function paintSVG(svg){if(!PAINT.on||typeof svg!=='string')return svg;
@@ -43,3 +43,15 @@ function paintSVG(svg){if(!PAINT.on||typeof svg!=='string')return svg;
   return svg.slice(0,i)+`<defs>${paintDefs(p)}</defs>`+head+`<g filter="url(#${p}PAINT)">${rest}</g></svg>`}
 const figureSVG_flat=figureSVG;
 figureSVG=function(o,bare){return paintSVG(figureSVG_flat(o,bare))};
+
+/* v71.4: Figuren im Kampf kräftiger. Die alte Farbkorrektur (GRADE: Sättigung 80 %, Sepia) gilt weiter für den Boden,
+   die Figuren bekommen eine eigene: volle Sättigung, etwas mehr Kontrast. Dazu im Mal-Filter weniger Weißglanz,
+   ein Kontrast-Schritt und ein dunkler Saum, damit Figuren sich auch vor hellem Schnee abheben. */
+const FIGGRADE='saturate(1.12) contrast(1.06)';
+figBmp=function(o,bare,size,fx,grade){const img=figImg(o,bare);if(!img.complete||!img.naturalWidth)return null;
+  const px=Math.max(32,Math.min(640,Math.ceil(size*(window.devicePixelRatio||1)/16)*16));let m=FIGBMP.get(img);if(!m){m=new Map();FIGBMP.set(img,m)}
+  const k=px+'|'+(fx||'')+'|'+(grade?1:0);let c=m.get(k);
+  if(!c){c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');
+    if(CFILT){const f=(grade?(PAINT.on?FIGGRADE:GRADE):'')+(fx==='flash'?' brightness(2.6) saturate(.3)':fx==='grey'?' grayscale(.6) brightness(.6)':'');if(f.trim())g.filter=f.trim()}
+    g.drawImage(img,0,0,px,px);m.set(k,c)}
+  return c};
