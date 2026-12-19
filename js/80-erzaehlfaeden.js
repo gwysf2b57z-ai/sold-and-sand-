@@ -38,6 +38,9 @@ const f80hn=st=>{const m=f80held(st);return m?m.name.split(' ')[0]:(st.heldName|
 const fill80=(s,st)=>String(s).replace(/\{held\}/g,f80hn(st));
 const f80kampf=(t,foes,lohn)=>w48kampf(t,foes,lohn);
 function f80rekrut(n,bg,zug,name,bio){const m=w48rekrut(n,bg,zug);if(m){if(name){m.name=name;n[n.length-1]=name+' schließt sich der Kompanie an.'}if(bio)bioAdd(m,bio)}return m}
+/** Andenken mit Wirkung: Name → Beschreibung (die Wirkung selbst steckt in js/90). */
+const ANDENKEN80={};
+const f80Hat=name=>f80Init().andenken.some(a=>a.name===name);
 function f80andenken(name,n){const f=f80Init();f.andenken.push({name,tag:S.day});n.push('Andenken: '+name)}
 /** Eine Spur, die auf den Drahtzieher zeigt. Erst ab zwei Spuren beginnt der Handlungsstrang. */
 function f80Spur(id,t,n){const f=f80Init();if(!t||f.spuren.some(x=>x.id===id))return;f.spuren.push({id,t,tag:S.day});f80G('gramfeld',-1,n);n.push('Eine Spur: '+t)}
@@ -169,7 +172,7 @@ const FAEDEN80=[
        {t:'Ihn vor seinen Lehnsherren entlarven',a:'list',ende:'entlarvt',zeig:st=>!!st.fl.beweise,run:n=>{w48rep(8,n);return'Ihr legt das Bündel nicht auf seinen Tisch, sondern auf den des Herzogs. Drei Tage später holen Bewaffnete Gramfeld aus seiner Halle. Er sieht euch beim Hinausgehen an, als hätte er sich verrechnet.'}},
        {t:'Seinen Handel annehmen',a:'gier',ende:'handel',run:n=>{w48gold(120,n);try{giveLegendary(n)}catch(e){errLog('f80',e&&e.message,'giveLegendary')}return'Er schiebt euch eine Truhe hin, darin Münzen und ein Erbstück seines Hauses. Ihr nehmt sie. Draußen wartet ihr eine Weile, ob jemand von euren alten Bekannten euch dabei gesehen hat.'}}]}],
   enden:{
-   sturm:{titel:'Die Halle brennt',text:'Velten von Gramfeld flieht durch einen Gang, den niemand kannte. Aber seine Burg ist eure Beute, und sein Name ist in dieser Gegend nichts mehr wert. Auf der Straße singt man von der Kompanie, die einen Herrn das Fürchten lehrte, der nie selbst kam. Er wird von euch hören wollen. Und ihr von ihm.',run:(n,st)=>{w48ruhm(8,n);try{giveLegendary(n)}catch(e){errLog('f80',e&&e.message,'giveLegendary')}f80G('gramfeld',-3,n);f80Erzfeind({name:'Velten von Gramfeld',title:'der nie selbst kommt',foe:'raubritter',rival:st.held,story:'Velten von Gramfeld ließ Weiler brennen und Schulden eintreiben, ohne je selbst ein Schwert zu ziehen. Seit die Kompanie seine Halle angezündet hat, bezahlt er Klingen, die nur einen Auftrag haben.'},n)},andenken:'Gramfelds Siegel, zerbrochen'},
+   sturm:{titel:'Die Halle brennt',text:'Velten von Gramfeld flieht durch einen Gang, den niemand kannte. Aber seine Burg ist eure Beute, und sein Name ist in dieser Gegend nichts mehr wert. Auf der Straße singt man von der Kompanie, die einen Herrn das Fürchten lehrte, der nie selbst kam. Er wird von euch hören wollen. Und ihr von ihm.',run:(n,st)=>{w48ruhm(8,n);try{giveLegendary(n)}catch(e){errLog('f80',e&&e.message,'giveLegendary')}f80G('gramfeld',-3,n);f80Erzfeind({name:'Velten von Gramfeld',title:'der nun selbst kommt',foe:'raubritter',rival:st.held,story:'Velten von Gramfeld ließ Weiler brennen und Schulden eintreiben, ohne je selbst ein Schwert zu ziehen. Seit die Kompanie seine Halle angezündet hat, bezahlt er Klingen, die nur einen Auftrag haben.'},n)},andenken:'Gramfelds Siegel, zerbrochen'},
    entlarvt:{titel:'Vor dem Herzog',text:'Gramfeld verliert Land, Titel und Turm. Die Weiler werden wieder aufgebaut. Wer daran mitgearbeitet hat, lässt euer Banner über die Tür malen.',run:n=>{w48ruhm(10,n);try{giveLegendary(n)}catch(e){errLog('f80',e&&e.message,'giveLegendary')}w48band(5,n)},andenken:'Das Urteil des Herzogs'},
    handel:{titel:'Wie Kaufleute',text:'Gramfeld bleibt, wo er ist. Ihr seid reicher. Die, die euch geholfen haben, sprechen euren Namen anders aus als früher.',run:n=>{['ysolde','kunz','dagna','mette','odo'].forEach(k=>{if(f80Init().met.includes(k)&&f80Gunst(k)>0)f80G(k,-2,n)})},andenken:'Eine Truhe mit Gramfelds Wappen'}}},
 ];
@@ -217,7 +220,7 @@ function f80Show(st){const def=f80Def(st.id),akt=def.akte[st.akt];
   return new Promise(res=>{
     const text=fill80(akt.text(st),st);const opts=akt.o.map((o,i)=>({o,i})).filter(x=>!x.o.zeig||x.o.zeig(st));
     const label=`${def.strang?'Handlungsstrang':'Erzählfaden'} · ${def.titel} · Akt ${st.akt+1} von ${def.akte.length}`;
-    showOverlay(`<div class="weg48 f80"><span class="label">${esc(label)} · Tag ${S.day}</span><h2>${esc(akt.titel)}</h2><div class="f80-figs">${f80KopfHTML(def)}</div><p>${esc(text)}</p><div class="list">${opts.map(x=>`<button data-f80="${x.i}" ${x.o.ok&&!x.o.ok()?'disabled':''}>${esc(x.o.t)}${x.o.ok&&!x.o.ok()&&/gold/i.test(String(x.o.ok))?' <small>(zu wenig Gold)</small>':''}</button>`).join('')}</div></div>`);
+    showOverlay(`<div class="weg48 f80"><span class="label">${esc(label)} · Tag ${S.day}</span><h2>${esc(akt.titel)}</h2><div class="f80-figs">${f80KopfHTML(def)}</div><p>${esc(text)}</p><div class="list">${opts.map(x=>`<button data-f80="${x.i}" ${x.o.ok&&!x.o.ok()?'disabled':''}>${esc(fill80(x.o.t,st))}${x.o.ok&&!x.o.ok()&&/gold/i.test(String(x.o.ok))?' <small>(zu wenig Gold)</small>':''}</button>`).join('')}</div></div>`);
     $('overlay-root').querySelectorAll('button[data-f80]').forEach(b=>b.onclick=()=>{
       const oi=+b.dataset.f80,o=akt.o[oi],n=[];let r,battle=null;
       try{r=o.run(n,st)}catch(e){errLog('f80',e&&e.message,def.id+' Akt '+(st.akt+1));r='Es kommt anders als gedacht.'}
@@ -225,14 +228,14 @@ function f80Show(st){const def=f80Def(st.id),akt=def.akte[st.akt];
       r=fill80(r||'',st);
       /* Gunst und Ruf zählen sofort (ihr habt euch entschieden), Flaggen eines Kampfes erst nach dem Sieg. */
       try{for(const[k,d]of Object.entries(o.g||{}))f80G(k,d,n);if(o.a)wegTat(o.a,2,'f80_'+def.id);if(!battle)Object.assign(st.fl,o.f||{})}catch(e){errLog('f80',e&&e.message,'folgen '+def.id)}
-      st.log.push({akt:st.akt,t:o.t,tag:S.day});
+      st.log.push({akt:st.akt,t:fill80(o.t,st),tag:S.day});
       const fertig=o.ende||st.akt+1>=def.akte.length,ek=o.ende||Object.keys(def.enden)[0];
       let extra='',weiter='';
       if(battle){f80KampfMerken(st,def,battle,oi,fertig?ek:null);weiter=fertig?'Wie diese Geschichte endet, entscheidet der Kampf.':'Wie es weitergeht, entscheidet der Kampf.'}
       else if(fertig)extra=f80Beenden(st,def,ek,n);
       else{st.akt++;st.tag=S.day+R(F80.pause[0],F80.pause[1]);weiter='Der Faden geht in ein paar Tagen weiter. Er wartet auf euch.'}
       chron(def.titel+': '+r);save();
-      f80Ergebnis(def,o.t,r,n,o,extra,weiter,battle,res)});
+      f80Ergebnis(def,fill80(o.t,st),r,n,o,extra,weiter,battle,res)});
   })}
 /** Nach einem Faden-Kampf: Sieg führt die Geschichte fort, Niederlage lässt die Wahl, es erneut zu versuchen. */
 function f80Nachkampf(st){const def=f80Def(st.id),akt=def.akte[st.kampfAkt!=null?st.kampfAkt:st.akt],o=akt.o[st.kampfO]||{};
@@ -242,12 +245,12 @@ function f80Nachkampf(st){const def=f80Def(st.id),akt=def.akte[st.kampfAkt!=null
       else{st.akt=st.kampfAkt+1;st.tag=S.day}
       st.endeOffen=null;save();
       if(!extra){f80Show(st).then(res);return}
-      return f80Ergebnis(def,o.t||def.titel,r,n,null,extra,'',null,res)}
+      return f80Ergebnis(def,fill80(o.t||def.titel,st),r,n,null,extra,'',null,res)}
     /* Niederlage */
     showOverlay(`<div class="weg48 f80"><span class="label">${esc(def.titel)} · nach dem Kampf</span><h2>Zurückgeschlagen</h2><p>${esc('Ihr seid zurückgeschlagen worden. Die Geschichte ist noch nicht vorbei, wenn ihr es nicht wollt.')}</p><div class="list"><button data-f80n="nochmal">Noch einmal antreten</button><button data-f80n="lassen">Es dabei belassen</button></div></div>`);
     $('overlay-root').querySelectorAll('button[data-f80n]').forEach(b=>b.onclick=()=>{
       if(b.dataset.f80n==='nochmal'){let r;try{r=o.run(n,st)}catch(e){r=null}const bt=r&&typeof r==='object'&&r.battle;
-        if(bt){f80KampfMerken(st,def,bt,st.kampfO,st.endeOffen);save();return f80Ergebnis(def,o.t,fill80(r.text||'',st),n,null,'','Diesmal seid ihr vorbereitet.',bt,res)}}
+        if(bt){f80KampfMerken(st,def,bt,st.kampfO,st.endeOffen);save();return f80Ergebnis(def,fill80(o.t,st),fill80(r.text||'',st),n,null,'','Diesmal seid ihr vorbereitet.',bt,res)}}
       Object.assign(st.fl,o.fN||{});let extra='',r='Ihr lasst es gut sein. Nicht jede Geschichte geht so aus, wie man sie beginnt.';
       if(st.endeOffen){st.endeOffen=null;extra=f80Beenden(st,def,'offen',n,{titel:'Unentschieden',text:def.verloren||'Was ihr begonnen habt, bringen andere zu Ende. Die Straße erzählt es ohne euch weiter.'})}
       else{st.akt=st.kampfAkt+1;st.tag=S.day+R(F80.pause[0],F80.pause[1])}
@@ -257,7 +260,11 @@ function f80Nachkampf(st){const def=f80Def(st.id),akt=def.akte[st.kampfAkt!=null
 function f80KampfEnde(c,outcome){if(!c||!c.f80)return;const st=f80Init().aktiv.find(x=>x.id===c.f80.id&&x.wartet==='kampf');if(!st)return;
   st.wartet=null;st.ausgang=outcome==='win'?'sieg':'niederlage';st.tag=S.day}
 const finishBattle__80_vor=finishBattle;
-function finishBattle__80(outcome){try{if(B&&!B.over&&B.contract&&B.contract.f80)f80KampfEnde(B.contract,outcome)}catch(e){errLog('f80',e&&e.message,'finishBattle')}return finishBattle__80_vor.apply(this,arguments)}
+function finishBattle__80(outcome){let note='';try{if(B&&!B.over&&B.contract&&B.contract.f80){f80KampfEnde(B.contract,outcome);const d=f80Def(B.contract.f80.id);
+    if(d)note=`Erzählfaden „${d.titel}“: `+(outcome==='win'?'Das spricht sich herum. Wie es ausgeht, erfahrt ihr gleich auf der nächsten Reise.':'Diesmal nicht. Auf der nächsten Reise könnt ihr entscheiden, ob ihr es noch einmal versucht.')}}catch(e){errLog('f80',e&&e.message,'finishBattle')}
+  const r=finishBattle__80_vor.apply(this,arguments);
+  if(note)try{const h=document.querySelector('#overlay-root h2');if(h)h.insertAdjacentHTML('afterend',`<p class="hint f80-kb">${esc(note)}</p>`)}catch(e){}
+  return r}
 finishBattle=finishBattle__80;
 /* Einhängen: Nachklänge (js/48) behalten Vorrang, dann Fäden, dann die Saga (js/13). Kein Anteil an runEvent. */
 const sagaDue__80_vor=sagaDue;
@@ -278,7 +285,7 @@ function f80Section(){const f=f80Init();
   const keim=bereit.slice(0,3).map(d=>{let ok=false,h='';try{ok=d.keim();h=d.hinweis()}catch(e){}return`<li><b>${ok?esc(d.titel):'Ein ungeschriebener Faden'}</b>: ${esc(ok?'bereit, beginnt unterwegs.':h)}</li>`}).join('');
   const done=f.done.map(x=>{const d=f80Def(x.id);return`<li><b>${esc(d?d.titel:x.id)}</b>: ${esc(x.titel)} <span class="muted">(Tag ${x.tag})</span></li>`}).join('');
   const figs=f.met.map(k=>{const g=f80Gunst(k);return`<span class="chip f80-g ${g>0?'gut':g<0?'boese':''}" title="${esc(FIG80[k].rolle)}">${esc(FIG80[k].name)}: ${esc(GUNST80(g))}</span>`}).join('');
-  const and=f.andenken.map(a=>`<span class="chip">${esc(a.name)}</span>`).join('');
+  const and=f.andenken.map(a=>{const w=ANDENKEN80[a.name];return`<span class="chip ${w?'f80-wirkt':''}" title="${esc(w||'Eine Erinnerung.')}">${esc(a.name)}</span>`}).join('')+f.andenken.filter(a=>ANDENKEN80[a.name]).map(a=>`<p class="muted f80-wtxt">${esc(a.name)}: ${esc(ANDENKEN80[a.name])}</p>`).join('');
   if(!aktiv&&!done&&!figs)return`<section class="sec f80s"><div class="sec-head"><h2>Erzählfäden</h2></div><p class="muted">Noch erzählt niemand von euch. Geschichten beginnen unterwegs, wenn die Kompanie etwas getan hat, das sie weckt.</p>${keim?`<ul class="f80-keim">${keim}</ul>`:''}</section>`;
   return`<section class="sec f80s"><div class="sec-head"><h2>Erzählfäden</h2><span class="muted">${f.done.length} von ${FAEDEN80.length} erzählt</span></div>${aktiv}
    ${figs?`<h4>Gesichter der Straße</h4><div class="injs">${figs}</div>`:''}
@@ -293,4 +300,5 @@ renderCamp=renderCamp__80;
 .f80 .f80-figs{display:flex;flex-wrap:wrap;gap:.3rem;margin:.2rem 0 .4rem}.f80-g.gut{border-color:#6a8a54;color:#b9d79f}.f80-g.boese{border-color:#a8452e;color:#f0a08a}
 .f80s .f80-k{margin:.5rem 0;border-left:3px solid #c27a2c}.f80s .f80-k.strang{border-left-color:#e2b04a;box-shadow:inset 0 0 0 1px #4a3520}.f80s h3{margin:.1rem 0}.f80s h4{margin:.7rem 0 .3rem;color:#d9b37a}
 .f80-pips{display:flex;gap:4px;margin:.3rem 0}.f80-pips i{width:22px;height:6px;border-radius:3px;background:#2a211d;border:1px solid #40322c}.f80-pips i.voll{background:#c27a2c}.f80-pips i.jetzt{background:#f0a64a;box-shadow:0 0 6px #f0a64a88}
+.f80-wirkt{border-color:#c27a2c;color:#f0c58a}.f80-wtxt{font-size:.82rem;margin:.15rem 0}
 .f80-keim{margin:.2rem 0 .2rem 1rem;padding:0}.f80-keim li{margin:.15rem 0;font-size:.9rem}`;document.head.appendChild(st)})();
