@@ -3,7 +3,7 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-115 Funktionen, 279 Schichten.
+115 Funktionen, 280 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
@@ -18,10 +18,10 @@ Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_c
 | `restDay` | 29 | `restDay__48` (48) → `restDay__57` (57) → `restDay__90` (90) → `restDay__91` (91) → `restDay__92` (92) → `restDay__93` (93) |
 | `runAI` | 23 | `runAI__43` (43) → `runAI__44` (44) → `runAI__46` (46) → `runAI__49` (49) → `runAI__49b` (49) → `runAI__52` (52) |
 | `beginTurn` | 23 | `beginTurn__40` (40) → `beginTurn__41` (41) → `beginTurn__42` (42) → `beginTurn__49` (49) → `beginTurn__62` (62) |
+| `gainXp` | 08 | `gainXp__42` (42) → `gainXp__44` (44) → `gainXp__55` (55) → `gainXp__64` (64) → `gainXp__95` (95) |
 | `hitChance` | 23 | `hitChance__44` (44) → `hitChance__49` (49) → `hitChance__52` (52) → `hitChance__55` (55) → `hitChance__88` (88) |
 | `startRound` | 23 | `startRound__42` (42) → `startRound__49` (49) → `startRound__49b` (49) → `startRound__52` (52) → `startRound__55` (55) |
 | `advanceHours` | 29 | `advanceHours__40` (40) → `advanceHours__48` (48) → `advanceHours__92` (92) → `advanceHours__93` (93) |
-| `gainXp` | 08 | `gainXp__42` (42) → `gainXp__44` (44) → `gainXp__55` (55) → `gainXp__64` (64) |
 | `onFall` | 15 | `onFall__42` (42) → `onFall__49` (49) → `onFall__49b` (49) → `onFall__62` (62) |
 | `refreshTown` | 08 | `refreshTown__51` (51) → `refreshTown__67` (67) → `refreshTown__83` (83) → `refreshTown__85` (85) |
 | `sheetHTML` | 21 | `sheetHTML__60` (60) → `sheetHTML__66` (66) → `sheetHTML__82` (82) → `sheetHTML__85` (85) |
