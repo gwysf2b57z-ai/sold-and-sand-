@@ -85,7 +85,7 @@ function abkCompact(){
 }
 /** Zeigt im Bereich „Punkte verteilen“ je Söldner Porträt, Laufbahn und ob Nah- oder Fernkämpfer. */
 function abkPortraits(perks){perks.querySelectorAll(':scope>div').forEach(row=>{if(row.classList.contains('abk-pr'))return;
-  const el=row.querySelector('[data-id],[data-ptree],[data-pjob]');if(!el)return;const id=el.dataset.id||el.dataset.ptree||el.dataset.pjob;
+  const el=row.querySelector('[data-id],[data-ptree],[data-pjob],[data-akarte]');if(!el)return;const id=el.dataset.id||el.dataset.ptree||el.dataset.pjob||el.dataset.akarte;
   const m=(S.roster||[]).find(x=>String(x.id)===String(id));if(!m)return;
   const p=typeof portOf==='function'?portOf(m):null;const w=WEAPONS[m.weapon]||{};const rng=!!w.ranged;
   const pic=document.createElement('div');pic.className='abk-pic';
