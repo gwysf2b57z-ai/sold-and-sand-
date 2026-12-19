@@ -37,6 +37,8 @@ const f80held=st=>S.roster.find(m=>m.id===st.held)||null;
 const f80hn=st=>{const m=f80held(st);return m?m.name.split(' ')[0]:(st.heldName||'Euer Bester').split(' ')[0]};
 /** Genitiv eines Namens: „Ysoldes“, aber „Windkreis’“ bei Endung auf s, x, z oder ß. */
 const gen80=name=>{const s=String(name||'');return /[sxzß]$/i.test(s)?s+'’':s+'s'};
+/** true, solange ein Erzählfaden auf dem Bildschirm läuft (für w48rekrut bei vollem Kader). */
+let F80_LAUF=false;
 const fill80=(s,st)=>String(s).replace(/\{held\}/g,f80hn(st));
 const f80kampf=(t,foes,lohn)=>w48kampf(t,foes,lohn);
 function f80rekrut(n,bg,zug,name,bio){const m=w48rekrut(n,bg,zug);if(m){if(name){m.name=name;n[n.length-1]=name+' schließt sich der Kompanie an.'}if(bio)bioAdd(m,bio)}return m}
@@ -284,7 +286,7 @@ function sagaDue__80(){let d=false;try{d=f80Due()}catch(e){errLog('f80',e&&e.mes
 sagaDue=sagaDue__80;
 const runSaga__80_vor=runSaga;
 function runSaga__80(){let fall=false;try{fall=!nachDue()&&f80Due()}catch(e){errLog('f80',e&&e.message,'runSaga')}
-  if(fall){if(S.saga&&S.saga.next<=S.day)S.saga.next=S.day+1;return runFaden()}return runSaga__80_vor.apply(this,arguments)}
+  if(fall){if(S.saga&&S.saga.next<=S.day)S.saga.next=S.day+1;F80_LAUF=true;const p=runFaden();Promise.resolve(p).then(()=>{F80_LAUF=false},()=>{F80_LAUF=false});return p}return runSaga__80_vor.apply(this,arguments)}
 runSaga=runSaga__80;
 
 /* ---------- Kompanie-Reiter: Erzählfäden ---------- */
@@ -314,3 +316,7 @@ renderCamp=renderCamp__80;
 .f80-pips{display:flex;gap:4px;margin:.3rem 0}.f80-pips i{width:22px;height:6px;border-radius:3px;background:#2a211d;border:1px solid #40322c}.f80-pips i.voll{background:#c27a2c}.f80-pips i.jetzt{background:#f0a64a;box-shadow:0 0 6px #f0a64a88}
 .f80-wirkt{border-color:#c27a2c;color:#f0c58a}.f80-wtxt{font-size:.82rem;margin:.15rem 0}
 .f80-keim{margin:.2rem 0 .2rem 1rem;padding:0}.f80-keim li{margin:.15rem 0;font-size:.9rem}`;document.head.appendChild(st)})();
+/* Volle Kompanie: In Erzählfäden gibt es statt stiller 60 Gold einen ehrlichen Hinweis (js/48 bleibt sonst unverändert). */
+const w48rekrut__80_vor=w48rekrut;
+function w48rekrut__80(n,bg,zug){if(F80_LAUF&&S.roster.length>=MAX_ROSTER){n.push('Kein Platz in der Reihe: Der Neuzugang zieht im Tross mit und hilft, wo er kann.');return false}return w48rekrut__80_vor.apply(this,arguments)}
+w48rekrut=w48rekrut__80;
