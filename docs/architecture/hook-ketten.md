@@ -3,12 +3,12 @@
 Erzeugt mit `python3 dev/hookketten.py`. Reihenfolge = Ladereihenfolge: die letzte Schicht wird zuerst aufgerufen und ruft die vorige über `…_vor`.
 Wer eine dieser Funktionen ändert, prüft alle Schichten (Graphify: `graphify_callers` / `graphify_impact` auf den Schichtnamen).
 
-112 Funktionen, 240 Schichten.
+112 Funktionen, 241 Schichten.
 
 | Funktion | Grundform | Schichten (innen → außen) |
 |---|---|---|
 | `startBattle` | 23 | `startBattle__40` (40) → `startBattle__42` (42) → `startBattle__42b` (42) → `startBattle__42c` (42) → `startBattle__42d` (42) → `startBattle__42e` (42) → `startBattle__44` (44) → `startBattle__46` (46) → `startBattle__47` (47) → `startBattle__49` (49) → `startBattle__49b` (49) → `startBattle__52` (52) → `startBattle__56` (56) → `startBattle__57` (57) → `startBattle__66` (66) |
-| `finishBattle` | 24 | `finishBattle__40` (40) → `finishBattle__42` (42) → `finishBattle__42b` (42) → `finishBattle__43` (43) → `finishBattle__44` (44) → `finishBattle__46` (46) → `finishBattle__47` (47) → `finishBattle__62` (62) → `finishBattle__65` (65) → `finishBattle__66` (66) → `finishBattle__67` (67) → `finishBattle__68` (68) |
+| `finishBattle` | 24 | `finishBattle__40` (40) → `finishBattle__42` (42) → `finishBattle__42b` (42) → `finishBattle__43` (43) → `finishBattle__44` (44) → `finishBattle__46` (46) → `finishBattle__47` (47) → `finishBattle__62` (62) → `finishBattle__65` (65) → `finishBattle__66` (66) → `finishBattle__67` (67) → `finishBattle__68` (68) → `finishBattle__80` (80) |
 | `renderCamp` | 21 | `renderCamp__48` (48) → `renderCamp__50` (50) → `renderCamp__51` (51) → `renderCamp__53` (53) → `renderCamp__54` (54) → `renderCamp__55` (55) → `renderCamp__65` (65) → `renderCamp__67` (67) → `renderCamp__80` (80) |
 | `applyDamage` | 23 | `applyDamage__27` (27) → `applyDamage__27b` (27) → `applyDamage__40` (40) → `applyDamage__43` (43) → `applyDamage__43b` (43) → `applyDamage__46` (46) → `applyDamage__49` (49) → `applyDamage__49b` (49) |
 | `renderWorld` | 29 | `renderWorld__40` (40) → `renderWorld__47` (47) → `renderWorld__50` (50) → `renderWorld__51` (51) → `renderWorld__53` (53) → `renderWorld__57` (57) → `renderWorld__58` (58) → `renderWorld__59` (59) |
