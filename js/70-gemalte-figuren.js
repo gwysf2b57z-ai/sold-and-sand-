@@ -162,7 +162,7 @@ function xrayImg(img,col){col=col||'#ffb050';let m=XRAYC.get(img);if(!m){m={};XR
   for(const[dx,dy]of[[-d,0],[d,0],[0,-d],[0,d],[-d*.7,-d*.7],[d*.7,-d*.7],[-d*.7,d*.7],[d*.7,d*.7]])g.drawImage(img,dx,dy);
   g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,W,H);
   g.globalCompositeOperation='destination-out';g.drawImage(img,0,0);m[col]=c;return c}
-function drawXray(ctx,u,live){const X=B&&B.xray;if(!X||!u||u.dead)return;
+function drawXray(ctx,u,live){const X=B&&B.xray;if(!X||!u||u.dead||B.over)return;
   const i=live.findIndex(l=>l[0]===u);if(i<0)return;const[,[ux,uy]]=live[i];
   const hid=live.slice(i+1).some(([v,[x,y]])=>v!==u&&Math.abs(x-ux)<HS*1.6&&y-uy>0&&y-uy<HS*1.8);if(!hid)return;
   const boss=u.foe&&FOES[u.foe]&&FOES[u.foe].boss,t=xrayImg(X.img,team(u)==='p'?'#ffb050':boss?'#ffd060':'#ff4a26'),pulse=.5+.5*Math.sin(performance.now()/320);
@@ -189,7 +189,7 @@ function drawDropped(ctx,d,x,y,fw){try{if(!d||d.fled)return;const w=lookW(d.weap
 const ASH={B:null,t0:0,ms:2600,p:[]};
 const finishBattle__70_vor=finishBattle;
 finishBattle=function(outcome){const b=B;try{if(outcome==='loss'&&b&&!b.over&&!FXLOW&&(typeof kwZeigen!=='function'||kwZeigen())){ASH.B=b;ASH.held=null;ASH.t0=performance.now();
-    ASH.p=Array.from({length:70},()=>({x:Math.random(),y:-Math.random()*.6,v:.25+Math.random()*.35,w:Math.random()*6.28,s:.6+Math.random()*1.2}))}}catch(e){}
+    ASH.p=Array.from({length:150},()=>({x:Math.random(),y:-Math.random()*.6,v:.25+Math.random()*.35,w:Math.random()*6.28,s:.6+Math.random()*1.2}));ashTitle()}}catch(e){}
   return finishBattle__70_vor.apply(this,arguments)};
 const showOverlay__70b_vor=showOverlay;
 showOverlay=function(html,wide){try{if(ASH.B&&B===ASH.B&&B.over&&!ASH.held&&/^\s*<h2>Niederlage<\/h2>/.test(html)){
@@ -201,7 +201,27 @@ const draw__70b_vor=draw;
 draw=function(now){draw__70b_vor(now);
   try{if(!ASH.B||ASH.B!==B||$('view-battle').hidden)return;const T=(now-ASH.t0)/ASH.ms;if(T>1||T<0){if(T>1)ASH.B=null;return}
     const ctx=cv.getContext('2d'),W=cv.clientWidth,H=cv.clientHeight;ctx.save();
-    const a=.38*Math.sin(Math.min(1,T*2)*Math.PI/2);ctx.fillStyle=`rgba(40,42,48,${a})`;ctx.fillRect(0,0,W,H);
+    const a=Math.sin(Math.min(1,T*2)*Math.PI/2);ctx.globalCompositeOperation='saturation';ctx.fillStyle=`rgba(128,128,128,${.6*a})`;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';ctx.fillStyle=`rgba(30,32,38,${.3*a})`;ctx.fillRect(0,0,W,H);
     for(const p of ASH.p){const y=(p.y+T*p.v*1.6)*H;if(y<0||y>H)continue;const x=(p.x+Math.sin(p.w+T*4)*.02)*W,r=Math.max(1,HS*.04*p.s);
       ctx.globalAlpha=Math.min(1,T*4)*(1-T*.6);ctx.fillStyle=p.s>1.4?'#9a9690':'#c8c4bc';ctx.beginPath();ctx.ellipse(x,y,r*1.4,r*.8,p.w+T*3,0,7);ctx.fill()}
     ctx.restore()}catch(e){errLog('grafik',String(e),'asche')}};
+/* v71.15: Kamera rückt im Siegesmoment heran (AM). Das fertige Bild wird auf sich selbst
+   vergrößert, Mitte = Schwerpunkt der Sieger. Funken und Glimmen wachsen mit. */
+const VZOOM={max:1.22};
+const draw__70c_vor=draw;
+draw=function(now){draw__70c_vor(now);
+  try{if(!VICT.B||VICT.B!==B||$('view-battle').hidden||RM)return;const t=(now-VICT.t0)/VICT.ms;if(t<0||t>1)return;
+    const win=B.units.filter(x=>!x.dead&&team(x)==='p');if(!win.length)return;
+    const e=t<.35?Math.sin(t/.35*Math.PI/2):t>.85?Math.cos((t-.85)/.15*Math.PI/2):1,z=1+(VZOOM.max-1)*e;if(z<1.005)return;
+    let cx=0,cy=0;for(const u of win){const[x,y]=center(u.c,u.r);cx+=x;cy+=y}cx/=win.length;cy/=win.length;cy-=HS*.4;
+    const W=cv.width,H=cv.height,k=W/(cv.clientWidth||W),sw=W/z,sh=H/z;
+    const sx=clamp(cx*k-sw/2,0,W-sw),sy=clamp(cy*k-sh/2,0,H-sh);
+    const ctx=cv.getContext('2d');ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingQuality='high';ctx.drawImage(cv,sx,sy,sw,sh,0,0,W,H);ctx.restore()}catch(e){errLog('grafik',String(e),'siegzoom')}};
+/* v71.15: Schriftzug "Niederlage" in aschgrauer Fraktur, langsam eingeblendet (Prüfrunde 9, Befund 1). */
+(function(){const st=document.createElement('style');st.textContent=`.ash-ruf{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;opacity:0;animation:ashIn 2.4s ease-out forwards}
+.ash-ruf .t{font-family:var(--font-display);font-weight:700;font-size:clamp(2.8rem,12vw,5.6rem);line-height:1;color:#b9b4ac;letter-spacing:.04em;text-shadow:0 0 18px rgba(0,0,0,.9),0 3px 0 #000}
+.ash-ruf .s{font-family:var(--font-body);font-size:clamp(.8rem,3.2vw,1rem);color:#8f8a84;letter-spacing:.16em;text-transform:uppercase;margin-top:.3rem;text-shadow:0 1px 3px #000}
+@keyframes ashIn{0%{opacity:0;transform:translate(-50%,-40%);filter:blur(4px)}35%{opacity:1;filter:blur(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-52%)}}
+@media (prefers-reduced-motion:reduce){.ash-ruf{animation:ashFade 2.4s forwards}@keyframes ashFade{0%,100%{opacity:0}20%,80%{opacity:1}}}`;document.head.appendChild(st)})();
+function ashTitle(){try{const el=document.createElement('div');el.className='ash-ruf';const[x,y]=typeof kwOrt==='function'?kwOrt(.3):[innerWidth/2,innerHeight*.3];
+  el.style.left=x+'px';el.style.top=y+'px';el.innerHTML='<div class="t">Niederlage</div><div class="s">Das Feld ist verloren</div>';document.body.appendChild(el);setTimeout(()=>el.remove(),2500)}catch(e){}}
