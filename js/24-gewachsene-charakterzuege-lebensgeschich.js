@@ -101,7 +101,7 @@ function finishBattle(outcome){
     ${gameOver?`<p>Die Kompanie ist am Ende. Kein Mann, kein Gold.</p><button class="primary" id="ov-new">Neue Kompanie gründen</button>`:`<button class="primary" id="ov-back">Zur Weltkarte</button>`}`);
   const back=()=>{closeOverlay();B=null;showView('world');window.scrollTo({top:0})};
   const b1=$('ov-back');if(b1){b1.onclick=back;b1.focus()}
-  const b2=$('ov-new');if(b2)b2.onclick=()=>{newGame();back()};
+  const b2=$('ov-new');if(b2)b2.onclick=()=>{neuesSpielStarten()};
   if(!gameOver)ptsWire(resShow,back)};resShow();
 }
 function ptsNeed(m){return (m.points||0)>0||(m.tp&&availableCount(m))||canAdvance(m)||(m.lvl>=2&&m.job==='rekrut')}
