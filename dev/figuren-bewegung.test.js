@@ -14,10 +14,10 @@ async function lauf(br,port,label,opts){
     let n=0,bad=[];const looks=[...new Set(Object.values(WEAPONS).map(x=>x.look).filter(Boolean).concat(Object.keys(RIG_KLASSE)))];
     const wk={};for(const k in WEAPONS)wk[lookW(k)]=wk[lookW(k)]||k;
     const pruef=(R,name)=>{n++;if(!R){bad.push(name+' ohne Skelett');return}const kl=RIG_KLASSE[R.w]||(R.beast?'biss':null);if(!kl){bad.push(name+' ohne Klasse '+R.w);return}
-      const soll=R.beast?['body','lf1','ln2']:['cape','legL','schL','fuL','legR','schR','fuR','armB','body','head','armU','armF','weap'];for(const t of soll)if(!R.T[t])bad.push(name+' fehlt '+t);
+      const soll=R.beast?['body','lf1','ln2']:['cape','legL','schL','legR','schR','armB','body','head','armU','armF','weap'].concat(R.gf?[]:['fuL','fuR']);for(const t of soll)if(!R.T[t])bad.push(name+' fehlt '+t);
       for(const z of[-50,0,50])for(const v2 of[false,true]){const K=R.beast?rigBiss(300,730):rigSchlag(kl,300,730,z,v2);for(let t=0;t<=850;t+=50){const M=rigSolve(R,rigKeys(K,t,R.beast?RIGB0:RIG0));for(const k in M)if(M[k].some(q=>!isFinite(q)))bad.push(name+' NaN '+k+' @'+t)
         for(const k in R.T)if(!M[k])bad.push(name+' ohne Matrix '+k);
-        if(!R.beast){const e=R.P(41.4,29.9),a=mPt(M.armU,e),b=mPt(M.armF,e),h=R.P(44,36.3),c=mPt(M.armF,h);if(Math.hypot(a[0]-b[0],a[1]-b[1])>.05||Math.hypot(c[0]-M._hand[0],c[1]-M._hand[1])>.05)bad.push(name+' Gelenk offen @'+t);for(const s of['L','R'])for(const[x,y,j]of[['leg','sch','kn'],['sch','fu','kno']]){const a=mPt(M[x+s],R.J[j+s]),b=mPt(M[y+s],R.J[j+s]);if(Math.hypot(a[0]-b[0],a[1]-b[1])>.05)bad.push(name+' Bein offen '+j+s+' @'+t)}}}}};
+        if(!R.beast){const e=R.gf?R.Q(...GF_J.ellF):R.P(41.4,29.9),a=mPt(M.armU,e),b=mPt(M.armF,e),h=R.gf?R.Q(...GF_J.handF):R.P(44,36.3),c=mPt(M.armF,h);if(Math.hypot(a[0]-b[0],a[1]-b[1])>.05||Math.hypot(c[0]-M._hand[0],c[1]-M._hand[1])>.05)bad.push(name+' Gelenk offen @'+t);for(const s of['L','R'])for(const[x,y,j]of R.gf?[['leg','sch','kn']]:[['leg','sch','kn'],['sch','fu','kno']]){const g=R.gf?R.Q(...GF_J[j+s]):R.J[j+s],a=mPt(M[x+s],g),b=mPt(M[y+s],g);if(Math.hypot(a[0]-b[0],a[1]-b[1])>.05)bad.push(name+' Bein offen '+j+s+' @'+t)}}}}};
     for(const l in wk){if(l==='biss')continue;pruef(rigFor({side:'p',race:'mensch',job:'haudegen',weapon:wk[l],armor:'leder',look:3}),'Waffe '+l)}
     for(const a in F3ARM)pruef(rigFor({side:'p',race:'mensch',job:'schuetze',weapon:wk.speer,armor:a,look:3}),'Rüstung '+a);
     for(const r in RACE)pruef(rigFor({side:'p',race:r,job:'schildtraeger',weapon:wk.schild,armor:'kette',look:3,cv:crestHash(),rank:2}),'Volk '+r);
@@ -25,8 +25,8 @@ async function lauf(br,port,label,opts){
     o.kombis=n;o.fehler=[...new Set(bad)].slice(0,8);o.waffen=looks.filter(l=>wk[l]&&!RIG_KLASSE[l]);
     // Ohne Skelett-Modus stehen keine Marken im SVG
     o.sauber=!figureSVG({side:'p',job:'haudegen',weapon:wk.speer,armor:'leder'},true).includes('<!--@')&&!FIGRIG;
-    // Fremde Figurenbilder ohne eigene Unterschenkel und mit eigenen Drehpunkten
-    {const R0=rigFor({side:'p',race:'mensch',job:'haudegen',weapon:wk.speer,armor:'leder',look:3}),R={...R0,T:{...R0.T},J:{...R0.J,handF:[53,35.8],ellF:[46,33],schF:[44,25]}};delete R.T.schL;delete R.T.schR;delete R.T.fuL;delete R.T.fuR;const M=rigSolve(R,{...RIG0});
+    // Fremde Figurenbilder ohne eigene Unterschenkel und mit eigenen Drehpunkten (geprüft an der gezeichneten Ersatzfigur)
+    {GF.an=false;const R0=rigFor({side:'p',race:'mensch',job:'haudegen',weapon:wk.speer,armor:'leder',look:3});GF.an=true;const R={...R0,T:{...R0.T},J:{...R0.J,handF:[53,35.8],ellF:[46,33],schF:[44,25]}};delete R.T.schL;delete R.T.schR;delete R.T.fuL;delete R.T.fuR;const M=rigSolve(R,{...RIG0});
       o.fremd=!M.schL&&!!M.legL&&Math.hypot(M._hand[0]-53,M._hand[1]-35.8)<.3}
     // Eigene Haltung: gleich je Söldner, verschieden zwischen Söldnern; Gesten springen nicht
     {const R=rigFor({side:'p',race:'mensch',job:'haudegen',weapon:wk.langschwert,armor:'leder',look:3}),mk=i=>({c:3,r:3,hp:9,hpMax:9,morale:70,side:'p',weapon:wk.langschwert,ref:{id:i,bg:'x'},rNa:1e12,rNah:false}),stand=i=>{const v=mk(i);let p;for(let t=1000;t<1500;t+=33)p=rigPose(R,v,t,false);return p};

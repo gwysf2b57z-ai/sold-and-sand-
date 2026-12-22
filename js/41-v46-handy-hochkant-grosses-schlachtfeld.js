@@ -18,7 +18,7 @@ function phonePanel(){
   {const now=ob.querySelector('.now');if(now)ob.scrollLeft=Math.max(0,now.offsetLeft-ob.clientWidth/3)}
   const selAb=B.mode!=='attack'?abFor(u,B.mode):PH.self?abFor(u,PH.self):null;
   let cost=0;if(p&&p.type==='attack'&&p.ok)cost=apCost(u,p.ab);else if(p&&(p.type==='heal'||p.type==='fx'))cost=abFor(u,B.mode).ap;else if(p&&p.type==='move')cost=p.cost;else if(selAb)cost=selAb.ap;
-  const pic=u.ref&&portOf(u.ref)?smallFig(u.ref):`<span class="fig small">${figureSVG(u.ref?figOf(u.ref):{side:u.side,foe:u.foe,look:u.name,job:u.job,weapon:u.weapon,armor:u.armorKey,race:u.foe&&FOES[u.foe].race})}</span>`;
+  const pic=u.ref&&portOf(u.ref)?smallFig(u.ref):`<span class="fig small">${figureSVG(u.ref?figOf(u.ref):{side:u.side,foe:u.foe,look:u.name,pt:u.gfPt,job:u.job,weapon:u.weapon,armor:u.armorKey,race:u.foe&&FOES[u.foe].race})}</span>`;
   const pct=(v,m)=>m?clamp(v/m*100,0,100):0;let pips='';for(let i=0;i<Math.max(u.apMax,u.ap);i++){const on=i<u.ap;pips+=`<i class="${on&&cost&&i>=u.ap-cost?'cost':on?'on':''}"></i>`}
   const card=`<div class="dk-unit ${team(u)!=='p'?'enemy':''}" id="dk-unit"><span class="dk-pic">${pic}</span>
     <div class="dk-who"><b>${esc(u.name)}</b><small>${u.side==='p'?esc(JOBS[u.job].name)+' · St. '+u.lvl:'Feind · '+esc(ARMORS[u.armorKey].name)} · ${esc(w.name)}</small></div>
