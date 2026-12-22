@@ -106,6 +106,10 @@ function f3Head(o,a,A,skin,ink){
   if(o.patch&&helm!=='topf'&&helm!=='schaller')g+=`<path d="M29.2 11 H31.4 V12.6 H29.2Z" fill="#111"/><path d="M28 10 L36 12.4" stroke="#111" stroke-width=".5"/>`;
   if(o.bandage)g+=f3P('M27.8 8.6 L36.2 8.6 L36.2 10 L27.8 10Z','#ece6d6',.5)+`<rect x="34.2" y="8.7" width="1.1" height="1.1" fill="#b3301e"/>`;
   return g}
+/* v88: Marken für das Gelenk-Skelett (js/71). Nur wenn FIGRIG an ist, steht vor jedem Körperteil eine Marke;
+   sonst ist das SVG unverändert. */
+let FIGRIG=false;
+const rigM=n=>FIGRIG?`<!--@${n}-->`:'';
 function figureSVG3(o,bare,id,bg,bgDef,jc){
   const a=lookA(o.armor),A=F3ARM[a]||(ARMCOL[o.armor]?{c:ARMCOL[o.armor],t:'plate',helm:'schaller',sh:1}:F3ARM.kleidung);
   const RC=lookSkin(o,raceOf(o)),skin=RC.skin;const w=lookW(o.weapon);
@@ -123,26 +127,26 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
    <linearGradient id="F3STEEL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(AC[0],.3)}"/><stop offset=".5" stop-color="${AC[0]}"/><stop offset="1" stop-color="${AC[1]}"/></linearGradient>
    <linearGradient id="F3SKIN" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${skin[0]}"/><stop offset="1" stop-color="${shade(skin[1],.15)}"/></linearGradient></defs>`;
   const tex={q:'url(#F3QUILT)',m:'url(#F3MAIL)',s:'url(#F3SCALE)',lam:'url(#F3LAM)',fell:'url(#F3FUR)'}[A.t];
-  let s='';
+  let s=rigM('ban');
   if(t3)s+=`<path d="M32 4 L52 20 L48 58 L16 58 L12 20Z" fill="${gold}" opacity=".12"/>`;
   if(rk===2)s+=`<path d="M32 4 L52 20 L48 58 L16 58 L12 20Z" fill="#ff7a3a" opacity=".12"/>`;
   // Banner hinten
   if(deco==='banner'||rk===2){const bc=deco==='banner'?J.col:foeCol(o);s+=f3L(13.4,60,13.4,3,'#5a4028',1.2)+f3P('M14 4 H26 L23.6 8.6 L26 13.2 H14Z',bc,.8)+`<path d="M17 6.6 L19.6 8.6 L17 10.6" stroke="${shade(bc,.4)}" stroke-width=".7" fill="none"/>`}
   // Umhang
   const cc=o.side==='e'?foeCol(o):jc;
+  s+=rigM('cape');
   s+=f3P(o.side==='e'?'M24 19.4 L40 19.4 C41.8 29 42.8 40 43.6 51 L40 49 L37.2 52.4 L34 49.4 L31 52.8 L28 49.4 L24.8 52.4 L20.6 50.6 C21.2 40 22.2 29 24 19.4Z':'M24 19.4 L40 19.4 C42 30 43.6 42 44.6 52.4 C40.4 53.9 36 53.2 32 54 C28 53.2 23.6 53.9 19.4 52.4 C20.4 42 22 30 24 19.4Z',shade(cc,-.2),.8)+f3P('M32 19.4 L40 19.4 C42 30 43.6 42 44.6 52.4 C40.4 53.9 36 53.2 32 54Z','url(#F3HATCH)',0);
   if(o.side==='p'&&(o.rk47||0)>=3)s+=`<path d="M20.6 51.8 L32 53.2 L43.4 51.8" stroke="${gold}" stroke-width="1.3" fill="none"/>`;
   // Beine
   const leg=o.side==='e'?'#3e3428':shade(cloth,-.35);
-  s+=f3P('M26.2 41 L30.6 41 C30.4 46 29.5 51 28.9 55.6 L24.9 55.6 C24.6 51 25.2 46 26.2 41Z',leg)+f3P('M33.4 41 L37.8 41 C38.6 46 39 51 39.2 55.6 L35.2 55.6 C34.8 51 34 46 33.4 41Z',shade(leg,-.15))+f3P('M35.8 41 L37.8 41 C38.6 46 39 51 39.2 55.6 L37.2 55.6 C37 51 36.6 46 35.8 41Z','url(#F3HATCH)',0);
-  if(A.t==='plate')s+=f3P('M25.6 44.4 C26.8 43.6 29 43.6 30.3 44.4 L29.8 49.6 C28.4 50.6 26.6 50.6 25.4 49.6Z','url(#F3STEEL)',.5)+f3P('M33.8 44.4 C35 43.6 37.2 43.6 38.2 44.4 L38.6 49.6 C37.4 50.6 35.6 50.6 34.3 49.6Z','url(#F3STEEL)',.5);
-  s+=f3P('M24.7 55 L29 55 C29.3 56.8 29.7 58.6 29.9 60.6 L22.8 60.6 C22.8 58.9 23.6 57.2 24.7 55Z','#2a2018')+f3P('M35.1 55 L39.4 55 C40.4 56.8 41.3 58.6 41.6 60.6 L34.6 60.6 C34.7 58.8 34.9 56.9 35.1 55Z','#231a13');
+  s+=rigM('legL')+f3P('M26.2 41 L30.6 41 C30.4 46 29.5 51 28.9 55.6 L24.9 55.6 C24.6 51 25.2 46 26.2 41Z',leg)+(A.t==='plate'?f3P('M25.6 44.4 C26.8 43.6 29 43.6 30.3 44.4 L29.8 49.6 C28.4 50.6 26.6 50.6 25.4 49.6Z','url(#F3STEEL)',.5):'')+f3P('M24.7 55 L29 55 C29.3 56.8 29.7 58.6 29.9 60.6 L22.8 60.6 C22.8 58.9 23.6 57.2 24.7 55Z','#2a2018');
+  s+=rigM('legR')+f3P('M33.4 41 L37.8 41 C38.6 46 39 51 39.2 55.6 L35.2 55.6 C34.8 51 34 46 33.4 41Z',shade(leg,-.15))+f3P('M35.8 41 L37.8 41 C38.6 46 39 51 39.2 55.6 L37.2 55.6 C37 51 36.6 46 35.8 41Z','url(#F3HATCH)',0)+(A.t==='plate'?f3P('M33.8 44.4 C35 43.6 37.2 43.6 38.2 44.4 L38.6 49.6 C37.4 50.6 35.6 50.6 34.3 49.6Z','url(#F3STEEL)',.5):'')+f3P('M35.1 55 L39.4 55 C40.4 56.8 41.3 58.6 41.6 60.6 L34.6 60.6 C34.7 58.8 34.9 56.9 35.1 55Z','#231a13');
   // hinterer Arm
   const armc=A.t==='plate'||A.t==='m'||A.t==='s'||A.t==='lam'?AC[1]:shade(A.c?AC[0]:cloth,-.2);
-  s+=f3P('M22 20.4 C23.4 20 24.8 20.6 25.5 21.6 C25.4 24.6 24.9 27.6 24.3 30.6 C23.2 30.9 22 30.7 21.1 30.2 C21 27 21.2 23.6 22 20.4Z',armc)+f3P('M21.1 30.2 C22.2 30.7 23.3 30.8 24.3 30.6 C24 33 23.6 35.3 23 37.4 C22 37.6 20.9 37.4 19.9 36.9 C20.2 34.6 20.6 32.4 21.1 30.2Z',armc)+f3P('M19.6 36.6 C20.8 36.6 22.2 36.8 23.2 37.1 C23.2 38.2 23 39.2 22.4 39.9 C21.3 40.1 20.2 39.9 19.4 39.4 C19.3 38.4 19.4 37.4 19.6 36.6Z',skin[0]);
+  s+=rigM('armB')+f3P('M22 20.4 C23.4 20 24.8 20.6 25.5 21.6 C25.4 24.6 24.9 27.6 24.3 30.6 C23.2 30.9 22 30.7 21.1 30.2 C21 27 21.2 23.6 22 20.4Z',armc)+f3P('M21.1 30.2 C22.2 30.7 23.3 30.8 24.3 30.6 C24 33 23.6 35.3 23 37.4 C22 37.6 20.9 37.4 19.9 36.9 C20.2 34.6 20.6 32.4 21.1 30.2Z',armc)+f3P('M19.6 36.6 C20.8 36.6 22.2 36.8 23.2 37.1 C23.2 38.2 23 39.2 22.4 39.9 C21.3 40.1 20.2 39.9 19.4 39.4 C19.3 38.4 19.4 37.4 19.6 36.6Z',skin[0]);
   // Rumpf
   const torso='M23.3 19 C27 18.1 37 18.1 40.7 19 C42.5 20.2 42.8 22.8 42 25.8 C41.2 28.6 40.6 31.4 40.4 34 L23.6 34 C23.4 31.4 22.8 28.6 22 25.8 C21.2 22.8 21.5 20.2 23.3 19Z';
-  s+=f3P(torso,A.t==='plate'?'url(#F3STEEL)':(A.c?AC[0]:cloth),.8);if(tex)s+=f3P(torso,tex,0);
+  s+=rigM('body')+f3P(torso,A.t==='plate'?'url(#F3STEEL)':(A.c?AC[0]:cloth),.8);if(tex)s+=f3P(torso,tex,0);
   s+=f3P('M32 18.4 C35 18.4 38.6 18.5 40.7 19 C42.5 20.2 42.8 22.8 42 25.8 C41.2 28.6 40.6 31.4 40.4 34 L33 34Z','url(#F3HATCH)',0);
   if(A.t==='plate')s+=`<path d="M27 21 L29 32 M25 22.5 L26 31" stroke="#f4f7f8" stroke-width=".8" opacity=".75"/><path d="M23.8 27 H40.2" stroke="${INK}" stroke-width=".5"/>`;
   if(A.t==='plate')s+=`<path d="M32 19.4 C31.6 22 31.6 25 32 27.4" stroke="${INK}" stroke-width=".45" fill="none" opacity=".7"/><path d="M23.4 29.6 C28 30.6 36 30.6 40.6 29.6 M23.6 31.8 C28 32.8 36 32.8 40.4 31.8" stroke="${INK}" stroke-width=".5" fill="none"/><path d="M23.6 30.1 C28 31.1 36 31.1 40.4 30.1" stroke="#f4f7f8" stroke-width=".35" fill="none" opacity=".6"/><g fill="#e9e2cf" stroke="${INK}" stroke-width=".2">${[[24.6,20.6],[39.4,20.6],[24.4,28.2],[39.6,28.2],[26,30.8],[38,30.8]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".42"/>`).join('')}</g>`;
@@ -177,28 +181,31 @@ function figureSVG3(o,bare,id,bg,bgDef,jc){
   const SBR=typeof shoulderBadge==='function'&&/schild/.test(lookW(o.weapon)),SB=typeof shoulderBadge==='function'?shoulderBadge(o,SBR):'';const rkk=o.rank||0;for(let i=0;i<rkk;i++){const y=(SB&&!SBR?25.6:23.4)+i*1.5;s+=`<path d="M21.4 ${y} L23.2 ${y+1.2} L25 ${y}" stroke="${INK}" stroke-width="1.3" fill="none"/><path d="M21.4 ${y} L23.2 ${y+1.2} L25 ${y}" stroke="#e8c160" stroke-width=".6" fill="none"/>`}
   if(o.bandage)s+=`<path d="M23.6 22 L40.4 30" stroke="#ece6d6" stroke-width="1.6"/>`;
   // Hals + Kopf
-  s+=f3P('M30.4 15.4 L33.6 15.4 L33.9 19.2 L30.1 19.2Z',shade(skin[1],-.05),.6);
+  s+=rigM('head')+f3P('M30.4 15.4 L33.6 15.4 L33.9 19.2 L30.1 19.2Z',shade(skin[1],-.05),.6);
   s+=`<g transform="translate(32 18.4) scale(1.2) translate(-32 -18.4)">${f3Head(o,a,A,skin)}`;
   if(deco==='plume'||(rk===2&&!/nord|zwerg/.test(g))||(o.side==='p'&&(o.rk47||0)>=4&&!t3&&deco!=='horns'&&deco!=='crown'))s+=f3P('M33 5.4 L35 .6 L40 .4 L36.6 2.6 L34.4 6Z',deco==='plume'?J.col:o.side==='p'?'#e3b64c':'#b8402a',.5);
   if(deco==='horns')s+=f3P('M28.4 7.4 L25 5.6 L24.4 1.6 L27 4.4 L29.4 6.2Z','#e9dfc6',.5)+f3P('M35.6 7.4 L39 5.6 L39.6 1.6 L37 4.4 L34.6 6.2Z','#e9dfc6',.5);
   if(deco==='crown'||t3)s+=f3P('M28.6 6.6 L28.6 4 L30.2 5.4 L32 3 L33.8 5.4 L35.4 4 L35.4 6.6Z',gold,.5);
   s+=`</g>`;
   // Schild (am hinteren Arm, vor dem Körper)
-  const SH=f3Shield(w,o);if(SH){s+=SH.svg;if(o.cv&&o.side==='p'&&S&&S.crest){const cid=id+'cr';const b=w==='schild'?[12.4,22.8,12.2,19]:[9.6,21.4,14.8,28];
+  const SH=f3Shield(w,o);if(SH){s+=rigM('offh')+SH.svg;if(o.cv&&o.side==='p'&&S&&S.crest){const cid=id+'cr';const b=w==='schild'?[12.4,22.8,12.2,19]:[9.6,21.4,14.8,28];
     s+=`<defs><clipPath id="${cid}"><path d="${w==='schild'?'M12.6 23 L24.4 23 L24 32.6 L18.5 41.2 L13 32.6Z':'M9.8 21.6 L24.2 21.6 L23.9 46.2 L17 49.4 L10.1 46.2Z'}"/></clipPath></defs><g clip-path="url(#${cid})"><g transform="translate(${b[0]} ${b[1]}) scale(${b[2]/40} ${b[3]/48})">${crestBody({...S.crest},cid+'b')}</g></g>`+f3P(w==='schild'?'M12.2 22.6 L24.8 22.6 L24.4 32.6 L18.5 41.8 L12.6 32.6Z':'M9.6 21.4 L24.4 21.4 L24.1 46.4 L17 49.6 L9.9 46.4Z','none',.9)}}
-  if(!SBR)s+=SB;
+  if(!SBR&&SB)s+=rigM('bdg')+SB;
   // vorderer Arm
   const farm=A.t==='plate'||A.t==='m'||A.t==='s'||A.t==='lam'?shade(AC[0],-.12):shade(A.c?AC[0]:cloth,-.1);
+  s+=rigM('armU');
   if(o.sling)s+=f3P('M38 22 L44 30 L37 30Z','#ddd6c4',.5);
-  s+=f3P('M42 20.4 C40.6 20 39.2 20.6 38.5 21.6 C38.8 24.4 39.3 27.2 39.8 30 C40.9 30.2 42 29.9 42.9 29.4 C43.2 26.4 42.9 23.4 42 20.4Z',farm)+f3P('M42.9 29.4 C42 29.9 40.9 30.2 39.8 30 C40.5 32.3 41.4 34.5 42.4 36.6 C43.4 36.6 44.5 36.3 45.4 35.8 C44.7 33.6 43.9 31.4 42.9 29.4Z',farm)+(A.sh?f3P('M41.6 32.6 C42.6 32.3 43.6 32 44.4 31.6 L45.4 35.8 C44.5 36.3 43.4 36.6 42.4 36.6Z',shade(AC[0],.05),.5):'');
+  s+=f3P('M42 20.4 C40.6 20 39.2 20.6 38.5 21.6 C38.8 24.4 39.3 27.2 39.8 30 C40.9 30.2 42 29.9 42.9 29.4 C43.2 26.4 42.9 23.4 42 20.4Z',farm);
   if(SBR)s+=SB;
+  s+=rigM('armF')+f3P('M42.9 29.4 C42 29.9 40.9 30.2 39.8 30 C40.5 32.3 41.4 34.5 42.4 36.6 C43.4 36.6 44.5 36.3 45.4 35.8 C44.7 33.6 43.9 31.4 42.9 29.4Z',farm)+(A.sh?f3P('M41.6 32.6 C42.6 32.3 43.6 32 44.4 31.6 L45.4 35.8 C44.5 36.3 43.4 36.6 42.4 36.6Z',shade(AC[0],.05),.5):'');
   // Waffe + Hand
+  s+=rigM(/bogen/.test(w)?'offh':'weap');
   s+=o.ladle&&typeof f3Ladle==='function'?f3Ladle():f3Weapon(w);
   const LEGW=WEAPONS[o.weapon]&&WEAPONS[o.weapon].legendary,tp=F3WTIP[w];
   if(LEGW&&tp)s+=`<circle cx="${tp[0]}" cy="${tp[1]}" r="5" fill="#ffd36a" opacity=".28"/><path d="M${tp[0]} ${tp[1]-4} L${tp[0]+.9} ${tp[1]-.9} L${tp[0]+4} ${tp[1]} L${tp[0]+.9} ${tp[1]+.9} L${tp[0]} ${tp[1]+4} L${tp[0]-.9} ${tp[1]+.9} L${tp[0]-4} ${tp[1]} L${tp[0]-.9} ${tp[1]-.9}Z" fill="#fff3c4"/>`;
   s+=weapFX(o);
-  const[hx,hy]=F3H;s+=f3P(`M${hx-1.6} ${hy-1.4} L${hx+1.6} ${hy-1.8} L${hx+1.8} ${hy+1} L${hx-1.4} ${hy+1.4}Z`,skin[0],.6);
-  if(typeof figExtras==='function')s+=figExtras(o);
+  const[hx,hy]=F3H;if(/bogen/.test(w))s+=rigM('weap');s+=f3P(`M${hx-1.6} ${hy-1.4} L${hx+1.6} ${hy-1.8} L${hx+1.8} ${hy+1} L${hx-1.4} ${hy+1.4}Z`,skin[0],.6);
+  if(typeof figExtras==='function'){if(FIGRIG){if(o.apron)s+=rigM('apr')+figExtras({apron:o.apron});if(o.scarf)s+=rigM('hd2')+figExtras({scarf:o.scarf})}else s+=figExtras(o)}
   const shadow=`<ellipse cx="32" cy="61.2" rx="11" ry="1.8" fill="#000" opacity=".45"/>`;
   return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${defs.replace(/F3(HATCH|MAIL|QUILT|SCALE|LAM|FUR|STEEL|SKIN)/g,id+'$1')}${bg}${bare?shadow:''}<g${raceTransform(o.race)}>${s.replace(/F3(HATCH|MAIL|QUILT|SCALE|LAM|FUR|STEEL|SKIN)/g,id+'$1')}</g>${o.side==='p'&&!bare?badgeSVG(o.job||'rekrut'):''}</svg>`;
 }
@@ -216,31 +223,33 @@ function beastSVG3(o,id,bg,bgDef){
   let s='';
   if(k==='echse'){const c='#6f8a5a',d='#2f4128';
     // v70.2: Echse mit runden Formen, erhobenem Kopf und Rückenstacheln
-    s+=P('M16 47 C13.6 49 12 51.6 11 54.6 L14.4 55.4 C15.4 52.8 17 50.6 19 49Z',d)+P('M41 47 C40.2 50 39.8 53 40 56 L43.4 56 C43.4 53.2 43.8 50.6 44.6 48Z',d);
+    s+=rigM('lf1')+P('M16 47 C13.6 49 12 51.6 11 54.6 L14.4 55.4 C15.4 52.8 17 50.6 19 49Z',d)+rigM('lf2')+P('M41 47 C40.2 50 39.8 53 40 56 L43.4 56 C43.4 53.2 43.8 50.6 44.6 48Z',d);
     const bd='M2 52 C6 50.8 10 48.8 14 46.4 C19 43.4 25 41.6 32 41.4 C38 41.2 43 41.6 47 43 C49.4 41.4 52 40.4 55 40.6 C58.6 40.8 61.6 42 63 44.2 C62.6 46 60.6 47.2 58 47.6 L53.6 48 C50.6 49.8 47 51.4 43 52 C36 53 28 53 22 52 C17 51.2 12 51.4 7 53.4 C5 54.2 3 53.6 2 52Z';
-    s+=[[18,44.4],[23,42.8],[28,41.9],[33,41.4],[38,41.3],[43,41.8]].map(([x,y],i)=>P(`M${x-2} ${y+.6} C${x-1} ${y-1.6} ${x} ${y-3.2} ${x+.6} ${y-4.2} C${x+1} ${y-2.6} ${x+1.6} ${y-1} ${x+2.4} ${y+.4}Z`,i%2?'#7a3322':'#9a4430',.5)).join('');
+    s+=rigM('body')+[[18,44.4],[23,42.8],[28,41.9],[33,41.4],[38,41.3],[43,41.8]].map(([x,y],i)=>P(`M${x-2} ${y+.6} C${x-1} ${y-1.6} ${x} ${y-3.2} ${x+.6} ${y-4.2} C${x+1} ${y-2.6} ${x+1.6} ${y-1} ${x+2.4} ${y+.4}Z`,i%2?'#7a3322':'#9a4430',.5)).join('');
     s+=P(bd,c,.8)+P(bd,`url(#${id}bs)`,0);
     s+=P('M14 49.6 C19 51.6 26 52.4 34 52.4 C40 52.2 45 51.2 49.6 49.6 C47 51.2 45 51.6 43 52 C36 53 28 53 22 52 C18.6 51.4 16 50.8 14 49.6Z',H,0);
     s+=P('M47 43.2 C50 42.4 53 42.6 55 43.6 C52.6 44 50 44.4 47.6 45Z','#8fa874',.3);
-    s+=P('M20 50.4 C18.6 53 17.6 55.4 17.2 57.6 L21 58 C21.6 55.8 22.6 53.6 24 51.6Z',c)+P('M46 50 C46.4 52.6 46.6 55 46.4 57.4 L50 57.6 C50.2 55 50 52.4 49.4 49.4Z',c);
-    s+=`<path d="M16.6 57.8 l-1 .9 M18.4 58 l-.4 1.1 M20.2 58 l.3 1.1 M45.8 57.6 l-.8 1 M47.8 57.8 v1.1 M49.6 57.8 l.6 1" stroke="#e8e0c8" stroke-width=".45"/>`;
-    s+=`<ellipse cx="56.6" cy="42.9" rx="1.2" ry=".8" fill="#e8d84a"/><ellipse cx="56.6" cy="42.9" rx="2.4" ry="1.5" fill="#e8d84a" opacity=".2"/><path d="M56.7 42.3 v1.2" stroke="${INK}" stroke-width=".5"/><path d="M63 44.2 C60 45.2 57.4 45.8 54.6 46.2" stroke="${INK}" stroke-width=".55" fill="none"/><path d="M56 46 l.5 .9 l.5 -.9 l.5 .9 l.5 -.9 l.5 .8 l.5 -.8 l.5 .7" stroke="#efe7d2" stroke-width=".45" fill="none"/><circle cx="62" cy="43.4" r=".35" fill="${INK}"/>`;
+    s+=rigM('ln1')+P('M20 50.4 C18.6 53 17.6 55.4 17.2 57.6 L21 58 C21.6 55.8 22.6 53.6 24 51.6Z',c)+`<path d="M16.6 57.8 l-1 .9 M18.4 58 l-.4 1.1 M20.2 58 l.3 1.1" stroke="#e8e0c8" stroke-width=".45"/>`+rigM('ln2')+P('M46 50 C46.4 52.6 46.6 55 46.4 57.4 L50 57.6 C50.2 55 50 52.4 49.4 49.4Z',c);
+    s+=`<path d="M45.8 57.6 l-.8 1 M47.8 57.8 v1.1 M49.6 57.8 l.6 1" stroke="#e8e0c8" stroke-width=".45"/>`;
+    s+=rigM('body2')+`<ellipse cx="56.6" cy="42.9" rx="1.2" ry=".8" fill="#e8d84a"/><ellipse cx="56.6" cy="42.9" rx="2.4" ry="1.5" fill="#e8d84a" opacity=".2"/><path d="M56.7 42.3 v1.2" stroke="${INK}" stroke-width=".5"/><path d="M63 44.2 C60 45.2 57.4 45.8 54.6 46.2" stroke="${INK}" stroke-width=".55" fill="none"/><path d="M56 46 l.5 .9 l.5 -.9 l.5 .9 l.5 -.9 l.5 .8 l.5 -.8 l.5 .7" stroke="#efe7d2" stroke-width=".45" fill="none"/><circle cx="62" cy="43.4" r=".35" fill="${INK}"/>`;
   }else{const alt=k==='alt',c=alt?'#46484b':'#7d776b',d=alt?'#1b1c1e':'#3b3731',lt=alt?'#6a6c6e':'#a59d8c',eye=alt?'#e0402a':'#e8c84a';
+    const foot=x=>`<ellipse cx="${x}" cy="59.4" rx="2.4" ry=".9" fill="${d}" stroke="${INK}" stroke-width=".4"/>`;
     // v70: Wolf geduckt, runde Formen, buschiger Schwanz
-    s+=P('M14 34 C8 35.6 4.6 40 3 45.6 C5 44.6 7 44.8 8.4 43.6 C9.6 42.4 11.4 41 13.6 39.8Z',c)+P('M3 45.6 C5 44.6 7 44.8 8.4 43.6 C7 43.4 5.6 43.8 4.4 44.2Z',lt,.4);
-    s+=P('M18 42 C16.6 46 17.6 50 19.4 53 L18.6 59.4 L22 59.4 L22.4 52.4 C21.6 49 22 45.6 22.6 43Z',d)+P('M38 43 C38.6 48 38.4 54 38 59.4 L41.2 59.4 C41.6 54 41.8 48 41.6 43Z',d);
+    s+=rigM('tail')+P('M14 34 C8 35.6 4.6 40 3 45.6 C5 44.6 7 44.8 8.4 43.6 C9.6 42.4 11.4 41 13.6 39.8Z',c)+P('M3 45.6 C5 44.6 7 44.8 8.4 43.6 C7 43.4 5.6 43.8 4.4 44.2Z',lt,.4);
+    s+=rigM('lf1')+P('M18 42 C16.6 46 17.6 50 19.4 53 L18.6 59.4 L22 59.4 L22.4 52.4 C21.6 49 22 45.6 22.6 43Z',d)+rigM('lf2')+P('M38 43 C38.6 48 38.4 54 38 59.4 L41.2 59.4 C41.6 54 41.8 48 41.6 43Z',d);
     const body='M13 35 C16 30.4 22 29 30 29.4 C36 29.6 40 28 44 26 C47.4 28 49 31.6 48 36 C47 40.6 44.4 44.6 40 46 C33 47 26 46.8 21 45.6 C16.6 44.6 13 41.4 12.4 37.6 C12.4 36.6 12.6 35.8 13 35Z';
-    s+=P(body,c,.8)+P('M14 41 C17 44.4 22 45.8 30 46.4 C35 46.6 40 46 44 43.6 C42.6 44.8 41.4 45.6 40 46 C33 47 26 46.8 21 45.6 C17 44.6 14.6 42.8 14 41Z',H,0);
+    s+=rigM('body')+P(body,c,.8)+P('M14 41 C17 44.4 22 45.8 30 46.4 C35 46.6 40 46 44 43.6 C42.6 44.8 41.4 45.6 40 46 C33 47 26 46.8 21 45.6 C17 44.6 14.6 42.8 14 41Z',H,0);
     s+=`<path d="M16 33 l2 -2.6 l1 2 l2 -2.8 l1.2 2 l2.2 -2.6 l1 2 l2.4 -2.4 l1 2 l2.6 -2.4 l1 2 l2.6 -2.2 l1 2 l3 -2.6" stroke="${INK}" stroke-width=".55" fill="${d}" fill-opacity=".5" stroke-linejoin="round"/>`;
     s+=P('M44 35 C46.4 39.4 45.8 43.6 43 46 C44.2 42.6 44.4 39 44 35Z',lt,.4);
-    s+=P('M23.4 43.4 C22 47 23 50.6 25 53.2 L24.2 59.4 L28 59.4 L28.4 52.6 C27.6 49.6 28.2 46.4 29 44.4Z',c)+P('M42.4 42 C43.4 47.4 43.4 53.4 42.8 59.4 L46.4 59.4 C46.8 53.4 47 47 46.6 41.2Z',c);
-    s+=`<g fill="${d}" stroke="${INK}" stroke-width=".4"><ellipse cx="26.4" cy="59.4" rx="2.4" ry=".9"/><ellipse cx="44.8" cy="59.4" rx="2.4" ry=".9"/></g>`;
-    s+=P('M49.6 22.4 L49.6 15 L52.8 20.4Z',d,.6);
+    s+=rigM('ln1')+P('M23.4 43.4 C22 47 23 50.6 25 53.2 L24.2 59.4 L28 59.4 L28.4 52.6 C27.6 49.6 28.2 46.4 29 44.4Z',c)+foot(26.4)+rigM('ln2')+P('M42.4 42 C43.4 47.4 43.4 53.4 42.8 59.4 L46.4 59.4 C46.8 53.4 47 47 46.6 41.2Z',c);
+    s+=foot(44.8);
+    if(alt)s+=rigM('body2')+`<path d="M30 33 L35 38 M32 32.4 L36.4 36.6" stroke="#b9b2a8" stroke-width=".6"/>`;
+    s+=rigM('head')+P('M49.6 22.4 L49.6 15 L52.8 20.4Z',d,.6);
     s+=P('M42 30 C44 25.6 47.6 22.4 51.4 21.4 L52.4 15.4 L55.2 20.6 C57.6 21.4 59.6 23 61 25.6 L63 27.6 C62.6 29 61.4 29.8 59.8 30 L56 30.6 C54 32.6 51.4 34.2 48 35 C45.4 34.2 43.4 32.4 42 30Z',c,.8);
     s+=P('M53 31 L56 30.6 L59.8 30 C61.4 29.8 62.6 29 63 27.6 L58.4 28.4 L54 29.2Z',H,0)+P('M52.8 17 L54.4 20.2 L53 19.8Z',lt,0);
     s+=`<ellipse cx="55.6" cy="23.8" rx="1.3" ry=".8" fill="${eye}"/><ellipse cx="55.6" cy="23.8" rx="2.6" ry="1.8" fill="${eye}" opacity=".22"/><circle cx="55.9" cy="23.8" r=".35" fill="#111"/>`;
     s+=`<path d="M63 27.6 L56.4 29.2" stroke="${INK}" stroke-width=".6"/><path d="M57 29 l.5 1 l.5 -1 M59.4 28.5 l.5 1 l.5 -1" stroke="#efe7d2" stroke-width=".5" fill="none"/><ellipse cx="62.4" cy="26.6" rx=".9" ry=".7" fill="${INK}"/>`;
-    if(alt)s+=`<path d="M30 33 L35 38 M32 32.4 L36.4 36.6" stroke="#b9b2a8" stroke-width=".6"/><path d="M51 21 L53.4 25.4" stroke="#b9b2a8" stroke-width=".5"/>`;
+    if(alt)s+=`<path d="M51 21 L53.4 25.4" stroke="#b9b2a8" stroke-width=".5"/>`;
   }
   return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${defs}${bg}${s}</svg>`;
 }

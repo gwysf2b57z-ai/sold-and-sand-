@@ -206,8 +206,10 @@ async function doAttack(a,t,abil){
   if(has(a,'wucht'))w.armor*=1.15;if(has(a,'sprenger'))w.pen+=.1;if(!w.ranged&&dd===2&&has(a,'hebel'))w.armor*=1.2;if(w.ranged&&has(a,'durchschlag'))w.pen+=.15;tWeap(a,t,w);
   if(a.side==='p'){if(w.ranged){if(dd>=5)bumpStyle(a,'far');if(dd<=3)bumpStyle(a,'near')}else{if(dd===2)bumpStyle(a,'reach');if(flanked)bumpStyle(a,'flank')}}
   const[ax,ay]=center(a.c,a.r),[tx,ty]=center(t.c,t.r);
+  // v88: Die Figur holt sichtbar aus (js/71); wut = ms bis Treffer oder Abschuss, 0 = alte Darstellung
+  const wut=typeof rigAttack==='function'?rigAttack(a,t,w):0;if(wut)await sleep(wut);
   if(w.ranged){B.proj={from:[ax,ay-HS*.7],to:[tx,ty-HS*.5],t0:performance.now(),dur:D(320),kind:projKind(w,a)};await sleep(D(320))}
-  else{a.lunge={dx:(tx-ax)*.3,dy:(ty-ay)*.3,t0:performance.now(),dur:D(FXLOW?260:320)};await sleep(D(FXLOW?140:200));fxSlash(t,a)}
+  else if(!wut){a.lunge={dx:(tx-ax)*.3,dy:(ty-ay)*.3,t0:performance.now(),dur:D(FXLOW?260:320)};await sleep(D(FXLOW?140:200));fxSlash(t,a)}
   const label=abil?abil.name:'';
   if(a.side==='p'){const b=bsOf(a);b.att++;if(roll<=chance){if(chance<=35)b.lucky++;if(w.ranged){b.rHit++;if(dd>=4)b.farHit++}}else{if(chance>=75)b.badMiss++;if(w.ranged)b.rMiss++}}
   if(t.side==='p'&&roll>chance&&chance>=60)bsOf(t).dodge++;
@@ -230,8 +232,9 @@ async function doAttack(a,t,abil){
   await sleep(D(520));
 }
 async function moveAlong(u,path,cost){
+  const schritt=typeof RIG_CFG==='object'&&!FXLOW?RIG_CFG.schritt:120;
   B.busy=true;u.ap-=cost;u.moved=true;habit(u,'moveAp',cost);jobBump(u,cost,'moveAp');let prev=[u.c,u.r];
-  for(const k of path){const[c,r]=unkey(k);u.anim={from:center(...prev),to:center(c,r),t0:performance.now(),dur:D(120)};u.c=c;u.r=r;prev=[c,r];await sleep(D(125));
+  for(const k of path){const[c,r]=unkey(k);u.anim={from:center(...prev),to:center(c,r),t0:performance.now(),dur:D(schritt)};u.c=c;u.r=r;prev=[c,r];await sleep(D(schritt+5));
     const sp=B&&B.units.find(x=>!x.dead&&x.spear&&team(x)!==team(u)&&udist(x,u)===1&&!WEAPONS[x.weapon].ranged);
     if(sp){sp.spear=false;u.anim=null;float(sp,'Speerwall!','#e3b866',1,1);addLog(`${sp.name} fängt ${u.name} mit dem Speerwall ab.`,'hit');const ap=sp.ap,ab=abFor(sp,'spearwall');await doAttack(sp,u,{name:'Speerwall',ap:0,mult:1.2*(ab.pow||1)});sp.ap=ap;jobBump(sp,1,'spear');if(!B||u.dead)break}}
   u.anim=null;
