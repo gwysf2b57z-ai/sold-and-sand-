@@ -100,7 +100,8 @@ function resize(){
 new ResizeObserver(()=>{if(B)resize()}).observe($('map-wrap'));
 window.addEventListener('resize',()=>{if(B&&!$('view-battle').hidden)resize();if(!$('view-world').hidden&&typeof resizeWorld==='function')resizeWorld()});
 function unitPos(u,now){
-  let x,y;if(u.anim){const k=clamp((now-u.anim.t0)/u.anim.dur,0,1);x=u.anim.from[0]+(u.anim.to[0]-u.anim.from[0])*k;y=u.anim.from[1]+(u.anim.to[1]-u.anim.from[1])*k-Math.sin(k*Math.PI)*HS*.15}else[x,y]=center(u.c,u.r);
+  let x,y;if(u.anim){const k=clamp((now-u.anim.t0)/u.anim.dur,0,1);x=u.anim.from[0]+(u.anim.to[0]-u.anim.from[0])*k;y=u.anim.from[1]+(u.anim.to[1]-u.anim.from[1])*k-(u.gl?0:Math.sin(k*Math.PI)*HS*.15)}else[x,y]=center(u.c,u.r);
+  if((u.walk||u.gl)&&typeof rigGleit==='function')[x,y]=rigGleit(u,now,x,y);
   if(u.lunge){const k=(now-u.lunge.t0)/u.lunge.dur;if(k>=1)u.lunge=null;else{const s=FXLOW?Math.sin(k*Math.PI):k<.32?-.28*Math.sin(k/.32*Math.PI):Math.sin((k-.32)/.68*Math.PI);x+=u.lunge.dx*s;y+=u.lunge.dy*s}}
   if(u.act&&typeof rigShift==='function'){const q=rigShift(u,now);x+=q[0];y+=q[1]}
   for(const kk of['knock','dodge']){const q=u[kk];if(!q)continue;const k=(now-q.t0)/q.dur;if(k>=1){u[kk]=null;continue}const s=kk==='knock'?(k<.25?k/.25:1-(k-.25)/.75):Math.sin(k*Math.PI);x+=q.dx*s;y+=q.dy*s}
@@ -230,8 +231,8 @@ function draw(now){
   if(B.ring){const k=Math.max(0,(now-B.ring.t0)/B.ring.dur);if(k>=1)B.ring=null;else{const e=1-(1-k)*(1-k);ctx.strokeStyle=`rgba(235,215,170,${.55*(1-k)})`;ctx.lineWidth=2+3*(1-k);ctx.beginPath();ctx.ellipse(B.ring.x,B.ring.y,B.ring.r*e,B.ring.r*e*.45,0,0,7);ctx.stroke()}}
   drawAmbient(ctx,now,W,H);battleLight(ctx,now,W,H);
   if(B.redflash){const k=(now-B.redflash.t0)/B.redflash.dur;if(k>=1)B.redflash=null;else{const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(150,10,0,0)');g.addColorStop(1,`rgba(150,10,0,${B.redflash.a*(1-k)})`);ctx.fillStyle=g;ctx.fillRect(-10,-10,W+20,H+20)}}
-  B.floats=B.floats.filter(f=>now-f.t0<1100);
-  for(const f of B.floats){const k=(now-f.t0)/1100;ctx.globalAlpha=1-k*k;const pz=f.pop?1+.7*Math.max(0,1-(now-f.t0)/160):1;ctx.font=`700 ${Math.round(HS*.5*(f.size||1)*pz)}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(10,8,6,.9)';ctx.strokeText(f.text,f.x,f.y-HS*.6-k*HS*.9);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y-HS*.6-k*HS*.9);ctx.globalAlpha=1}
+  B.floats=B.floats.filter(f=>now-f.t0<(f.life||1100));
+  for(const f of B.floats){const k=Math.max(0,(now-f.t0)/(f.life||1100));ctx.globalAlpha=1-k*k;const pz=f.pop?1+.7*Math.max(0,1-(now-f.t0)/160):1;ctx.font=`700 ${Math.round(HS*.5*(f.size||1)*pz)}px 'Alegreya Sans', sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(10,8,6,.9)';ctx.strokeText(f.text,f.x,f.y-HS*.6-k*(f.dy||HS*.9));ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y-HS*.6-k*(f.dy||HS*.9));ctx.globalAlpha=1}
   ctx.restore();
 }
 requestAnimationFrame(draw);

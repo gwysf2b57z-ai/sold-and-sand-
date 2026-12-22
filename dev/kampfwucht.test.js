@@ -22,7 +22,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   await pg.waitForTimeout(1400);
   // 2) Vernichtender Treffer: glühende Zahl, Ruck an (Standard)
   await pg.evaluate(()=>{const t=B.units.find(u=>team(u)!=='p'&&!u.dead);t.hpMax=60;t.hp=300;t.armor=0;window.__t=t;doAttack(__a,t)});
-  await pg.waitForTimeout(560);o.glut=await pg.evaluate(()=>KW.zahl.length);await shot('glut');
+  o.glut=await pg.evaluate(async()=>{const t0=performance.now();while(!KW.zahl.length&&performance.now()-t0<1500)await new Promise(r=>setTimeout(r,20));return KW.zahl.length});await pg.waitForTimeout(60);await shot('glut');
   await pg.waitForTimeout(1200);
   // 3) Ruck aus: fxHit hinterlässt kein Wackeln
   o.ruckAus=await pg.evaluate(()=>{kwRuckSetzen(false);fxHit(__t,40,0,1.3);const r=!B.shake&&!B.punch;kwRuckSetzen(true);fxHit(__t,40,0,1.3);return r&&!!B.shake});
