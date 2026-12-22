@@ -12,13 +12,15 @@ async function lauf(br,label,opts,ohneBilder){const cx=await br.newContext(opts)
     for(const k in GF_MASS.kopf)gfKopf(k);for(let i=0;i<60&&!leer&&(!gfAtlas()||Object.keys(GF_MASS.kopf).some(k=>!gfKopf(k)));i++)await w(50);
     S.roster.forEach(m=>{m.deployed=true});showView('battle');startBattle({tpl:0,tier:0,biome:'ebene',reward:50,title:'Probe'});await w(50);if(B.setup)beginFight();await w(900);
     if(leer){o.ersatz=!!figureSVG(figOf(S.roster[0]),true).includes('<path')&&!!rigFor(figOf(S.roster[0]));o.log=log.filter(x=>!x.includes('Bild fehlt'));return o}
-    const bad=[],pr=(x,n)=>{const A=gfArt(x);if(!A)return bad.push(n+' ohne Bild');for(const t of['cape','legL','schL','legR','schR','armB','body','head','armU','armF','weap'])if(!gfTeil(t,A))bad.push(n+' fehlt '+t);if(/schild|bogen/.test(A.w)&&!gfTeil('offh',A))bad.push(n+' fehlt offh');if(!rigFor(x))bad.push(n+' ohne Skelett')};
+    const bad=[],pr=(x,n)=>{const A=gfArt(x);if(!A)return bad.push(n+' ohne Bild');for(const t of['cape','legL','schL','fuL','legR','schR','fuR','armB','body','head','armU','armF','weap'])if(!gfTeil(t,A))bad.push(n+' fehlt '+t);if(/schild|bogen/.test(A.w)&&!gfTeil('offh',A))bad.push(n+' fehlt offh');if(!rigFor(x))bad.push(n+' ohne Skelett')};
     const b={side:'p',job:'haudegen',race:'mensch',weapon:Object.keys(WEAPONS)[0],armor:Object.keys(F3ARM)[0]};
     for(const pt in GF_MASS.kopf)pr({...b,pt,race:pt.split('-')[0]},pt);for(const a in F3ARM)pr({...b,armor:a},'Rüstung '+a);
     const wk={};for(const k in WEAPONS)wk[lookW(k)]=wk[lookW(k)]||k;for(const l in wk)if(l!=='biss')pr({...b,weapon:wk[l]},'Waffe '+l);
     let tiere=0;for(const f in FOES){const x={side:'e',foe:f,look:f,race:FOES[f].race,weapon:FOES[f].weapons[0],armor:FOES[f].armors[0]};if(gfTierArt(x)){tiere++;if(GF_TIER.some(n=>!gfTierTeil(gfTierArt(x),n))&&gfTierArt(x)!=='echse')bad.push(f+' Tierteile');if(!rigFor(x).beast)bad.push(f+' kein Tier')}else pr(x,'Gegner '+f)}
     o.fehler=[...new Set(bad)].slice(0,8);o.tiere=tiere;
     const own=new Set(S.roster.map(m=>m.portrait)),E=B.units.filter(u=>u.side!=='p'&&!u.ref&&lookW(u.weapon)!=='biss');o.feinde=E.length;o.gesichter=E.every(u=>u.gfPt)&&!E.some(u=>own.has(u.gfPt));o.verschieden=new Set(E.map(u=>u.gfPt)).size;
+    // Stiefel: am Knöchel fest, am Boden flach und nie unter der Grundlinie
+    {const R=rigFor({...b,race:'mensch'}),G=Math.max(...['fuL','fuR'].map(n=>R.T[n].bb[1]+R.T[n].bb[3])),bd=[];for(let x=-8;x<=8;x+=2)for(const y of[0,-3,-5.4])for(const by of[0,1.5,3.6]){const M=rigSolve(R,{...RIG0,flx:x,frx:-x,fly:y,fry:y,by});for(const s of['L','R']){const T=R.T['fu'+s].bb,k=R.Q(...GF_J['kno'+s]),a=mPt(M['sch'+s],k),c=mPt(M['fu'+s],k);if(Math.hypot(a[0]-c[0],a[1]-c[1])>.05)bd.push('Knöchel offen '+s);const u=Math.max(...[[T[0],T[1]+T[3]],[T[0]+T[2],T[1]+T[3]]].map(q=>mPt(M['fu'+s],q)[1]));if(y===0&&u>G+.3)bd.push('Stiefel unter Boden '+s+' '+(u-G).toFixed(1))}}o.fehler.push(...new Set(bd))}
     // Gleiches Gesicht, sichtbare Geschichte ändert das Bild
     const m=S.roster[0],k0=GF_KEY.head(gfArt(figOf(m))),b0=GF_KEY.body(gfArt(figOf(m)));m.kills=61;o.geschichte=GF_KEY.head(gfArt(figOf(m)))!==k0&&GF_KEY.body(gfArt(figOf(m)))!==b0;m.kills=0;
     o.menue=figureSVG(figOf(m),true).includes('data:image');errLog=el;o.log=log.slice(0,4);return o},!!ohneBilder);

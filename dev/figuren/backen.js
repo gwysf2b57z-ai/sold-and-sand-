@@ -12,6 +12,7 @@ function alleTeile(M){const T={};const add=(n,f)=>{const c=mk();f(c.getContext('
  const U=(k)=>[...new Set(Object.values(RUEST).map(k))];
  for(const m of U(A=>A.arm))add('armO-'+m,c=>armVo(c,m));for(const x of U(A=>A.arm+'|'+A.u+'|'+A.h)){const[a,u,h]=x.split('|');if(!T['armU-'+u+'-'+h])add('armU-'+u+'-'+h,c=>armV(c,a,u,h))}for(const x of U(A=>A.arm+'|'+A.h)){const[a,h]=x.split('|');add('armS-'+a+'-'+h,c=>{armH(c,a,h);hand(c,'h',h)})}
  for(const b of U(A=>A.bein))for(const s of['h','v']){add('bein-'+b+'-'+s,c=>bein(c,s,b,1));add('schien-'+b+'-'+s,c=>bein(c,s,b,2))}
+ for(const s of['h','v'])add('stiefel-'+s,c=>bein(c,s,'leder',4));
  for(const h of['leder','metall'])add('faust-'+h,c=>hand(c,'v',h));
  for(const w in WAFFE)add('w-'+w,WAFFE[w]);add('w-armbrust',armbrust);add('w-bogen',c=>bogen(c,0));add('w-langbogen',c=>bogen(c,1));for(const k in SCHILDF){add('feld-'+k,c=>schildFeld(c,k));add('rand-'+k,c=>schildRand(c,k))}
  for(const[a,B]of[['wolf',wolfTeile('wolf')],['alt',wolfTeile('alt')],['echse',echseTeile()]])for(const k in B)add('t-'+a+'-'+k,B[k]);

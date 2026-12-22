@@ -8,7 +8,7 @@
    Fehlt ein Bild (noch nicht geladen), zeichnet das Spiel wie bisher die alte Figur. */
 const GF={an:true,ppu:13,kopfMass:1.36,hell:1.16,ordner:'figuren/',atlas:null,kopf:{},teil:{},ganz:{},url:{},n:0};
 /** Gelenkpunkte des gemalten Körpers (64er-Fläche), Bedeutung wie in js/71. */
-const GF_J={hip:[33,38],hueL:[28.6,42],fusL:[25.4,59.6],hueR:[37.6,42],fusR:[40.6,59.6],knL:[27,50.4],knR:[40,50.4],hals:[33.6,21.4],umh:[33,21],schB:[20,25.6],off:[20.4,37.6],griff:[21.4,42.4],schF:[44,24.4],ellF:[46,33.2],handF:[53,35.6]};
+const GF_J={hip:[33,38],hueL:[28.6,42],fusL:[25.4,59.6],hueR:[37.6,42],fusR:[40.6,59.6],knL:[27,50.4],knR:[40,50.4],knoL:[25.4,57.2],knoR:[40.5,57.2],hals:[33.6,21.4],umh:[33,21],schB:[20,25.6],off:[20.4,37.6],griff:[21.4,42.4],schF:[44,24.4],ellF:[46,33.2],handF:[53,35.6]};
 /* Rüstungsbild -> [Rumpf, Bauch, Ärmel, Unterarm, Handschuh, Beine, Schoß aus Tuch] */
 const GF_RUEST={kleidung:['kleidung','kleidung','hemd','hemd','leder','stoff',1],wams:['wams','wams','stoff','leder','leder','stoff',1],gambeson:['gambeson','gambeson','stepp','stepp','leder','stoff',0],leder:['leder','leder','leder','stoff','leder','leder',0],
   kette:['kette','kette','kette','kette','leder','leder',0],schuppe:['schuppe','schuppe','fell','leder','metall','leder',0],lamelle:['lamelle','lamelle','kette','kette','metall','leder',0],platte:['platte','platte','kette','kette','metall','metall',0],ritter:['platte','ritter','platte','platte','metall','metall',1],fell:['fell','fell','fell','leder','leder','fell',0]};
@@ -80,6 +80,7 @@ const GF_MAL={
   cape(g,A){if(A.o.side==='e')return gfLeg(g,'umhang-feind',gfTuch(A.farbe,0));gfLeg(g,'umhang',gfTuch(A.farbe));if(A.stufe>=3){g.save();g.globalCompositeOperation='source-atop';gfGold(g,'M9 55.6 C14 54.6 18 56.8 21 54.8 C24 57 26.6 53.6 29 55.2 C31.4 52.8 34 55 36.2 52.6 C38.4 53.8 39.8 50.8 42.6 52.6',1.1);g.restore()}},
   legL(g,A){gfLeg(g,'bein-'+A.R[5]+'-h')},schL(g,A){gfLeg(g,'schien-'+A.R[5]+'-h')},
   legR(g,A){gfLeg(g,'bein-'+A.R[5]+'-v')},schR(g,A){gfLeg(g,'schien-'+A.R[5]+'-v')},
+  fuL(g){gfLeg(g,'stiefel-h')},fuR(g){gfLeg(g,'stiefel-v')},
   armB(g,A){gfLeg(g,'armS-'+A.R[2]+'-'+A.R[4])},
   body(g,A){const o=A.o,f=gfTuch(A.farbe),tab=A.R===GF_RUEST.ritter||A.deco==='tabard'||/heer|ritter|schwarz/.test(A.g);
     if(/bogen/.test(A.w))gfLeg(g,'koecher');gfLeg(g,'bauch-'+A.R[1]);if(A.R[6])gfLeg(g,'schoss-tuch',f);else if(!tab)gfLeg(g,'lende',f);
@@ -109,7 +110,7 @@ const GF_MAL={
     gfLeg(g,'faust-'+A.R[4])}
 };
 /* Was ein Teil vom Aussehen braucht: gleiche Antwort = gleiches Bild, auch über Figuren hinweg */
-const GF_KEY={ban:A=>(A.deco==='banner'||A.rk===2)&&A.farbe,cape:A=>A.farbe+A.o.side+(A.stufe>=3),legL:A=>A.R[5],legR:A=>A.R[5],schL:A=>A.R[5],schR:A=>A.R[5],armB:A=>A.R[2]+A.R[4],
+const GF_KEY={ban:A=>(A.deco==='banner'||A.rk===2)&&A.farbe,cape:A=>A.farbe+A.o.side+(A.stufe>=3),legL:A=>A.R[5],legR:A=>A.R[5],schL:A=>A.R[5],schR:A=>A.R[5],fuL:()=>'stiefel',fuR:()=>'stiefel',armB:A=>A.R[2]+A.R[4],
   body:A=>[A.pt,A.farbe,A.R[1],A.deco,A.g,/bogen/.test(A.w),A.o.apron,A.o.troph,A.o.aq,A.o.bandage?1:0,A.o.worn].join(),head:A=>[A.pt,A.farbe,A.deco,A.t3,A.stufe>=4,A.rk,A.o.narben,A.o.patch?1:0,A.o.bandage?1:0,A.o.worn>=2,A.o.scarf].join(),
   offh:A=>/schild|bogen/.test(A.w)&&[A.w,A.o.side,A.o.side==='e'?A.farbe:A.o.cv].join(),armU:A=>A.R[2]+(A.o.sling?1:0),armF:A=>A.R[3]+A.R[4],weap:A=>[A.w,A.R[4],A.o.ladle,A.o.wq,A.o.weapon].join()};
 /** Ein fertiges Teil {c,bb} (zugeschnitten, mit dunklem Saum) oder null. */
@@ -125,7 +126,7 @@ function gfTeil(n,A){const e=GF_KEY[n](A);if(!e)return null;const k=n+'|'+e;if(k
   // Etwas heller als die Porträts, damit Figuren auf dunklem Boden tragen
   if(GF.hell>1){f.globalCompositeOperation='lighter';f.globalAlpha=GF.hell-1;f.drawImage(c,x0,y0,w,h,0,0,w,h);f.globalAlpha=1;f.globalCompositeOperation='source-over'}
   const r={c:z,bb:[x0/P+GF_R[0],y0/P+GF_R[1],w/P,h/P]};if(!A.offen)GF.teil[k]=r;return r}
-const GF_FOLGE=['ban','cape','armU','legL','schL','legR','schR','armB','body','offh','head','armF','weap'];
+const GF_FOLGE=['ban','cape','armU','legL','schL','fuL','legR','schR','fuR','armB','body','offh','head','armF','weap'];
 /** Rasse streckt oder staucht um den Fußpunkt (wie raceTransform, js/32), etwas milder, damit Gesichter nicht verzerren. */
 const gfMass=r=>{const q=RACE[r]||{},m=v=>1+((v||1)-1)*.8;return[m(q.sx),m(q.sy)]};
 
