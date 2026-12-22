@@ -164,7 +164,7 @@ function xrayImg(img,col){col=col||'#ffb050';let m=XRAYC.get(img);if(!m){m={};XR
   g.globalCompositeOperation='destination-out';g.drawImage(img,0,0);m[col]=c;return c}
 function drawXray(ctx,u,live){const X=B&&B.xray;if(!X||!u||u.dead||B.over)return;
   const i=live.findIndex(l=>l[0]===u);if(i<0)return;const[,[ux,uy]]=live[i];
-  const hid=live.slice(i+1).some(([v,[x,y]])=>v!==u&&Math.abs(x-ux)<HS*1.6&&y-uy>0&&y-uy<HS*1.8);if(!hid)return;
+  const hid=live.slice(i+1).some(([v,[x,y]])=>v!==u&&Math.abs(x-ux)<HS*1.6&&y-uy>0&&y-uy<HS*1.8);if(!hid||!X.img)return;
   const boss=u.foe&&FOES[u.foe]&&FOES[u.foe].boss,t=xrayImg(X.img,team(u)==='p'?'#ffb050':boss?'#ffd060':'#ff4a26'),pulse=.5+.5*Math.sin(performance.now()/320);
   ctx.save();ctx.translate(X.x,X.y);if(X.flip)ctx.scale(-1,1);ctx.globalAlpha=.7+.3*pulse;ctx.drawImage(t,-X.fw/2,-X.fw*.955,X.fw,X.fw);ctx.restore();
   // Balken der aktiven Figur obenauf
