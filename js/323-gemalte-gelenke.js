@@ -37,8 +37,8 @@ function rigSolve__323(R,p){if(!R.gf)return rigSolve__323_vor.apply(this,argumen
   const k=R.k,J={},M={aura:GF_EINS};for(const n in GF_J)J[n]=R.Q(...GF_J[n]);
   const body=mPivot(J.hip,[J.hip[0]+p.bx*k,J.hip[1]+p.by*k],p.lean);M.body=M.apr=M.bdg=body;M.ban=mPivot(J.hip,[J.hip[0]+p.bx*.6*k,J.hip[1]+p.by*.4*k],p.lean*.35);
   M.cape=mMul(body,mPivot(J.umh,J.umh,p.cape*.9-p.lean*.55));M.head=M.hd2=mMul(body,mPivot(J.hals,J.hals,p.head-p.lean*.35));
-  // Beine: Fuß steht, Knie beugt nach vorn
-  for(const[s,x,y]of[['L',p.flx,p.fly],['R',p.frx,p.fry]]){const h=mPt(body,J['hue'+s]),d=[h[0]-J['hue'+s][0],h[1]-J['hue'+s][1]],f=J['fus'+s],Z=gfZwei([1,0,0,1,...d],J['hue'+s],J['kn'+s],f,[f[0]+x*k-d[0],f[1]+y*k-d[1]],-1);M['leg'+s]=Z[0];M['sch'+s]=Z[1]}
+  // Beine: Knie beugt nach vorn, der Stiefel bleibt am Boden flach, in der Luft hängt die Spitze
+  for(const[s,x,y]of[['L',p.flx,p.fly],['R',p.frx,p.fry]]){const h=mPt(body,J['hue'+s]),d=[h[0]-J['hue'+s][0],h[1]-J['hue'+s][1]],f=J['kno'+s],Z=gfZwei([1,0,0,1,...d],J['hue'+s],J['kn'+s],f,[f[0]+x*k-d[0],f[1]+y*k-d[1]],-1);M['leg'+s]=Z[0];M['sch'+s]=Z[1];M['fu'+s]=mPivot(f,[Z[2][0]+d[0],Z[2][1]+d[1]],clamp(-y*7,0,38))}
   M.armB=mMul(body,mPivot(J.schB,[J.schB[0]+p.sx*.7*k,J.schB[1]],p.ba));let zug=null;
   if(/bogen/.test(R.w)){const g0=R.Q(21.3,38.3),g1=R.Q(15.2,30),gr=[g0[0]+(g1[0]-g0[0])*p.pg,g0[1]+(g1[1]-g0[1])*p.pg],gh=mPt(M.armB,J.griff);if(!p.pg)gh[1]-=3*k;M.offh=mPivot(gr,gh,p.oa);
     if(p.pg>0){const w=p.z*Math.PI/180,L=(6.5+13*p.pull)*k;zug=mPt(mInv(body),[gh[0]-Math.cos(w)*L,gh[1]-Math.sin(w)*L])}}
@@ -48,9 +48,9 @@ function rigSolve__323(R,p){if(!R.gf)return rigSolve__323_vor.apply(this,argumen
   let T=[J.schF[0]+(p.hx-GF_ALT.S[0])*q,J.schF[1]+(p.hy-GF_ALT.S[1])*q];const ruh=[J.handF[0]+rx*k,J.handF[1]+ry*k];T=[T[0]+(ruh[0]-T[0])*v,T[1]+(ruh[1]-T[1])*v];if(zug)T=[T[0]+(zug[0]-T[0])*p.pg,T[1]+(zug[1]-T[1])*p.pg];
   const Z=gfZwei(body,J.schF,J.ellF,J.handF,T,1);M.armU=Z[0];M.armF=Z[1];M._hand=mPt(body,Z[2]);M.weap=mPivot(J.handF,M._hand,p.wa);return M}
 rigSolve=rigSolve__323;
-const GF_RUH=['aura','ban','cape','armU','legL','schL','legR','schR','armB','body','offh','head','bdg','armF','weap'],
-  GF_VORN=['aura','ban','cape','armU','legL','schL','legR','schR','body','head','armB','offh','bdg','armF','weap'],   // Schildarm oder Bogen vor dem Körper
-  GF_HOCH=['aura','ban','cape','legL','schL','legR','schR','armB','weap','armU','body','armF','offh','head','bdg'];      // Waffe über dem Kopf oder geschultert: hinter der Figur
+const GF_RUH=['aura','ban','cape','armU','legL','schL','fuL','legR','schR','fuR','armB','body','offh','head','bdg','armF','weap'],
+  GF_VORN=['aura','ban','cape','armU','legL','schL','fuL','legR','schR','fuR','body','head','armB','offh','bdg','armF','weap'],   // Schildarm oder Bogen vor dem Körper
+  GF_HOCH=['aura','ban','cape','legL','schL','fuL','legR','schR','fuR','armB','weap','armU','body','armF','offh','head','bdg'];      // Waffe über dem Kopf oder geschultert: hinter der Figur
 const rigTeileZeichnen__323_vor=rigTeileZeichnen;
 /** Schicht 323: eigene Reihenfolge, weil der Waffenarm auf der abgewandten Seite sitzt. */
 function rigTeileZeichnen__323(ctx,R,p,M,ppu,ohneWaffe,tot){if(!R.gf)return rigTeileZeichnen__323_vor.apply(this,arguments);
