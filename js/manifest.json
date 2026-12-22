@@ -90,6 +90,9 @@
  "js/97-erzaehlfaeden-runde9.js",
  "js/98-erzaehlfaeden-runde10.js",
  "js/99-erzaehlfaeden-runde11.js",
+ "js/321-figuren-teile.js",
+ "js/322-gemalte-soeldner.js",
+ "js/323-gemalte-gelenke.js",
  "js/200-erzaehlfaeden-runde12.js",
  "js/100-wagnis-je-auftrag.js",
  "js/101-dem-tod-entrissen.js",
@@ -101,5 +104,8 @@
  "js/303-auftraege.js",
  "js/304-gegnerverhalten.js",
  "js/305-namen.js",
- "js/306-erster-kampf.js"
+ "js/306-erster-kampf.js",
+ "js/307-musik.js",
+ "js/308-grosse-karte.js",
+ "js/309-kompanie-aufgeraeumt.js"
 ]

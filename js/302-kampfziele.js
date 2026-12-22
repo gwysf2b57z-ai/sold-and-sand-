@@ -31,7 +31,7 @@ const KZ302={
 function ziel302Von(c){if(!c||c.wag67)return null;const t=CONTRACTS[c.tpl];return t&&!c.foes&&t.ziel&&KZ302.texte[t.ziel.k]?t.ziel:null}
 
 /** Hilfseinheit auf der eigenen Seite (Gefangener, Schützling). */
-function ziel302Helfer(name,waffe){const u=unitFromFoe('dieb');const s=KZ302.schuetzling;Object.assign(u,{side:'a',name,short:name[0],z302:1,vet:false,hp:s.hp,hpMax:s.hp,md:s.md,rd:s.rd,apMax:s.ap,ap:s.ap,ms:42,morale:90,weapon:waffe,armorKey:'wams',armor:30,armorMax:30,xp:0});return u}
+function ziel302Helfer(name,waffe){const u=unitFromFoe('dieb');const s=KZ302.schuetzling;Object.assign(u,{side:'a',name,short:name[0],z302:1,sex305:/in$/.test(name)?'f':'m',vet:false,hp:s.hp,hpMax:s.hp,md:s.md,rd:s.rd,apMax:s.ap,ap:s.ap,ms:42,morale:90,weapon:waffe,armorKey:'wams',armor:30,armorMax:30,xp:0});return u}
 function ziel302Frei(aWunsch){const M=kf301Mass(),m=M.Q>>1;let best=null,bs=1e9;for(let a=2;a<M.L;a++)for(let b=0;b<M.Q;b++){const[c,r]=M.feld(a,b),t=tileAt(c,r);if(!t||t.t==='fels'||t.t==='sumpf'||unitAt(c,r))continue;const w=Math.abs(a-aWunsch)*3+Math.abs(b-m)+Math.random();if(w<bs){bs=w;best=[c,r]}}return best}
 /** Richtet das Ziel nach dem Aufbau des Schlachtfelds ein (Aufruf aus js/301). */
 function ziel302Start(contract){const d=ziel302Von(contract);if(!d)return;const z=B.ziel302={k:d.k,stand:'offen'};const E=B.units.filter(u=>u.side==='e');
