@@ -79,7 +79,7 @@ function finishBattle(outcome){
      if(!got()&&ch>0&&Math.random()<ch){giveLegendary(notes);if(got())notes.push(bossDown?'Der Anführer trug eine Legende bei sich.':poi&&poi.type==='hoehle'?'Tief in der Höhle lag etwas Altes.':'Unter der Beute glänzt etwas Besonderes.')}
      S.legDry=got()?0:(S.legDry||0)+1}
     if(c.bandId){S.bands=S.bands.filter(b=>b.id!==c.bandId);changeRep(nearestTown().faction,3,notes);S.renown+=2}else if(c.faction){S.active=null;changeRep(c.faction,12,notes);const rv=house(c.faction).rival;changeRep(rv,-4,notes);S.renown+=c.diff*5}else if(!c.event)S.active=null;
-    for(const u of B.units.filter(u=>u.side==='e'||u.side==='f')){if(!WEAPONS[u.weapon].natural&&Math.random()<.25+lvlU('waffenkammer')*.1){S.stash.push({t:'w',k:u.weapon});loot.push(WEAPONS[u.weapon].name)}}
+    for(const u of B.units.filter(u=>(u.side==='e'||u.side==='f')&&!u.weg302)){if(!WEAPONS[u.weapon].natural&&Math.random()<.25+lvlU('waffenkammer')*.1){S.stash.push({t:'w',k:u.weapon});loot.push(WEAPONS[u.weapon].name)}}
     chron(c.bandId?`${c.title} zerschlagen.`:`Auftrag „${c.title}“ für ${c.place} erfüllt. +${c.reward} Gold.`);
     if(S.bands.length<4)spawnBand();
   }else if(outcome==='retreat'){chron(`Rückzug vor ${c.title}.`);if(c.bandId){const bd=S.bands.find(b=>b.id===c.bandId);if(bd)bd.cool=6}else if(S.active&&!c.event)S.active.cool=1}

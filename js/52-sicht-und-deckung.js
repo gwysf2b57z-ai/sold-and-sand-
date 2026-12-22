@@ -41,7 +41,7 @@ function sicht52(a,c,r,t){
   if(hdist(c,r,t.c,t.r)<2)return res;
   const ha=hgt(c,r),top=Math.max(ha,hgt(t.c,t.r));
   const L=[hexLinie52(c,r,t.c,t.r,1e-6),hexLinie52(c,r,t.c,t.r,-1e-6)];
-  const sperre=line=>{for(const[x,y]of line){const tl=tileAt(x,y);if(!tl)continue;if(tl.t==='fels')return'Fels';if((tl.h||0)>top)return'Anhöhe'}return''};
+  const sperre=line=>{for(const[x,y]of line){const tl=tileAt(x,y);if(!tl)continue;if(tl.t==='fels'&&tl.k!=='wasser')return tl.k?'Mauer':'Fels';if((tl.h||0)>top)return'Anhöhe'}return''};
   const b=L.map(sperre);
   if(b[0]&&b[1]){res.block=true;res.von=b[0];return res}
   if(b[0]||b[1]){res.halb=true;res.von=b[0]||b[1]}

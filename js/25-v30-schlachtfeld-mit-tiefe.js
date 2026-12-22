@@ -39,7 +39,7 @@ function buildBattleBG(){
   // Kachel-Untergrund weich einfärben
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=B.tiles[r][c],[x,y]=centerBase(c,r);
     if(t.t==='wald')rr(g,x,y,HS*1.15,HS*.95,bio.forest+'cc',bio.forest+'00',0,0);
-    if(t.t==='fels')rr(g,x,y,HS*1.05,HS*.85,'rgba(120,118,104,.7)','rgba(120,118,104,0)',0,0);
+    if(t.t==='fels'&&!t.k)rr(g,x,y,HS*1.05,HS*.85,'rgba(120,118,104,.7)','rgba(120,118,104,0)',0,0);
     if(t.t==='sumpf'){rr(g,x,y+HS*.05,HS*1.0,HS*.72,'rgba(30,48,44,.95)','rgba(40,60,52,0)',0,0);rr(g,x-HS*.15,y-HS*.05,HS*.6,HS*.32,'rgba(130,170,160,.28)','rgba(130,170,160,0)',-.2,-.4)}}
   // Halme über die ganze Fläche
   g.lineWidth=1;for(let i=0;i<Math.round(w*h/55);i++){const x=rnd()*w,y=rnd()*h;g.strokeStyle=rnd()<.5?G[3]+'aa':G[2]+'aa';g.beginPath();g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*2.4,y-2-rnd()*3.2);g.stroke()}
@@ -47,6 +47,7 @@ function buildBattleBG(){
   if(B.biome==='wald')for(let i=0;i<Math.round(w*h/700);i++){g.fillStyle=pick(['#6b5a2a','#7a4a22','#5a6a2a','#8a6a30']);g.globalAlpha=.55;g.beginPath();g.ellipse(rnd()*w,rnd()*h,2,1.1,rnd()*3,0,7);g.fill();g.globalAlpha=1}
   groundDetail(g,w,h,rnd,bio);
   if(SNOW)snowGround(g,w,h,rnd);
+  if(typeof boden301==='function')boden301(g,w,h,rnd,SNOW);
   // 2. erhöhte Felder (von hinten nach vorn)
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=B.tiles[r][c];if(!t.h)continue;const[x,y]=center(c,r),yb=centerBase(c,r)[1],L=t.h*LIFT();
     for(let k=0;k<=L;k+=.7){hexPath(g,x,yb-k,HS+.3);g.fillStyle=shade(G[2],-.38-.18*(1-k/L));g.fill()}
@@ -62,11 +63,12 @@ function buildBattleBG(){
   const objs=[];const dens=B.biome==='wald'?1.6:B.biome==='sumpf'?.9:1;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=B.tiles[r][c],[x,y]=center(c,r);
     if(t.t==='wald'){const n=Math.round((2+rnd()*1.5)*dens);const spots=[[-.55,-.2],[.55,-.1],[-.1,-.6],[.35,.5],[-.5,.45],[.1,.1]].sort(()=>rnd()-.5).slice(0,Math.min(5,n));for(const[dx,dy]of spots)objs.push(['t',x+dx*HS,y+dy*HS+HS*.3,HS*(.36+rnd()*.12)*(B.biome==='wald'?1.22:1)])}
+    else if(t.k&&typeof objekt301==='function'){objs.push(['x',x,y+HS*.3,HS*.5,t,c,r])}
     else if(t.t==='fels'){objs.push(['r',x-HS*.1,y+HS*.15,HS*.52]);if(rnd()<.7)objs.push(['r',x+HS*.45,y+HS*.4,HS*.26])}
     else if(t.t==='sumpf'){objs.push(['reed',x+HS*.45,y+HS*.35,HS*.5]);if(rnd()<.6)objs.push(['reed',x-HS*.5,y+HS*.1,HS*.45])}
     else if(!unitStartSpot(c)&&rnd()<(B.biome==='wald'?.22:.1))objs.push([rnd()<.5?'b':'r2',x+(rnd()-.5)*HS*1.1,y+HS*.55,HS*.26])}
   objs.sort((a,z)=>a[2]-z[2]);
-  for(const o of objs){if(o[0]==='t')drawTree(g,o[1],o[2],o[3],rnd,B.biome);else if(o[0]==='r')drawRock(g,o[1],o[2],o[3],rnd);else if(o[0]==='r2')drawRock(g,o[1],o[2],o[3]*.6,rnd);else if(o[0]==='b')drawBush(g,o[1],o[2],o[3],B.biome);else drawReeds(g,o[1],o[2],o[3],rnd)}
+  for(const o of objs){if(o[0]==='x')objekt301(g,o,rnd,SNOW);else if(o[0]==='t')drawTree(g,o[1],o[2],o[3],rnd,B.biome);else if(o[0]==='r')drawRock(g,o[1],o[2],o[3],rnd);else if(o[0]==='r2')drawRock(g,o[1],o[2],o[3]*.6,rnd);else if(o[0]==='b')drawBush(g,o[1],o[2],o[3],B.biome);else drawReeds(g,o[1],o[2],o[3],rnd)}
   if(SNOW)snowCaps(g,objs);
   // 5. Licht und Stimmung
   const lg=g.createLinearGradient(0,0,w,h);lg.addColorStop(0,bio.light);lg.addColorStop(.6,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(0,0,0,.18)');g.fillStyle=lg;g.fillRect(0,0,w,h);
@@ -158,7 +160,7 @@ function draw(now){
   if(B.punch){const k=(now-B.punch.t0)/B.punch.dur;if(k>=1)B.punch=null;else{const z=1+B.punch.mag*Math.sin(Math.min(1,k*3)*Math.PI/2)*(1-k);ctx.translate(B.punch.x,B.punch.y);ctx.scale(z,z);ctx.translate(-B.punch.x,-B.punch.y)}}
   ctx.fillStyle='#0f1316';ctx.fillRect(-10,-10,W+20,H+20);ctx.drawImage(B.bg,0,0,W,H);
   for(const p of B.pools||[]){const k=clamp((now-p.t0)/600,0,1);ctx.fillStyle='rgba(90,12,8,.55)';ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*k*1.4,p.r*k*.6,0,0,7);ctx.fill()}
-  if(B.setup){for(let r=0;r<ROWS;r++)for(let c=0;c<SETUP_COLS;c++){if(!inSetupZone(c,r))continue;const[x,y]=center(c,r);hexPath(ctx,x,y,HS-3);ctx.fillStyle='rgba(140,190,220,.13)';ctx.fill();ctx.strokeStyle='rgba(160,205,230,.35)';ctx.lineWidth=1;ctx.stroke()}
+  if(B.setup){for(let r=0;r<ROWS;r++)for(let c=0;c<(B.zone301?COLS:SETUP_COLS);c++){if(!inSetupZone(c,r))continue;const[x,y]=center(c,r);hexPath(ctx,x,y,HS-3);ctx.fillStyle='rgba(140,190,220,.13)';ctx.fill();ctx.strokeStyle='rgba(160,205,230,.35)';ctx.lineWidth=1;ctx.stroke()}
     const sl=B.setup.sel;if(sl){const[x,y]=center(sl.c,sl.r);hexPath(ctx,x,y,HS-2);ctx.strokeStyle=`rgba(232,184,90,${.6+.4*Math.sin(now/220)})`;ctx.lineWidth=3;ctx.stroke()}}
   const u=active(),mine=u&&u.side==='p'&&!B.busy&&!B.over;
   if(mine&&B.mode==='attack'){
@@ -180,6 +182,7 @@ function draw(now){
   }
   // Gefallene
   if(typeof drawBlood==='function')drawBlood(ctx);
+  if(typeof zielZeichnen302==='function')zielZeichnen302(ctx,now);
   for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75*(lookW(d.weapon)==='biss'?1:1.3);const img=figBmp(d.ref?figOf(d.ref):{side:d.side,foe:d.foe,look:d.name,job:d.job,weapon:d.weapon,armor:d.armorKey,race:d.foe&&FOES[d.foe].race},true,fw,k>=1&&!d.downed?'grey':'',true);
     if(k>=1&&!d.dusted){d.dusted=1;fxDust(x+(d.side==='e'?1:-1)*fw*.45,y+HS*.35)}
     if(k>=1&&typeof drawDropped==='function')drawDropped(ctx,d,x,y+HS*.35,fw);

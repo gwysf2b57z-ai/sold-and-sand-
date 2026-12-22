@@ -53,7 +53,7 @@ let SETUP_COLS=3;
 function readForm(){const f={};B.units.filter(u=>u.side==='p'&&u.ref).forEach(u=>f[u.ref.id]=[u.c,u.r]);return f}
 function applyForm(f){if(!f)return 0;let n=0;for(const u of B.units.filter(u=>u.side==='p'&&u.ref)){const t=f[u.ref.id];if(!t)continue;const[c,r]=t;if(!inSetupZone(c,r))continue;const o=unitAt(c,r);if(o===u){n++;continue}if(o&&o.side!=='p')continue;if(o){o.c=u.c;o.r=u.r}u.c=c;u.r=r;n++}return n}
 function formSlots(){S.forms=S.forms||[null,null,null];return S.forms}
-const inSetupZone=(c,r)=>c<SETUP_COLS&&tileAt(c,r)&&tileAt(c,r).t!=='fels';
+const inSetupZone=(c,r)=>(B&&B.zone301?B.zone301.has(key(c,r)):c<SETUP_COLS)&&tileAt(c,r)&&tileAt(c,r).t!=='fels';
 function setupClick(k){const s=B.setup;const[c,r]=unkey(k);const t=unitAt(c,r);
   if(t&&t.side==='p'){if(s.sel&&s.sel!==t){const a=s.sel;[a.c,t.c]=[t.c,a.c];[a.r,t.r]=[t.r,a.r];s.sel=null}else s.sel=s.sel===t?null:t}
   else if(!t&&s.sel&&inSetupZone(c,r)){s.sel.c=c;s.sel.r=r;s.sel=null}
@@ -64,7 +64,7 @@ function setupPanel(){const s=B.setup,own=B.units.filter(u=>u.side==='p');
   $('b-round').textContent='Aufstellung';
   $('panel').innerHTML=`${s.sel?unitCard(s.sel,0):''}
     <div class="setup-box"><span class="label">Aufstellung</span>
-    <p class="hint">${s.sel?`<b>${esc(s.sel.name)}</b> ausgewählt. ${matchMedia('(pointer:coarse)').matches?'Tippe':'Klicke'} ein freies helles Feld, um ihn dorthin zu stellen, oder einen Kameraden, um die Plätze zu tauschen.`:`${matchMedia('(pointer:coarse)').matches?'Tippe':'Klicke'} einen eigenen Söldner an, um ihn zu versetzen.`} Erlaubt sind die ${SETUP_COLS} hellen Spalten links. Anhöhen und Wald in der Zone lassen sich nutzen.</p>
+    <p class="hint">${s.sel?`<b>${esc(s.sel.name)}</b> ausgewählt. ${matchMedia('(pointer:coarse)').matches?'Tippe':'Klicke'} ein freies helles Feld, um ihn dorthin zu stellen, oder einen Kameraden, um die Plätze zu tauschen.`:`${matchMedia('(pointer:coarse)').matches?'Tippe':'Klicke'} einen eigenen Söldner an, um ihn zu versetzen.`} Erlaubt sind die hellen Felder. Anhöhen und Wald in der Zone lassen sich nutzen.</p>
     <div class="setup-list">${own.map(u=>`<button data-su="${B.units.indexOf(u)}" class="${u===s.sel?'active':''}">${esc(u.name.split(' ')[0])} <small>${esc(JOBS[u.job]?JOBS[u.job].name:'')}</small></button>`).join('')}</div>
     <button id="b-fight" class="primary wide">Kampf beginnen</button>
     <span class="label" style="margin-top:.3rem">Gespeicherte Aufstellungen</span>
