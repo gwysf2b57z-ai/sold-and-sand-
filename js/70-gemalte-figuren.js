@@ -127,7 +127,7 @@ function shoulderBadge(o,right){if(!o||o.side!=='p'||!o.job||o.job==='rekrut'||t
 const VICT={B:null,t0:0,ms:2400,p:[]};
 if(typeof kwSieg==='function'){const kwSieg__70_vor=kwSieg;
   kwSieg=function(t,sub){const fresh=B&&KW.siegB!==B;const r=kwSieg__70_vor.apply(this,arguments);
-    try{if(fresh&&!FXLOW&&B&&KW.siegB===B){VICT.B=B;VICT.held=null;VICT.t0=performance.now();VICT.p=[];
+    try{if(fresh&&!FXLOW&&B&&KW.siegB===B){VICT.B=B;VICT.t0=performance.now();VICT.p=[];
       for(const u of B.units.filter(x=>!x.dead&&team(x)==='p'))for(let i=0;i<13;i++)VICT.p.push({u,dx:(Math.random()-.5)*1.1,d:Math.random()*.55,v:.7+Math.random()*.8,w:Math.random()*6.28,s:.7+Math.random()*1.1})}}catch(e){errLog('grafik',String(e),'kwSieg')}
     return r}}
 const draw__70_vor=draw;
@@ -144,14 +144,23 @@ draw=function(now){draw__70_vor(now);
       ctx.globalAlpha=Math.min(1,k*5)*(1-k);ctx.fillStyle=k<.5?'#ffd27a':'#ff7a2a';ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();
       ctx.globalAlpha*=.35;ctx.beginPath();ctx.arc(px,py,r*2.6,0,7);ctx.fill()}
     ctx.restore()}catch(e){errLog('grafik',String(e),'sieg')}};
-/* Das Ergebnis-Fenster wartet beim Sieg kurz, damit Zeitlupe, "Sieg!" und Funken zu sehen sind
-   (vorher lag das Fenster sofort über dem Feld). Nur einmal je Kampf, nur wenn der Siegesmoment läuft. */
+/* Das Ergebnis-Fenster wartet beim Sieg kurz, damit Zeitlupe, "Sieg!" und Funken zu sehen sind.
+   Wichtig: Das Fenster wird SOFORT gebaut und nur versteckt. finishBattle (js/24) und die Schichten darüber
+   verdrahten die Knöpfe direkt nach showOverlay; käme das Fenster erst später, blieben alle Knöpfe tot (Fehler bis v95). */
+/** Versteckt das eben gebaute Ergebnis-Fenster für ms; ein Tipp zeigt es früher, ohne einen Knopf auszulösen. */
+function fensterHalten70(ms){const ov=document.querySelector('#overlay-root .overlay');if(!ov)return;ov.classList.add('halt70');let done=false;
+  const go=()=>{if(done)return;done=true;document.removeEventListener('pointerdown',go,true);ov.classList.remove('halt70');if(!ov.isConnected)return;
+    ov.classList.add('frisch70');setTimeout(()=>ov.classList.remove('frisch70'),350);
+    try{const d=ov.querySelector('.dialog');if(d&&GS())gsap.fromTo(d,{opacity:0,y:18,scale:.94},{opacity:1,y:0,scale:1,duration:.38,ease:'back.out(1.5)',clearProps:'transform,opacity'});
+      const b=$('ov-back')||$('ov-new');if(b)b.focus({preventScroll:true})}catch(e){errLog('grafik',String(e),'fensterHalten')}};
+  setTimeout(go,ms);setTimeout(()=>{if(!done)document.addEventListener('pointerdown',go,true)},250)}
+(function(){const st=document.createElement('style');st.textContent='.overlay.halt70{display:none}.overlay.frisch70 .dialog{pointer-events:none}';document.head.appendChild(st)})();
 const showOverlay__70_vor=showOverlay;
-showOverlay=function(html,wide){try{if(VICT.B&&B===VICT.B&&B.over&&!VICT.held&&/^\s*<h2>Sieg<\/h2>/.test(html)){
-    VICT.held=B;const a=arguments,self=this,b=B;let done=false;
-    const go=()=>{if(done)return;done=true;document.removeEventListener('pointerdown',go,true);if(B===b||!B)showOverlay__70_vor.apply(self,a)};
-    VICT.t0=Math.max(VICT.t0,performance.now()-300);setTimeout(go,1900);setTimeout(()=>document.addEventListener('pointerdown',go,true),250);return}}catch(e){errLog('grafik',String(e),'showOverlay')}
-  return showOverlay__70_vor.apply(this,arguments)};
+showOverlay=function(html,wide){const b=B,erg=!!b&&b.over&&/^\s*<h2>(Sieg|Niederlage)<\/h2>/.exec(html),erst=erg&&!b.fenster70;if(erst)b.fenster70=true;
+  const r=showOverlay__70_vor.apply(this,arguments);
+  try{if(erst&&erg[1]==='Sieg'&&VICT.B===b){VICT.t0=Math.max(VICT.t0,performance.now()-300);fensterHalten70(1900)}
+    else if(erst&&erg[1]==='Niederlage'&&ASH.B===b)fensterHalten70(1700)}catch(e){errLog('grafik',String(e),'showOverlay')}
+  return r};
 /* "Sieg!" ins obere Drittel, damit die Funken über den Siegern frei bleiben */
 if(typeof kwRuf==='function'){const kwRuf__70_vor=kwRuf;kwRuf=function(text,sub,art,ms,fy){if(art==='sieg')fy=.2;return kwRuf__70_vor.call(this,text,sub,art,ms,fy)}}
 /* v71.13: Röntgen-Umriss (Idee AE). Steht eine Figur vor der aktiven, scheint deren Umriss
@@ -188,15 +197,9 @@ function drawDropped(ctx,d,x,y,fw){try{if(!d||d.fled)return;const w=lookW(d.weap
 /* v71.14: Niederlage (AK): Asche fällt, das Feld wird fahl, das Fenster wartet kurz. */
 const ASH={B:null,t0:0,ms:2600,p:[]};
 const finishBattle__70_vor=finishBattle;
-finishBattle=function(outcome){const b=B;try{if(outcome==='loss'&&b&&!b.over&&!FXLOW&&(typeof kwZeigen!=='function'||kwZeigen())){ASH.B=b;ASH.held=null;ASH.t0=performance.now();
+finishBattle=function(outcome){const b=B;try{if(outcome==='loss'&&b&&!b.over&&!FXLOW&&(typeof kwZeigen!=='function'||kwZeigen())){ASH.B=b;ASH.t0=performance.now();
     ASH.p=Array.from({length:150},()=>({x:Math.random(),y:-Math.random()*.6,v:.25+Math.random()*.35,w:Math.random()*6.28,s:.6+Math.random()*1.2}));ashTitle()}}catch(e){}
   return finishBattle__70_vor.apply(this,arguments)};
-const showOverlay__70b_vor=showOverlay;
-showOverlay=function(html,wide){try{if(ASH.B&&B===ASH.B&&B.over&&!ASH.held&&/^\s*<h2>Niederlage<\/h2>/.test(html)){
-    ASH.held=B;const a=arguments,self=this,b=B;let done=false;
-    const go=()=>{if(done)return;done=true;document.removeEventListener('pointerdown',go,true);if(B===b||!B)showOverlay__70b_vor.apply(self,a)};
-    setTimeout(go,1700);setTimeout(()=>document.addEventListener('pointerdown',go,true),250);return}}catch(e){errLog('grafik',String(e),'showOverlay')}
-  return showOverlay__70b_vor.apply(this,arguments)};
 const draw__70b_vor=draw;
 draw=function(now){draw__70b_vor(now);
   try{if(!ASH.B||ASH.B!==B||$('view-battle').hidden)return;const T=(now-ASH.t0)/ASH.ms;if(T>1||T<0){if(T>1)ASH.B=null;return}

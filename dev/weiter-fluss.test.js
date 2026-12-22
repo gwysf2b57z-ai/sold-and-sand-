@@ -9,7 +9,7 @@ function serve(){const s=http.createServer((q,r)=>{let p=decodeURIComponent(q.ur
   const r=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));SPEED=400;newGame();showView('world');
    S.roster.push(makeMerc('waechter',{lvl:4}),makeMerc('dieb',{lvl:4}));S.roster.forEach(m=>{m.deployed=true;m.hp=m.maxHp||m.hp});S.towns.slice(0,4).forEach(t=>reveal(t.c,t.r,1));
    startBattle({tpl:1,tier:1,biome:'ebene',reward:300,title:'Test',place:'Eschenrode'});await w(50);if(B.setup)beginFight();
-   const t0=Date.now();while(B&&!B.over&&Date.now()-t0<60000){const u=B.order[B.idx];if(u&&!u.dead&&u.side==='p'&&!B.busy)await runAI(u);await w(20)}await w(800);
+   const t0=Date.now();while(B&&!B.over&&Date.now()-t0<60000){const u=B.order[B.idx];if(u&&!u.dead&&u.side==='p'&&!B.busy)await runAI(u);await w(20)}await w(2600);
    const d=document.querySelector('#overlay-root .dialog');const o={h:d&&d.querySelector('h2').textContent};const b=document.getElementById('ov-weiter');
    o.btn=!!b&&b.offsetParent!==null;o.txt=b?b.textContent:'';o.back=!!document.getElementById('ov-back');o.ziel=wfZiel();o.party=S.party;o.bover=!!(B&&B.over);return o});
   if(OUT)await pg.screenshot({path:path.join(OUT,`weiter-fluss-${label}-sieg.png`)});
