@@ -184,11 +184,12 @@ moveAlong=async function(u){u.walk=true;try{return await moveAlong__71_vor.apply
 /* ---------- Eigene Haltung je Figur ----------
    Fest je Söldner (aus Aussehen, Volk, Laufbahn, Waffe), damit man seine Leute an der Haltung erkennt. */
 const RIG_VOLK={ork:{lean:4,by:1.4,breit:2,tempo:.8},zwerg:{by:.4,breit:1.8,tempo:.85},elf:{lean:-1.5,breit:-1,tempo:.75},goblin:{lean:6,by:2,head:-4,tempo:1.7,unruh:1.7},untot:{lean:5,head:11,tempo:.55,schwank:2.4},nord:{breit:1.2,tempo:.9},echse:{lean:5,by:1.2,tempo:.8},pardel:{by:.8,tempo:1.15},drache:{lean:-1.5,breit:1.6,tempo:.65}};
-/** Ruhehaltungen der Waffe je Waffenart: [hx,hy,wa] (Grundhaltung 44/36.3/0). */
-const RIG_RUHE={langschwert:[[44,36.3,0],[41,28.6,-32],[46,37,64]],schild:[[44,36.3,0],[46,37,62],[45,34,14]],turmschild:[[45,34.5,12],[44,36.3,0]],saebel:[[46,37,62],[40.6,28.6,-34],[44,36.3,4]],
-  zweihaender:[[40.4,29.5,-36],[44,36.3,0],[45,34,8]],streitaxt:[[40.4,29.5,-36],[44,36.3,0]],beil:[[41,29,-34],[45.6,37,66],[44,36.3,0]],hammer:[[41,29,-34],[46,37.2,72],[44,36.3,0]],knueppel:[[41,29,-36],[46,37,70],[44,36.3,0]],flegel:[[41,29.5,-26],[44,36.3,0]],picke:[[41,29,-34],[44,36.3,0]],
+/** Ruhehaltungen der Waffe je Waffenart: [hx,hy,wa] (Grundhaltung 44/36.3/0); wa um -73 = über der Schulter. */
+const RIG_RUHE={langschwert:[[44,36.3,0],[45,33,32],[46,37,64]],schild:[[44,36.3,0],[46,37,62],[45,34,14]],turmschild:[[45,34.5,12],[44,36.3,0]],saebel:[[46,37,62],[45,33,32],[44,36.3,4]],
+  zweihaender:[[46.5,25,-73],[44,36.3,0],[45,34,8]],streitaxt:[[45.5,32,26],[44,36.3,0]],beil:[[47,28,-24],[45.6,37,66],[44,36.3,0]],hammer:[[47,28,-24],[46,37.2,72],[44,36.3,0]],knueppel:[[47,28,-24],[46,37,70],[44,36.3,0]],flegel:[[47,28,-24],[44,36.3,0]],picke:[[47,28,-24],[44,36.3,0]],
   speer:[[44,36.3,-5],[45.6,33.5,3],[41.4,30,-20]],gabel:[[44,36.3,-5],[41.4,30,-22]],glefe:[[44,36.3,-5],[45.6,33.5,3]],dolch:[[44,36.3,20],[45.6,34,48]],wurfspeer:[[44,36.3,-4],[41.4,30,-20]]};
-function rigWesen(v,R){const id=String(v.ref?v.ref.id:v.name)+'|'+R.w;if(v.rW&&v.rW.id===id)return v.rW;const o={look:id},z=i=>lookRnd(o,i),V=RIG_VOLK[v.ref?raceOfBg(v.ref.bg):v.foe&&FOES[v.foe]&&FOES[v.foe].race]||{},L=RIG_RUHE[R.w],boss=v.foe&&FOES[v.foe]&&FOES[v.foe].boss;
+function rigWesen(v,R){const id=String(v.ref?v.ref.id:v.name)+'|'+R.w;if(v.rW&&v.rW.id===id)return v.rW;const o={look:id},z=i=>lookRnd(o,i),V=RIG_VOLK[v.ref?raceOfBg(v.ref.bg):v.foe&&FOES[v.foe]&&FOES[v.foe].race]||{},L=RIG_RUHE[R.w]&&RIG_RUHE[R.w].filter(q=>q[2]>-50||!(R.k<.95||V===RIG_VOLK.zwerg||V===RIG_VOLK.goblin)), // geschultert nur, wo die Klinge hinter dem Kopf hervorschaut
+    boss=v.foe&&FOES[v.foe]&&FOES[v.foe].boss;
   return v.rW={id,ph:z(1)*6.28,tempo:(V.tempo||1)*(.88+z(2)*.26),lean:(V.lean||0)+(boss?-2:0)+(z(3)-.5)*3.4,by:(V.by||0)+z(4)*.5,head:(V.head||0)+(z(5)-.5)*7,schwank:(V.schwank||1),unruh:V.unruh||1,
     // Standbein: ein Fuß weiter vorn, Gewicht auf dem anderen
     flx:-(V.breit||0)-z(6)*1.8,frx:(V.breit||0)+z(7)*2.4,bx:(z(8)-.5)*1.6,ba:(z(9)-.4)*9,w:L?L[Math.floor(z(10)*L.length)]:null,wart:0}}
