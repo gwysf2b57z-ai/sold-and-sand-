@@ -14,7 +14,7 @@ function phonePanel(){
   const u=active();if(!u)return;$('b-round').textContent='R'+B.round;
   const p=B.preview,mine=u.side==='p'&&!B.busy,w=WEAPONS[u.weapon];
   let ob=$('b-order');if(!ob){ob=document.createElement('div');ob.id='b-order';$('map-wrap').before(ob)}
-  ob.innerHTML=B.order.map((x,i)=>`<span class="${x.side} ${i===B.idx?'now':''} ${i<B.idx||x.dead?'done':''}">${esc(x.side==='p'?x.name.split(' ')[0]:x.name.split(' ')[0])}</span>`).join('');
+  ob.innerHTML=B.order.map((x,i)=>`<span class="${x.side} ${i===B.idx?'now':''} ${i<B.idx||x.dead?'done':''}">${esc(x.side==='p'?x.name.split(' ')[0]:x.ruf305||x.name.split(' ')[0])}</span>`).join('');
   {const now=ob.querySelector('.now');if(now)ob.scrollLeft=Math.max(0,now.offsetLeft-ob.clientWidth/3)}
   const selAb=B.mode!=='attack'?abFor(u,B.mode):PH.self?abFor(u,PH.self):null;
   let cost=0;if(p&&p.type==='attack'&&p.ok)cost=apCost(u,p.ab);else if(p&&(p.type==='heal'||p.type==='fx'))cost=abFor(u,B.mode).ap;else if(p&&p.type==='move')cost=p.cost;else if(selAb)cost=selAb.ap;
