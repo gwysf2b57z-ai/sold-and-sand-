@@ -106,7 +106,7 @@ function f3Head(o,a,A,skin,ink){
   if(o.patch&&helm!=='topf'&&helm!=='schaller')g+=`<path d="M29.2 11 H31.4 V12.6 H29.2Z" fill="#111"/><path d="M28 10 L36 12.4" stroke="#111" stroke-width=".5"/>`;
   if(o.bandage)g+=f3P('M27.8 8.6 L36.2 8.6 L36.2 10 L27.8 10Z','#ece6d6',.5)+`<rect x="34.2" y="8.7" width="1.1" height="1.1" fill="#b3301e"/>`;
   return g}
-/* v88: Marken für das Gelenk-Skelett (js/71). Nur wenn FIGRIG an ist, steht vor jedem Körperteil eine Marke;
+/* v89: Marken für das Gelenk-Skelett (js/71). Nur wenn FIGRIG an ist, steht vor jedem Körperteil eine Marke;
    sonst ist das SVG unverändert. */
 let FIGRIG=false;
 const rigM=n=>FIGRIG?`<!--@${n}-->`:'';

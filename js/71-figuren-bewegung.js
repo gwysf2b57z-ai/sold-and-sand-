@@ -1,5 +1,5 @@
 'use strict';
-/* Sold und Stahl – v88: Figuren mit Gelenken (Teil 71, Reihenfolge zählt: nach js/28 und js/70)
+/* Sold und Stahl – v89: Figuren mit Gelenken (Teil 71, Reihenfolge zählt: nach js/28 und js/70)
    Bisher war jede Figur im Kampf EIN Bild, das nur geschoben und gekippt wurde. Jetzt wird dieselbe gemalte
    Figur in Körperteile zerlegt (Marken aus figureSVG3/beastSVG3, js/28) und jedes Teil einzeln bewegt:
    Beine laufen, der Arm holt aus, der Bogen wird gespannt, Getroffene zucken, Gefallene brechen zusammen.

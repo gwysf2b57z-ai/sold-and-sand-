@@ -1,4 +1,4 @@
-// Test v88: Figuren mit Gelenken (js/71). Start: node dev/figuren-bewegung.test.js [ordner-fuer-bilder]
+// Test v89: Figuren mit Gelenken (js/71). Start: node dev/figuren-bewegung.test.js [ordner-fuer-bilder]
 // Prüft Zerlegung aller Waffen/Rüstungen/Völker/Tiere, feste Gelenke, Angriff/Treffer/Block/Laufen/Tod,
 // Blickrichtung, geteilte Teile, „Effekte: wenig“ und Bot-Tempo.
 const {chromium,devices}=require('playwright');const path=require('path'),http=require('http'),fs=require('fs');

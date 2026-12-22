@@ -206,7 +206,7 @@ async function doAttack(a,t,abil){
   if(has(a,'wucht'))w.armor*=1.15;if(has(a,'sprenger'))w.pen+=.1;if(!w.ranged&&dd===2&&has(a,'hebel'))w.armor*=1.2;if(w.ranged&&has(a,'durchschlag'))w.pen+=.15;tWeap(a,t,w);
   if(a.side==='p'){if(w.ranged){if(dd>=5)bumpStyle(a,'far');if(dd<=3)bumpStyle(a,'near')}else{if(dd===2)bumpStyle(a,'reach');if(flanked)bumpStyle(a,'flank')}}
   const[ax,ay]=center(a.c,a.r),[tx,ty]=center(t.c,t.r);
-  // v88: Die Figur holt sichtbar aus (js/71); wut = ms bis Treffer oder Abschuss, 0 = alte Darstellung
+  // v89: Die Figur holt sichtbar aus (js/71); wut = ms bis Treffer oder Abschuss, 0 = alte Darstellung
   const wut=typeof rigAttack==='function'?rigAttack(a,t,w):0;if(wut)await sleep(wut);
   if(w.ranged){B.proj={from:[ax,ay-HS*.7],to:[tx,ty-HS*.5],t0:performance.now(),dur:D(320),kind:projKind(w,a)};await sleep(D(320))}
   else if(!wut){a.lunge={dx:(tx-ax)*.3,dy:(ty-ay)*.3,t0:performance.now(),dur:D(FXLOW?260:320)};await sleep(D(FXLOW?140:200));fxSlash(t,a)}
