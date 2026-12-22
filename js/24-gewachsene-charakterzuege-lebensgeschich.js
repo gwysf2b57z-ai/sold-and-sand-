@@ -120,7 +120,7 @@ function apPips(u,cost){let s='';for(let i=0;i<Math.max(u.apMax,u.ap);i++){const
 function unitCard(u,cost){
   const w=WEAPONS[u.weapon],jb=u.side==='p'?JOBS[u.job]:null;
   return `<div class="unitcard ${team(u)!=='p'?'enemy':''}">
-    <div class="merc-head">${u.ref&&portOf(u.ref)?smallFig(u.ref):''}<span class="fig small" ${u.ref&&portOf(u.ref)?'style="display:none"':''}>${figureSVG(u.ref?figOf(u.ref):{side:u.side,foe:u.foe,look:u.name,job:u.job,weapon:u.weapon,armor:u.armorKey,race:u.foe&&FOES[u.foe].race})}</span><div class="who"><h3>${esc(u.name)}</h3><p class="sub">${u.side==='p'?(jb.name+' · Stufe '+u.lvl):'Feind · '+ARMORS[u.armorKey].name}</p></div></div>
+    <div class="merc-head">${u.ref&&portOf(u.ref)?smallFig(u.ref):''}<span class="fig small" ${u.ref&&portOf(u.ref)?'style="display:none"':''}>${figureSVG(u.ref?figOf(u.ref):{side:u.side,foe:u.foe,look:u.art305||u.name,job:u.job,weapon:u.weapon,armor:u.armorKey,race:u.foe&&FOES[u.foe].race})}</span><div class="who"><h3>${esc(u.name)}</h3><p class="sub">${u.side==='p'?(jb.name+' · Stufe '+u.lvl):'Feind · '+ARMORS[u.armorKey].name}</p></div></div>
     <div class="bars">${bar('hp','Leben',Math.round(u.hp),u.hpMax)}${bar('ar','Rüstung',Math.round(u.armor),u.armorMax)}</div>${u.ref?injChips(u.ref):''}
     <div class="card-row"><span class="label">Moral</span><span class="num" style="color:${mstate(u)[2]}">${Math.round(u.morale)} · ${mstate(u)[1]}</span></div>
     <div class="card-row"><span class="label">Aktionspunkte</span><span class="num">${u.ap}/${u.apMax}</span></div>

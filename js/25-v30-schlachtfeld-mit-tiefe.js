@@ -104,9 +104,12 @@ window.addEventListener('resize',()=>{if(B&&!$('view-battle').hidden)resize();if
 function unitPos(u,now){
   let x,y;if(u.anim){const k=clamp((now-u.anim.t0)/u.anim.dur,0,1);x=u.anim.from[0]+(u.anim.to[0]-u.anim.from[0])*k;y=u.anim.from[1]+(u.anim.to[1]-u.anim.from[1])*k-Math.sin(k*Math.PI)*HS*.15}else[x,y]=center(u.c,u.r);
   if(u.lunge){const k=(now-u.lunge.t0)/u.lunge.dur;if(k>=1)u.lunge=null;else{const s=FXLOW?Math.sin(k*Math.PI):k<.32?-.28*Math.sin(k/.32*Math.PI):Math.sin((k-.32)/.68*Math.PI);x+=u.lunge.dx*s;y+=u.lunge.dy*s}}
+  if(u.act&&typeof rigShift==='function'){const q=rigShift(u,now);x+=q[0];y+=q[1]}
   for(const kk of['knock','dodge']){const q=u[kk];if(!q)continue;const k=(now-q.t0)/q.dur;if(k>=1){u[kk]=null;continue}const s=kk==='knock'?(k<.25?k/.25:1-(k-.25)/.75):Math.sin(k*Math.PI);x+=q.dx*s;y+=q.dy*s}
   return[x,y];
 }
+/** Zeichenbreite einer Figur im Kampf (lebend und gefallen gleich). */
+const figBreite=v=>HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.15:v.nem!=null?1.1:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1.08:1.44);
 /* Effekte */
 function fxHit(t,hp,arm,sev){
   if(sev==null)sev=hitSev(t,hp,arm);const tier=sevTier(sev);
@@ -183,11 +186,12 @@ function draw(now){
   // Gefallene
   if(typeof drawBlood==='function')drawBlood(ctx);
   if(typeof zielZeichnen302==='function')zielZeichnen302(ctx,now);
-  for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75*(lookW(d.weapon)==='biss'?1:1.3);const img=figBmp(d.ref?figOf(d.ref):{side:d.side,foe:d.foe,look:d.name,job:d.job,weapon:d.weapon,armor:d.armorKey,race:d.foe&&FOES[d.foe].race},true,fw,k>=1&&!d.downed?'grey':'',true);
+  for(const d of B.units.filter(x=>x.dead&&!x.fled)){const[x,y]=center(d.c,d.r);const k=clamp((now-(d.deathT||0))/450,0,1),fw=HS*1.75*(lookW(d.weapon)==='biss'?1:1.3);const fo=d.ref?figOf(d.ref):{side:d.side,foe:d.foe,look:d.art305||d.name,job:d.job,weapon:d.weapon,armor:d.armorKey,race:d.foe&&FOES[d.foe].race};
+    const rig=typeof rigCorpse==='function'&&rigCorpse(ctx,d,{...fo,side:d.side==='p'?'p':'e',worn:2},x+(((d.c*7+d.r*3)%3)-1)*HS*.12,y+HS*.38+(((d.c+d.r*5)%3)-1)*HS*.05,figBreite(d),now);const img=rig?null:figBmp(fo,true,fw,k>=1&&!d.downed?'grey':'',true);
     if(k>=1&&!d.dusted){d.dusted=1;fxDust(x+(d.side==='e'?1:-1)*fw*.45,y+HS*.35)}
     if(k>=1&&typeof drawDropped==='function')drawDropped(ctx,d,x,y+HS*.35,fw);
     if(img){const ox=(((d.c*7+d.r*3)%3)-1)*HS*.16*k,oy=(((d.c+d.r*5)%3)-1)*HS*.06*k;ctx.save();if(k>.3){ctx.fillStyle=`rgba(10,8,6,${.32*k})`;ctx.beginPath();ctx.ellipse(x+ox,y+HS*.38+oy,fw*.46,HS*.2,0,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.translate(x+ox,y+HS*.35+oy);ctx.rotate((d.side==='e'?1:-1)*k*Math.PI/2*.92);if(d.side==='e')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.95,fw,fw);ctx.restore()}}
-  B.xray=null;const live=B.units.filter(x=>!x.dead).map(v=>[v,unitPos(v,now)]).sort((a,b)=>a[1][1]-b[1][1]);
+  B.xray=null;const live=B.units.filter(x=>!x.dead).map(v=>[v,unitPos(v,now)]).sort((a,b)=>a[1][1]+(a[0].act?HS*.6:0)-b[1][1]-(b[0].act?HS*.6:0));
   for(const[v,[x,y0]]of live){
     const bob=v.anim?0:Math.sin(now/600+v.c*1.7+v.r)*HS*.02,y=y0,gy=y+HS*.42;
     const sc={p:'#80a8bf',a:'#7fc46a',e:'#c44b31',f:'#b07ad8'}[v.side];
@@ -198,9 +202,12 @@ function draw(now){
     if(v.foe&&FOES[v.foe]&&FOES[v.foe].boss&&!FXLOW&&isFinite(x)&&isFinite(gy)&&isFinite(HS)){const pu=.75+.25*Math.sin(now/420);ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(x,gy,HS*.2,x,gy,HS*.95);gr.addColorStop(0,`rgba(255,140,50,${.38*pu})`);gr.addColorStop(.6,`rgba(220,70,20,${.22*pu})`);gr.addColorStop(1,'rgba(200,50,10,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x,gy,HS*.95,HS*.38,0,0,7);ctx.fill();ctx.restore();ctx.strokeStyle=`rgba(255,150,60,${.75*pu})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,gy,HS*.62,HS*.25,0,0,7);ctx.stroke()}
     if(!FXLOW){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+HS*.16,gy+HS*.04,HS*.5,HS*.16,-.08,0,7);ctx.fill()}
     const fl=v.flash&&now-v.flash<200;
-    const fw=HS*(v.foe==='wolf'?1.72:v.foe==='rudelfuehrer'?2.15:1.98)*(v.foe&&FOES[v.foe].boss?1.15:v.nem!=null?1.1:1)*(lookW(v.weapon)==='biss'||v.foe==='sumpfschleicher'?1.08:1.44);
-    const img=figBmp(v.ref?{...figOf(v.ref),worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0}:{side:v.side==='p'?'p':'e',foe:v.foe,look:v.name,worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0,job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race},true,fw,fl?'flash':'',true);
-    if(v===u&&img)B.xray={img,x,y:gy+HS*.03+bob,fw,flip:team(v)!=='p',gy};
+    const fw=figBreite(v);
+    const fo=v.ref?{...figOf(v.ref),worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0}:{side:v.side==='p'?'p':'e',foe:v.foe,look:v.art305||v.name,worn:v.hp<v.hpMax*.4?2:v.hp<v.hpMax*.75?1:0,job:v.job,weapon:v.weapon,armor:v.armorKey,race:v.foe&&FOES[v.foe].race};
+    const rig=typeof rigDraw==='function'&&rigDraw(ctx,v,fo,x,gy+HS*.03,fw,now,v===u&&!B.over);
+    const img=rig?null:figBmp(fo,true,fw,fl?'flash':'',true);
+    // Umriss nur in Ruhe: er zeigt das Standbild und passt nicht zu Schlag oder Lauf
+    if(v===u&&!v.act&&!v.anim)B.xray={get img(){return img||figBmp(fo,true,fw,'',true)},x,y:gy+HS*.03+(rig?0:bob),fw,flip:rig?(v.face||(team(v)==='p'?1:-1))<0:team(v)!=='p',gy};
     if(img){const vp=typeof victPose==='function'?victPose(v,now):0;ctx.save();ctx.translate(x,gy+HS*.03+bob-vp*HS*.1);if(vp)ctx.scale(1+vp*.03,1+vp*.03);if(team(v)!=='p')ctx.scale(-1,1);ctx.drawImage(img,-fw/2,-fw*.955,fw,fw);if(v.stuck)drawStuck(ctx,v,fw);ctx.restore()}
     coverFront(ctx,v,x,gy,now);
     if(v.guard){ctx.strokeStyle='rgba(230,190,100,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,gy-fw*.45,fw*.5,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
