@@ -19,3 +19,18 @@ function openPortrait(id){const m=S.roster.find(x=>x.id===id);if(!m)return;const
     <div style="margin-top:.7rem"><button type="button" id="pt-close">Schließen</button></div>`,true);
   $('overlay-root').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{m.portrait=b.dataset.pt||undefined;if(!m.portrait)delete m.portrait;save();closeOverlay();renderCamp()});
   $('pt-close').onclick=()=>closeOverlay()}
+
+/* Mehr Namen (Teil 305): Vor- und Nachnamen, keine doppelten in Kompanie und Anwerbeliste. */
+(function(){
+  const F=['Aldus','Alwin','Benno','Bodo','Burkhard','Detlef','Dietrich','Eberhard','Eckart','Emmerich','Ewald','Friedhelm','Gebhard','Gernot','Gottschalk','Götz','Gunther','Hanno','Hasso','Heribert','Hinrich','Joachim','Kilian','Klaas','Kuno','Leberecht','Lothar','Ludolf','Markwart','Meinolf','Mertin','Niklas','Oswin','Otmar','Pankraz','Radolf','Reimar','Rupert','Sebald','Siegbert','Thilo','Ulrich','Veit','Walram','Wendel','Wenzel','Widukind','Wieland','Wilfried','Winrich','Wolfhart','Zacharias'];
+  const W=['Agnes','Almut','Berta','Dorothea','Edeltraut','Elsbeth','Frieda','Gisela','Hadwig','Heilwig','Hiltrud','Ida','Jutta','Katrein','Luitgard','Mechthild','Notburga','Ottilie','Richenza','Roswitha','Sieglinde','Swanhild','Thekla','Ursel','Walburga','Wibke'];
+  const L=['Abendroth','Altwasser','Amsel','Bachmeier','Bärlapp','Barthels','Beinlich','Birkner','Bleicher','Bogner','Bruchsal','Buchholz','Dachs','Distelrath','Drescher','Eberlein','Eichhorst','Fährmann','Faulhaber','Finsterwald','Flachsbart','Fuhrmann','Gabler','Gerber','Glöckner','Grubinger','Haberkorn','Habicht','Hammerschlag','Hartung','Heidkamp','Hinkefuß','Holzapfel','Hungerbühl','Igelmoor','Kaltenbach','Karg','Kerbholz','Kienspan','Klingbeil','Kohlhaupt','Köhler','Krummacher','Kupferberg','Langbein','Lederer','Lindwurm','Löffler','Mager','Mehlhorn','Moosbrugger','Nagel','Nebelung','Notnagel','Ochsenknecht','Pfeffersack','Pflugbeil','Quast','Rabenstein','Reisig','Rostock','Rübsam','Sattler','Schandau','Scharfenberg','Schlehdorn','Schmalhans','Seiler','Siebenrock','Spieß','Steinfurt','Stoppelkamp','Strohschneider','Sturmfels','Teuerkauf','Torfstecher','Übelacker','vom Berg','vom Ried','von der Furt','Wagenknecht','Wackernagel','Wassermann','Weißdorn','Wiedehopf','Zahnlos','Zaunkönig','Zeidler','Zimmerer','Zundel'];
+  const dazu=(ziel,neu)=>neu.forEach(n=>{if(!ziel.includes(n))ziel.push(n)});
+  // Danach sind rund 29 % der menschlichen Vornamen weiblich (vorher 17 %)
+  dazu(FIRST,F);dazu(FIRST,W);dazu(LAST,L);W.forEach(n=>FEM.add(n));
+})();
+/** Vorname, der in Kompanie und Anwerbeliste noch nicht vorkommt; Nachname ebenso. */
+function name305(b){const V=b.names?b.names[0]:FIRST,N=b.names?b.names[1]:LAST;
+  const da=[];try{(S.roster||[]).forEach(m=>da.push(m.name));(S.towns||[]).forEach(t=>(t.recruits||[]).forEach(m=>da.push(m.name)))}catch(e){/* Spielstand noch im Aufbau */}
+  const teil=(l,i)=>{const frei=l.filter(x=>!da.some(n=>i?String(n).endsWith(' '+x):String(n).startsWith(x+' ')));return pick(frei.length?frei:l)};
+  return teil(V,0)+' '+teil(N,1)}

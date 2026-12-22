@@ -59,7 +59,7 @@ function rigTeileZeichnen__323(ctx,R,p,M,ppu,ohneWaffe,tot){if(!R.gf)return rigT
     if(n==='offh'&&/bogen/.test(R.w))rigSehne(ctx,R,p,M)}}
 rigTeileZeichnen=rigTeileZeichnen__323;
 /** Jeder Feind behält im Kampf sein eigenes Gesicht: das bisher am wenigsten gezeigte seines Volkes, nie das eines eigenen Söldners. */
-function gfFeind(v,o){if(!o||o.pt||o.side!=='e'||!B)return;if(!v.gfPt||v.gfB!==B){const r=gfRasse(o),L=gfFremd(Object.keys(GF_MASS.kopf).filter(k=>PORTRAITS[k]&&PORTRAITS[k].race===r),o);if(!L.length)return;
+function gfFeind(v,o){if(!o||o.pt||o.side!=='e'||!B)return;if(!v.gfPt||v.gfB!==B){const r=gfRasse(o),L0=Object.keys(GF_MASS.kopf).filter(k=>PORTRAITS[k]&&PORTRAITS[k].race===r),Ls=v.sex305?L0.filter(k=>PORTRAITS[k].sex===v.sex305):L0,L=gfFremd(Ls.some(k=>!S.roster.some(m=>m.portrait===k))?Ls:L0,o);if(!L.length)return; // sex305: Gesicht passt zum Rufnamen (js/305)
     const n={};for(const u of B.units)if(u.gfPt&&u.gfB===B)n[u.gfPt]=(n[u.gfPt]||0)+1;const h=gfZahl(v.name+'|'+v.c+'|'+v.r);v.gfPt=L.map((k,i)=>[k,(n[k]||0)*100+(i+h)%L.length]).sort((a,b)=>a[1]-b[1])[0][0];v.gfB=B}
   o.pt=v.gfPt}
 const rigDraw__323_vor=rigDraw;rigDraw=function(ctx,v,o){gfFeind(v,o);return rigDraw__323_vor.apply(this,arguments)};

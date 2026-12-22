@@ -170,7 +170,7 @@ function drawWorld(now){
   const vg=ctx.createRadialGradient(Wd/2,Hd/2,Math.min(Wd,Hd)*.35,Wd/2,Hd/2,Math.max(Wd,Hd)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(90,60,25,.42)');ctx.fillStyle=vg;ctx.fillRect(0,0,Wd,Hd);
   // Übersichtskarte
   if(W.mmDirty||!W.mm||W.mm.width!==WC||W.mm.height!==WR)buildMinimap();
-  const mw=Math.min(Wd<600?110:170,WC*2.2),mh=mw*WR/WC*(1.5/SQ3),mx=Wd-mw-10,my=Hd-mh-10;
+  const mw=Math.min(Wd<600?110:170,WC*2.2),mh=mw*WR/WC*(1.5/SQ3),mx=Wd-mw-10,my=W.mmY!=null?W.mmY:Hd-mh-10;
   ctx.fillStyle='rgba(236,224,194,.95)';ctx.fillRect(mx-4,my-4,mw+8,mh+8);ctx.strokeStyle='#23180e';ctx.lineWidth=1.5;ctx.strokeRect(mx-4.5,my-4.5,mw+9,mh+9);
   ctx.imageSmoothingEnabled=false;ctx.drawImage(W.mm,mx,my,mw,mh);ctx.imageSmoothingEnabled=true;
   const[ww,wh]=worldPx();ctx.strokeStyle='rgba(140,31,20,.9)';ctx.lineWidth=1.2;ctx.strokeRect(mx+clamp(cam.x/ww,0,1)*mw,my+clamp(cam.y/wh,0,1)*mh,Math.min(1,Wd/ww)*mw,Math.min(1,Hd/wh)*mh);

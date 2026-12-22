@@ -98,5 +98,14 @@
  "js/101-dem-tod-entrissen.js",
  "js/102-wiederaufbau.js",
  "js/103-neu-sammeln.js",
- "js/300-sicherung.js"
+ "js/300-sicherung.js",
+ "js/301-schlachtfelder.js",
+ "js/302-kampfziele.js",
+ "js/303-auftraege.js",
+ "js/304-gegnerverhalten.js",
+ "js/305-namen.js",
+ "js/306-erster-kampf.js",
+ "js/307-musik.js",
+ "js/308-grosse-karte.js",
+ "js/309-kompanie-aufgeraeumt.js"
 ]
