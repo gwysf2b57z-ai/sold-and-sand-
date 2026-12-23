@@ -38,11 +38,11 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
     o.evNah=+akErwartung(nah).toFixed(4);o.evFern=+akErwartung(fern).toFixed(4);
     const gw=akGewichte(fern);o.evFernPassend=+akErwartung(fern,cs=>{let b=0,bv=-1;cs.forEach((c,i)=>{const v=akNorm(c)*(gw[c.k]>=2?1:.5);if(v>bv){bv=v;b=i}});return b}).toFixed(4);
     let fernOben=0;for(let i=0;i<300;i++)if(akZiehe(fern).some(c=>c.k==='rs'))fernOben++;o.fernAnteil=fernOben/300;
-    const g1=Object.keys(PERKS).every(k=>AK_CFG.werte[k][1]===({hp:6,ms:4,rs:4,md:3,rd:3,init:6})[k]);o.gutGleichFest=g1;
-    m.points=1;const ms0=m.ms;PERKS.ms.f(m);m.points--;o.bot=m.ms===ms0+4&&m.points===0;
+    const g1=Object.keys(PERKS).every(k=>AK_CFG.werte[k][1]===({hp:9,ms:6,rs:6,md:5,rd:5,init:9})[k]);o.gutGleichFest=g1;
+    m.points=1;const ms0=m.ms;PERKS.ms.f(m);m.points--;o.bot=m.ms===ms0+6&&m.points===0;
     o.sog=typeof window.SOG_EXTRA==='function'?window.SOG_EXTRA():-1;return o},a.id);
   const o={...a,...b};
-  const ok=o.alteKnoepfe===0&&o.kartenKnopf&&o.layer&&o.verdeckt===3&&o.offen===3&&o.mdPlus===5&&o.punkte===1&&o.naechste&&o.zu&&o.liegenBleiben
+  const ok=o.alteKnoepfe===0&&o.kartenKnopf&&o.layer&&o.verdeckt===3&&o.offen===3&&o.mdPlus===8&&o.punkte===1&&o.naechste&&o.zu&&o.liegenBleiben
     &&o.ergAlt===0&&o.ergKnopf&&o.alleAuf===3&&o.ergFertig&&o.evNah>.97&&o.evNah<1.03&&o.evFern>.97&&o.evFern<1.03&&o.evFernPassend<=o.evFern&&o.fernAnteil>.7&&o.gutGleichFest&&o.bot&&o.sog>=2&&!errs.length;
   if(!ok)bad++;console.log(ok?'OK ':'!! ',label,JSON.stringify(o),errs.join(' | '));
   // Bild der Erinnerung im Bogen (Knopf)

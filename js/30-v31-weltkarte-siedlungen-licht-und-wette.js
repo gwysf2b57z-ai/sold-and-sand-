@@ -43,7 +43,12 @@ function warCamp(ctx,x,y,HS,now){const pr=.5+.5*Math.sin(now/330);ctx.strokeStyl
 function todOf(h){h=((h%24)+24)%24;const night=h<5||h>=21?1:h<7?(7-h)/2:h>=19?(h-19)/2:0;const warm=Math.max(0,1-Math.abs(h-6.2)/1.4,1-Math.abs(h-19.3)/1.4);return{night:clamp(night,0,1),warm:clamp(warm,0,1),h}}
 const TOD_N=h=>h<5||h>=21?'Nacht':h<8?'Morgen':h<12?'Vormittag':h<14?'Mittag':h<18?'Nachmittag':'Abend';
 const WX_N={klar:'Klar',regen:'Regen',schnee:'Schnee',nebel:'Nebel',asche:'Ascheregen'};
-function wxAt(c,r){const v=volkAt(c,r),t=wtile(c,r)||{};const h=hash2(S.day,VKEYS.indexOf(v)+5,(S.seed|0)%997);
+/** Licht und Wetter laufen langsamer als der Kalender (rein optisch): Zwischen zwei Kämpfen vergehen oft mehrere
+    Spieltage, im Takt der echten Uhr wechselten Tag und Nacht dabei drei- bis sechsmal. */
+const LICHT={tempo:5,start:8,wetterTage:3};
+/** Stunde (0 bis 24) für die Darstellung von Tag und Nacht. */
+function lichtStunde(){const h=((S.day||1)-1)*24+(S.hours==null?12:S.hours);return(LICHT.start+h/LICHT.tempo)%24}
+function wxAt(c,r){const v=volkAt(c,r),t=wtile(c,r)||{};const h=hash2(Math.floor((S.day||0)/LICHT.wetterTage),VKEYS.indexOf(v)+5,(S.seed|0)%997);
   const tab=v==='nord'?[['schnee',.5],['nebel',.15]]:v==='drache'?[['asche',.55]]:v==='echse'||t.t==='sumpf'?[['nebel',.35],['regen',.3]]:v==='untot'?[['nebel',.5]]:v==='elf'?[['regen',.25],['nebel',.15]]:t.t==='berg'?[['schnee',.35]]:[['regen',.22],['nebel',.08]];
   let a=0;for(const[k,p]of tab){a+=p;if(h<a)return k}return'klar'}
 function wxParts(ctx,now,W,H,wx,str){if(FXLOW&&wx!=='nebel')str*=.5;
@@ -58,7 +63,7 @@ function todShade(ctx,W,H,T,lights,str){if(T.warm>0){ctx.fillStyle=`rgba(255,140
   if(T.night>0){ctx.fillStyle=`rgba(10,18,48,${str*T.night})`;ctx.fillRect(0,0,W,H);ctx.save();ctx.globalCompositeOperation='lighter';for(const[x,y,r]of lights){const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,`rgba(255,190,100,${.32*T.night})`);g.addColorStop(1,'rgba(255,190,100,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}ctx.restore()}}
 /** v58.1: Tageszeit auf der Karte gleitet weich nach. Beim Reisen springt S.hours je Feld um 3-8 Stunden;
     früher flackerte die Karte dadurch bei jedem Schritt zwischen Tag und Nacht. Während der Bewegung bleibt das Licht stehen. */
-function worldHour(){const tgt=((((S.hours==null?12:S.hours)%24)+24)%24),now=performance.now(),dt=Math.min(100,now-(W.hT||now));W.hT=now;
+function worldHour(){const tgt=lichtStunde(),now=performance.now(),dt=Math.min(100,now-(W.hT||now));W.hT=now;
   if(W.hShow==null){W.hShow=tgt;return tgt}if(W.moving)return W.hShow;
   const d=((tgt-W.hShow)%24+36)%24-12;if(Math.abs(d)<.01){W.hShow=tgt;return tgt}
   W.hShow=((W.hShow+Math.sign(d)*Math.min(Math.abs(d),dt*Math.max(.003,Math.abs(d)/800)))%24+24)%24;return W.hShow}
@@ -68,7 +73,7 @@ function worldLight(ctx,now,HS,seen,cam,Wd,Hd){
   if(T.night>0||T.warm>0){const L=[];for(const t of S.towns){if(!seen(t.c,t.r))continue;const[x,y]=wcenter(t.c,t.r);if(x<cam.x-80||x>cam.x+Wd+80||y<cam.y-80||y>cam.y+Hd+80)continue;L.push([x-cam.x,y-cam.y,HS*(2+tsz(t)*.4)])}const[px,py]=wcenter(S.party.c,S.party.r);L.push([px-cam.x,py-cam.y,HS*1.6]);todShade(ctx,Wd,Hd,T,L,.5)}
   ctx.restore();
   if(wx!=='klar')wxParts(ctx,now,Wd,Hd,wx,1);
-  const lbl=`${TOD_N(T.h)} · ${WX_N[wx]}`;ctx.font=`600 11px 'Alegreya Sans', sans-serif`;const tw=ctx.measureText(lbl).width+14;ctx.fillStyle='rgba(243,232,204,.94)';ctx.fillRect(8,8,tw,20);ctx.strokeStyle='#23180e';ctx.lineWidth=1;ctx.strokeRect(8.5,8.5,tw-1,19);ctx.fillStyle='#23180e';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(lbl,15,18.5)}
-function battleLight(ctx,now,W,H){if(!B)return;if(B.wx===undefined){try{B.wx=S.party?wxAt(S.party.c,S.party.r):'klar';}catch(e){B.wx='klar'}}if(B.hour===undefined)B.hour=S&&S.hours!=null?S.hours:12;
+  const lbl=WX_N[wx];ctx.font=`600 11px 'Alegreya Sans', sans-serif`;const tw=ctx.measureText(lbl).width+14;ctx.fillStyle='rgba(243,232,204,.94)';ctx.fillRect(8,8,tw,20);ctx.strokeStyle='#23180e';ctx.lineWidth=1;ctx.strokeRect(8.5,8.5,tw-1,19);ctx.fillStyle='#23180e';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(lbl,15,18.5)}
+function battleLight(ctx,now,W,H){if(!B)return;if(B.wx===undefined){try{B.wx=S.party?wxAt(S.party.c,S.party.r):'klar';}catch(e){B.wx='klar'}}if(B.hour===undefined)B.hour=S?lichtStunde():12;
   const T=todOf(B.hour);if(T.night>0||T.warm>0){const L=B.units.filter(u=>!u.dead&&u.side!=='e').slice(0,4).map(u=>{const[x,y]=center(u.c,u.r);return[x,y-HS*.3,HS*1.6]});todShade(ctx,W,H,T,L,B.wx==='schnee'?.5:.32)}
   if(B.wx&&B.wx!=='klar'&&!(B.wx==='nebel'&&biomeOf().amb==='fog'))wxParts(ctx,now,W,H,B.wx,.8)}

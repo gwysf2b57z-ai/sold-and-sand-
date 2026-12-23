@@ -23,7 +23,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
     const R0=S.renown||0;startBattle({foes:['dieb','dieb'],tier:0,biome:'ebene',reward:100,title:'Wagnis',place:'Eschenrode',wag67:{sk:1,plus:1,ref:10,refHp:10,ruhm:5}});await w(50);if(B.setup)beginFight();await w(50);
     B.units.filter(u=>u.side!=='p').forEach(u=>{u.dead=true;u.hp=0;u.killedBy=S.roster[0].id});finishBattle('win');await w(1300);
     o.n1=S.troph81.length;o.t1=S.troph81[0]&&(S.troph81[0].typ+'|'+S.troph81[0].sieger+'|'+S.troph81[0].d);o.sieger=S.roster[0].name+'|'+S.day;
-    o.toast=(document.querySelector('.tw81-toast')||{}).textContent||'';try{closeOverlay()}catch(e){}B=null;
+    o.toast=[...document.querySelectorAll('details.abk-more .leise340')].map(x=>x.textContent).join(' ');/* seit v97 im Bericht statt Einblendung */try{closeOverlay()}catch(e){}B=null;
     // Bonus je 5
     for(let i=0;i<3;i++)tw81Add({typ:['nem','herold','boss'][i],name:['Grimwald der Hagere','Glutherold Varn','Räuberhauptmann'][i],sieger:S.roster[1%S.roster.length].name});
     o.b4=S.troph81b;const R4=S.renown;o.msg5=tw81Add({typ:'koenig',name:'Der Aschenkönig',sieger:S.roster[0].name}).join();o.b5=S.troph81b;o.ruhm=S.renown-R4;

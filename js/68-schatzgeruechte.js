@@ -8,7 +8,7 @@
 /** Stellschrauben (Schatzgerüchte). */
 const GER68={
   maxOffen:2,          // höchstens so viele offene Gerüchte
-  tageVoll:24,         // Chance je Sieg = Tage seit letztem Gerücht / tageVoll (bei häufigen Siegen ~ alle 12 Tage)
+  tageVoll:60,         // Chance je Sieg = Tage seit letztem Gerücht / tageVoll
   chanceMax:.9,
   abstand:[8,16],      // Entfernung des Horts vom Trupp (Felder)
   lohn:[200,450],      // Gold aus dem Hort zusätzlich zum Stück

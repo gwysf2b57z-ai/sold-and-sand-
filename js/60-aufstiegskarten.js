@@ -18,7 +18,7 @@ const AK_CFG={
   /** Anteil je Seltenheit: gewöhnlich, gut, selten. */
   anteil:[.68,.26,.06],
   /** Wert je Steigerung und Seltenheit. Die mittlere Spalte ist der bisherige feste Punkt (PERKS). */
-  werte:{hp:[4,6,9],ms:[3,4,6],rs:[3,4,6],md:[2,3,5],rd:[2,3,5],init:[4,6,9]},
+  werte:{hp:[6,9,14],ms:[4,6,9],rs:[4,6,9],md:[3,5,8],rd:[3,5,8],init:[6,9,14]},
   /** Ziehgewichte nach Spielweise. */
   gewNah:{ms:3,md:2,hp:2,init:1,rd:.7,rs:.3},
   gewFern:{rs:3,rd:2,init:1.5,hp:1,md:.7,ms:.3},
