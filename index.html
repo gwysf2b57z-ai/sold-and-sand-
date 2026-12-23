@@ -602,6 +602,8 @@ button.wide{width:100%}
   body.in-battle .bhead{margin-bottom:.2rem}
 }
 /* ---- v46: Handy hochkant: Schlachtfeld groß, Steuerleiste unten ---- */
+#alle342{display:flex;gap:.4rem}
+#alle342 button{flex:1;min-height:36px;padding:.35rem .6rem;font-size:.85rem}
 #b-order,#b-zoom,#b-flee{display:none}
 @media (max-width:700px) and (orientation:portrait){
   body.in-battle{overflow:hidden;padding:0}
@@ -624,7 +626,7 @@ button.wide{width:100%}
   body.in-battle .map-wrap{display:block!important}
   body.in-battle .map-wrap canvas{display:block;margin:0 auto!important;max-width:none!important;max-height:none!important;flex:none}
   body.in-battle .map-col,body.in-battle .panel,body.in-battle .map-wrap{width:100%;min-width:0;box-sizing:border-box}
-  body.in-battle .panel{flex:none;height:184px;max-height:none;overflow-y:auto;overscroll-behavior:contain;gap:5px!important;box-sizing:border-box}
+  body.in-battle .panel{flex:none;height:214px;max-height:none;overflow-y:auto;overscroll-behavior:contain;gap:5px!important;box-sizing:border-box}
   body.in-battle .bhead{height:34px;overflow:hidden;box-sizing:border-box}
   body.in-battle #b-order{height:22px;box-sizing:border-box;align-items:center}
   .dk-log.open{max-height:none!important}
@@ -976,6 +978,7 @@ body.gs .overlay .dialog{animation:none}
 <script src="js/311-kompanie-auf-einen-blick.js"></script>
 <script src="js/340-ruhe.js"></script>
 <script src="js/341-schwierigkeit.js"></script>
+<script src="js/342-alle-befehle.js"></script>
 
 <script>
 /* ===== v58: Oberfläche (Handy-Leiste, ☰-Menü, Lage-Block der Weltkarte, Söldnerbogen, Proviant-Warnung) ===== */

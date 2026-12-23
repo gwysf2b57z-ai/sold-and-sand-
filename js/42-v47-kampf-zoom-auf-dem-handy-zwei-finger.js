@@ -18,7 +18,7 @@ function phApplyZoom(z,ax,ay){const w=$('map-wrap'),s=phSizer();if(!phoneB()){s.
 }
 function phSaveZ(){try{localStorage.setItem('soldundstahl-z',String(PH.z))}catch(e){}}
 /* Grundgröße fürs Handy: immer die „Nah“-Größe rendern, Zoom passiert per Skalierung */
-phoneHS=function(wrap,avail){const ah=Math.max(160,window.innerHeight-262);const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1));return Math.max(16,Math.min(hsH,48))};
+phoneHS=function(wrap,avail){const ah=Math.max(160,window.innerHeight-292);const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1));return Math.max(16,Math.min(hsH,48))};
 const resize__42_vor=resize;
 function resize__42(){resize__42_vor.apply(this,arguments);if(phoneB()){const r=$('map-wrap').getBoundingClientRect();phApplyZoom(PH.z,r.left+(PH.offX||0),r.top+(PH.offY||0))}else phApplyZoom(1)}
 resize=resize__42;
@@ -81,7 +81,7 @@ slotsWire=slotsWire__42;
 
 /* v52: Handy hochkant: Schlachtfeld 7 breit, 10-13 hoch (passend zur Bildschirmhöhe), sonst 10 x 7 */
 const startBattle__42b_vor=startBattle;
-function startBattle__42b(){if(phoneB()){COLS=7;SETUP_COLS=2;const ah=window.innerHeight-262,aw=window.innerWidth-12;ROWS=clamp(Math.floor((ah/aw*SQ3*7.5-3.1)/1.5)+1,10,13)}else{COLS=10;ROWS=7;SETUP_COLS=3}if(cv)cv.width=0;return startBattle__42b_vor.apply(this,arguments)}
+function startBattle__42b(){if(phoneB()){COLS=7;SETUP_COLS=2;const ah=window.innerHeight-292,aw=window.innerWidth-12;ROWS=clamp(Math.floor((ah/aw*SQ3*7.5-3.1)/1.5)+1,10,13)}else{COLS=10;ROWS=7;SETUP_COLS=3}if(cv)cv.width=0;return startBattle__42b_vor.apply(this,arguments)}
 startBattle=startBattle__42b;/* v56: Kampf neu beginnen (Stand vom Kampfbeginn wiederherstellen) */
 let RESTART=null,RS_NOW=false,rsArm=false;
 const startBattle__42c_vor=startBattle;
