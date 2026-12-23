@@ -3,7 +3,7 @@
 /* ================= v46: Handy hochkant: großes Schlachtfeld, Daumen-Steuerung ================= */
 let phoneHS,phoneCenter;const phoneB=()=>!!(window.matchMedia&&matchMedia('(max-width:700px) and (orientation:portrait)').matches);
 const PH={zoom:(()=>{try{return localStorage.getItem('soldundstahl-zoom')||'nah'}catch(e){return 'nah'}})(),det:false,log:false,self:null};
-phoneHS=function(wrap,avail){const ah=Math.max(160,Math.min(wrap.clientHeight+60,window.innerHeight-262));const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1)),hsW=(avail-2*PAD)/(SQ3*(COLS+.5));
+phoneHS=function(wrap,avail){const ah=Math.max(160,Math.min(wrap.clientHeight+60,window.innerHeight-292));const hsH=(ah-2*PAD)/(3.1+1.5*(ROWS-1)),hsW=(avail-2*PAD)/(SQ3*(COLS+.5));
   return Math.max(14,PH.zoom==='fit'?Math.min(hsW,hsH):Math.min(hsH,48))}
 phoneCenter=function(u){if(!phoneB()||!u||!B)return;const w=$('map-wrap');if(!w||w.scrollWidth<=w.clientWidth+4&&w.scrollHeight<=w.clientHeight+4)return;const[x,y]=center(u.c,u.r);
   try{w.scrollTo({left:x-w.clientWidth/2,top:y-w.clientHeight/2,behavior:RM?'auto':'smooth'})}catch(e){w.scrollLeft=x-w.clientWidth/2}}

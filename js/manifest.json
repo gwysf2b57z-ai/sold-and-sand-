@@ -111,5 +111,6 @@
  "js/310-ausruesten.js",
  "js/311-kompanie-auf-einen-blick.js",
  "js/340-ruhe.js",
- "js/341-schwierigkeit.js"
+ "js/341-schwierigkeit.js",
+ "js/342-alle-befehle.js"
 ]
