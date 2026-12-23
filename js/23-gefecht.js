@@ -171,6 +171,7 @@ function hitChance(a,t,abil){
   return{chance:clamp(Math.round(v),5,95),mods};
 }
 function applyDamage(t,D,w){
+  if(t.side==='e'&&LEG_ATK&&LEG_ATK.side==='p')D=schadenDaempfen341(D,w);
   let arm=0,hp=0;const need=D*w.armor;const bw=(has(t,'bollwerk')?.8:1)*(isJob(t,'raufer')?.9:1)*(has(t,'abgehaertet')?.9:1);
   if(t.armor<=0){hp=D}
   else if(t.armor>=need){arm=need;hp=D*w.pen}

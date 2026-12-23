@@ -22,7 +22,7 @@ const WAG={
 };
 /** Kompaniestärke: Ø-Stufe der 6 Besten + Ausrüstungsbonus. */
 function wag67Pw(){const r=(S.roster||[]).slice().sort((a,b)=>(b.lvl||1)-(a.lvl||1)).slice(0,6);if(!r.length)return 1;
-  const lv=r.reduce((a,m)=>a+(m.lvl||1),0)/r.length;
+  const lv=r.reduce((a,m)=>a+zaehlStufe341(m),0)/r.length;
   const leg=r.reduce((a,m)=>a+((WEAPONS[m.weapon]||{}).legendary?.5:0)+((ARMORS[m.armor]||{}).legendary?.5:0),0)/r.length;
   const q=r.reduce((a,m)=>a+(m.wq||0)+(m.aq||0),0)/r.length;
   return +(lv+leg*WAG.legAnteil+q*WAG.qJe).toFixed(1)}
