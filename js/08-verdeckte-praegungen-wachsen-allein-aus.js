@@ -38,8 +38,14 @@ function praegHTML(m){const p=m.praeg||[],d=drift(m),ds=Object.entries(d).filter
   return `<div class="injs">${p.map(k=>`<span class="chip praeg" title="${esc(PRAEG[k].bio)}">${PRAEG[k].name} <span class="num">${esc(PRAEG[k].desc)}</span></span>`).join('')}${ds.length?`<span class="chip drift" title="Wächst unmerklich mit dem, was im Kampf getan wird">Übung <span class="num">${ds.map(([k,v])=>`+${v} ${DRIFT_N[k]}`).join(', ')}</span></span>`:''}</div>`}
 const isBeast=t=>t.foe&&FOES[t.foe]&&FOES[t.foe].weapons.some(w=>w==='biss'||w==='reissen');
 
-const xpNeed=l=>Math.round(50+l*35+l*l*5);
-function gainXp(m,x,ups){x=Math.round(x*traitMul(m,'xp')*(1+tfx(m,'xp'))*(1+lvlU('uebung')*.1));m.xp+=x;while(m.xp>=xpNeed(m.lvl)){m.xp-=xpNeed(m.lvl);m.lvl++;levelStats(m);m.hp=Math.min(m.hpMax,m.hp+4);ups&&ups.push(m.name+' erreicht Stufe '+m.lvl+(m.lvl===2&&m.job==='rekrut'?' und kann eine Laufbahn wählen':'')+'. Steigerung im Lager vergeben.')}}
+/** Aufstiege: Seit v97 braucht eine Stufe ab Stufe 3 das 2,5-Fache an Erfahrung und bringt das Anderthalbfache.
+    Die ersten beiden Stufen steigen sanfter, damit die erste Laufbahn nicht lange auf sich warten lässt.
+    Die Stärke über einen Feldzug bleibt dadurch ungefähr gleich, sie kommt nur in weniger, größeren Schritten. */
+const AUFSTIEG={bedarf:2.5,anfang:{1:1.5,2:2}};
+const xpNeed=l=>Math.round((50+l*35+l*l*5)*(AUFSTIEG.anfang[l]||AUFSTIEG.bedarf));
+/** Zuschlag je erspielter Stufe zu levelStats: zusammen das Anderthalbfache (halbe Punkte alle zwei Stufen). */
+function stufenZuschlag(m){const g=m.lvl%2===0?1:0;m.hpMax+=1+g;m.ms++;m.rs++;m.init++;m.md+=g;m.rd+=g}
+function gainXp(m,x,ups){x=Math.round(x*traitMul(m,'xp')*(1+tfx(m,'xp'))*(1+lvlU('uebung')*.1));m.xp+=x;while(m.xp>=xpNeed(m.lvl)){m.xp-=xpNeed(m.lvl);m.lvl++;levelStats(m);stufenZuschlag(m);m.hp=Math.min(m.hpMax,m.hp+4);ups&&ups.push(m.name+' erreicht Stufe '+m.lvl+(m.lvl===2&&m.job==='rekrut'?' und kann eine Laufbahn wählen':'')+'. Steigerung im Lager vergeben.')}}
 function chron(t){S.log.unshift('Tag '+S.day+': '+t);S.log=S.log.slice(0,30)}
 
 const MAX_DEP=6,MAX_ROSTER=8;

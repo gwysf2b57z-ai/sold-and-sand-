@@ -4,7 +4,7 @@
    die Kette wartet in S.kette83.offen[Stadtname], bis sie weitergeführt wird.
    Schichten: refreshTown, renderCamp, finishBattle. js/67 (Wagnis) bleibt unberührt. */
 const KET83={
-  chance:.25,             // Anteil der Städte-Auffrischungen, die eine neue Kette anbieten
+  chance:.12,             // Anteil der Städte-Auffrischungen, die eine neue Kette anbieten
   lohn:[0,1,1.25,1.6],    // Goldfaktor je Teil (bezogen auf Teil 1)
   diffPlus:[0,0,1,1],     // Gefahrenzuschlag je Teil (nur Anzeige/Schädel)
   beuteTier:4,            // Stufe des garantierten Beutestücks in Teil 3

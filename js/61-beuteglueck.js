@@ -3,9 +3,9 @@
    Baut auf Teil 47 (Beute verdeckt, Aufdecken per Antippen) auf und macht das Aufdecken zum Höhepunkt:
    - Spannung: Die Karte zittert und glüht vor dem Umdrehen, je seltener desto länger und heller.
      Meisterhafte und legendäre Funde sprühen Glutfunken und haben einen eigenen Klang.
-     „Beinahe!“ erscheint, wenn der echte Wert knapp unter der nächsten Seltenheitsschwelle liegt.
    - Glücksfaden: zählt die Siege seit dem letzten meisterhaften oder legendären Fund. Ab einer Schwelle
      steigt die Chance, dass ein Fund zum Meisterstück wird, nach der Obergrenze ist es sicher.
+     Läuft seit v97 unsichtbar im Hintergrund: Die Leiste dazu und „Beinahe!“ sind auf Wunsch des Spielers weg.
      Gibt nichts dazu, sondern hebt einen vorhandenen Fund an: Dürren werden kürzer, die Summe bleibt ähnlich.
    - Kriegstruhe: selten nach besonders harten Siegen (viele Gegner, hohe Gefahr, Erzfeind, Anführer),
      mit eigenem Öffnen und erhöhter Legendär-Chance.
@@ -17,10 +17,6 @@ const BG61={
   spannung:[110,320,620,1050],
   /** Faktor auf die Zitterdauer bei „Alles aufdecken“ (weniger Reibung). */
   eilig:.5,
-  /** Wertschwellen aus seltenheit() in Teil 47 (gut ab 500, meisterhaft ab 1500 Gold Wert). */
-  schwellen:[500,1500],
-  /** „Beinahe!“ ab diesem Anteil der nächsten Schwelle. */
-  beinahe:.8,
   /** Glücksfaden: ab so vielen Siegen ohne Meisterfund steigt die Chance … */
   fadenAb:7,
   /** … pro weiterem Sieg um so viel … */
@@ -60,10 +56,6 @@ function bgState(){if(!S.bg61||typeof S.bg61!=='object')S.bg61={};const g=S.bg61
 function bgChance(dry){if(dry>=BG61.fadenDecke)return 1;if(dry<BG61.fadenAb)return 0;return Math.min(1,(dry-BG61.fadenAb+1)*BG61.fadenSchritt)}
 /** Wert eines Fundes wie in seltenheit() (Teil 47). */
 function bgWert(it){const d=itemDef(it)||{};return (d.price||0)*(1+(it.q||0)*.25)}
-/** Ehrliches „Beinahe“: liefert den Namen der knapp verfehlten Seltenheit oder ''. */
-function bgBeinahe(it){try{const d=itemDef(it)||{};if(d.legendary)return '';const s=seltenheit(it);if(s>=2)return '';
-  const v=bgWert(it),z=BG61.schwellen[s];if(z&&v<z&&v>=z*BG61.beinahe)return SELTEN[s+1].n;}catch(e){errLog('beuteglueck',e&&e.message,'bgBeinahe')}return ''}
-
 /* --- CSS --- */
 (function(){const st=document.createElement('style');st.textContent=`
 .fz-k.bg-spann{animation:bgZit var(--bgd,400ms) cubic-bezier(.5,0,1,1) forwards;z-index:2}
@@ -76,22 +68,8 @@ function bgBeinahe(it){try{const d=itemDef(it)||{};if(d.legendary)return '';cons
 .bg-f{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:var(--fc);box-shadow:0 0 6px 1px var(--fc);animation:bgFl var(--ft,900ms) cubic-bezier(.2,.7,.4,1) forwards}
 @keyframes bgFl{0%{transform:translate(0,0) scale(1.2);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 .fz-k .bg-mark{position:absolute;left:50%;transform:translateX(-50%);bottom:-7px;z-index:3;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.05rem .4rem;border-radius:3px;white-space:nowrap;pointer-events:none}
-.fz-k .bg-knapp{background:#2a1a0e;color:#ffbf7a;border:1px solid #8a5a2a;animation:bgPop .5s ease-out .4s 1 both}
-.fz-k .bg-faden-m{background:#2e2108;color:#f0c85a;border:1px solid #a07a20;animation:bgPop .5s ease-out .4s 1 both}
 .fz-k .bg-truhe-m{top:-7px;bottom:auto;background:#3a1404;color:#ffb070;border:1px solid #ff8a3d}
 @keyframes bgPop{0%{transform:translateX(-50%) scale(.4);opacity:0}70%{transform:translateX(-50%) scale(1.15);opacity:1}100%{transform:translateX(-50%) scale(1)}}
-.bg-faden{border:1px solid #4a3626;border-radius:6px;padding:.4rem .6rem;background:linear-gradient(180deg,rgba(255,138,61,.07),rgba(0,0,0,.25));display:flex;flex-direction:column;gap:.3rem}
-.bg-faden .bg-fk{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
-.bg-faden .label{margin:0;font-family:'UnifrakturMaguntia',serif;font-size:1.05rem;letter-spacing:.02em;text-transform:none;color:#f0c85a}
-.bg-faden .bg-ft{font-size:.8rem;color:#d9cbb8;flex:1 1 12rem;text-align:right}
-.bg-bar{display:flex;gap:3px;height:9px}
-.bg-bar i{flex:1;border-radius:2px;background:#241c16;border:1px solid #3a2e24}
-.bg-bar i.z{border-color:#6b4a2a}
-.bg-bar i.an{background:linear-gradient(180deg,#c9a24a,#8a6a20);border-color:#c9a24a}
-.bg-bar i.an.z{background:linear-gradient(180deg,#ffb070,#e2672a);border-color:#ff8a3d;box-shadow:0 0 5px rgba(255,120,40,.6)}
-.bg-faden.riss{border-color:#a07a20;animation:bgRiss 1.2s ease-out 1}
-.bg-faden.riss .bg-ft{color:#f0c85a;font-weight:700}
-@keyframes bgRiss{0%{box-shadow:0 0 0 0 rgba(255,170,60,.0)}25%{box-shadow:0 0 18px 4px rgba(255,170,60,.7)}100%{box-shadow:0 0 0 0 rgba(255,170,60,0)}}
 .bg-truhe{border:1px solid #8a4a1e;border-radius:8px;padding:.55rem .6rem;background:radial-gradient(ellipse at 50% 0%,rgba(255,120,40,.18),rgba(0,0,0,.3) 70%);display:flex;flex-direction:column;gap:.5rem}
 .bg-truhe .bg-tk{display:flex;align-items:center;gap:.8rem}
 .bg-truhe h3{margin:0;font-family:'UnifrakturMaguntia',serif;font-size:1.45rem;color:#ffb070;font-weight:400;line-height:1.1;text-shadow:0 0 10px rgba(255,120,40,.5)}
@@ -113,8 +91,8 @@ function bgBeinahe(it){try{const d=itemDef(it)||{};if(d.legendary)return '';cons
 @keyframes bgGlimm{0%,100%{opacity:.75}50%{opacity:1}}
 .bg-truhe:not(.offen) .fz-karten{display:none}
 .bg-truhe.offen .bg-hinweis{display:none}
-@media (max-width:520px){.bg-faden .bg-ft{text-align:left}.bg-kiste{width:84px;height:70px}.bg-truhe h3{font-size:1.25rem}}
-@media (prefers-reduced-motion:reduce){.fz-k.bg-spann,.fz-k.bg-spann .rueck,.bg-truhe .bg-kiste,.bg-faden.riss,.fz-k .bg-mark{animation:none!important}.bg-funken{display:none}}
+@media (max-width:520px){.bg-kiste{width:84px;height:70px}.bg-truhe h3{font-size:1.25rem}}
+@media (prefers-reduced-motion:reduce){.fz-k.bg-spann,.fz-k.bg-spann .rueck,.bg-truhe .bg-kiste,.fz-k .bg-mark{animation:none!important}.bg-funken{display:none}}
 `;document.head.appendChild(st)})();
 
 /* --- Auswertung nach dem Sieg (vor dem Zeichnen der Beute in Teil 47) --- */
@@ -172,11 +150,6 @@ function bgFunken(el,n,farbe){if(!el||!n)return;const box=document.createElement
     f.style.setProperty('--ft',Math.round(700+Math.random()*700)+'ms');f.style.setProperty('--fc',farbe[i%farbe.length]);box.appendChild(f)}
   el.appendChild(box);setTimeout(()=>{try{box.remove()}catch(e){}},1600)}
 
-/** Setzt die Marken (Beinahe, Glücksfaden, Truhe) an eine aufgedeckte Karte. */
-function bgMarken(el,i){if(!el||!FZ.loot||!FZ.loot[i]||el.querySelector('.bg-mark'))return;const info=(B&&B.bg61)||{};
-  if(info.pity===i)el.insertAdjacentHTML('beforeend','<span class="bg-mark bg-faden-m" title="Der Glücksfaden hob diesen Fund zum Meisterstück">Glücksfaden</span>');
-  else{const k=bgBeinahe(FZ.loot[i]);if(k)el.insertAdjacentHTML('beforeend',`<span class="bg-mark bg-knapp" title="${esc('Knapp an '+k+' vorbei: Wert '+Math.round(bgWert(FZ.loot[i])).toLocaleString('de-DE')+' Gold')}">Beinahe!</span>`)}}
-
 const fzAufdecken__61_vor=fzAufdecken;
 /** Schicht 61: Zittern und Glühen vor dem Umdrehen, Funken und eigener Klang danach. eilig = „Alles aufdecken“. */
 function fzAufdecken__61(i,el,eilig){
@@ -184,40 +157,18 @@ function fzAufdecken__61(i,el,eilig){
   const s=seltenheit(FZ.loot[i]);const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ms=still?0:Math.round((BG61.spannung[s]||0)*(eilig?BG61.eilig:1));
   const fertig=()=>{BGL.warte.delete(i);const e2=document.querySelector(`#overlay-root .fz-k[data-fz="${i}"]`);
-    if(!e2){FZ.open[i]=true;bgFadenZeigen();return}
+    if(!e2){FZ.open[i]=true;return}
     e2.classList.remove('bg-spann','bg-g0','bg-g1','bg-g2','bg-g3');fzAufdecken__61_vor(i,e2);
     try{if(s>=3){snd('horn',{rate:.82,vol:.9});snd('wucht',{rate:.7,vol:.6})}else if(s===2)snd('stufe',{rate:1.3,vol:.7})}catch(e){}
     if(s>=2){bgFunken(e2,BG61.funken[s],s>=3?['#ffb070','#ff8a3d','#ffd27a','#fff0c0']:['#8cc3ea','#ffb070','#e3b64c']);bgState().momente++}
-    bgMarken(e2,i);
-    bgFadenZeigen()};
+    };
   if(!ms||!el){fertig();return}
   BGL.warte.add(i);el.style.setProperty('--bgd',ms+'ms');el.classList.add('bg-spann','bg-g'+s);
   try{if(s>=2)snd('trommel',{rate:s>=3?.62:.78,vol:.5+s*.15});else if(s===1)snd('klick',{rate:1.1})}catch(e){}
   setTimeout(fertig,ms)}
 fzAufdecken=fzAufdecken__61;
 
-/* --- Kampfbericht: Kriegstruhe, Glücksfaden, eiliges Aufdecken --- */
-
-/** Text und Balken des Glücksfadens. Das Ergebnis zeigt sich erst, wenn alles aufgedeckt ist. */
-function bgFadenHTML(){const info=(B&&B.bg61)||{};if(!info.sieg)return '';const D=BG61.fadenDecke,A=BG61.fadenAb;
-  const zu=FZ.loot?FZ.open.some(x=>!x):false;
-  let n,txt,riss=false;
-  if(zu){n=Math.min(D,info.dryVor);txt='Deckt die Beute auf.'}
-  else{n=Math.min(D,info.dryNach);
-    if(info.pity>=0){riss=true;txt='Der Faden trägt: ein Fund wurde zum Meisterstück.'}
-    else if(info.reset){riss=true;txt='Ein Meisterfund! Der Faden spinnt sich neu.'}
-    else{const p=bgChance(info.dryNach+1);
-      txt=p>=1?'Nächster Sieg: ein Meisterstück ist sicher.':p>0?`Das Glück wächst: ${Math.round(p*100)} % auf ein Meisterstück im nächsten Sieg.`
-        :`${info.dryNach} ${info.dryNach===1?'Sieg':'Siege'} ohne Meisterfund. Ab ${A} wächst das Glück, nach ${D} ist eins sicher.`}}
-  const bar=Array.from({length:D},(_,k)=>`<i class="${k<n?'an':''}${k>=A-1?' z':''}"></i>`).join('');
-  return `<div class="bg-faden${riss?' riss':''}" role="status"><div class="bg-fk"><span class="label">Glücksfaden</span><span class="bg-ft">${esc(txt)}</span></div><div class="bg-bar" aria-hidden="true">${bar}</div></div>`}
-
-/** Aktualisiert die Glücksfaden-Anzeige (nach jedem Aufdecken). */
-function bgFadenZeigen(){try{const d=document.querySelector('#overlay-root .dialog');if(!d)return;const alt=d.querySelector('.bg-faden');if(!alt)return;
-  const info=(B&&B.bg61)||{};const zu=FZ.loot?FZ.open.some(x=>!x):false;if(zu||info.fertig)return;
-  const html=bgFadenHTML();if(!html)return;alt.insertAdjacentHTML('afterend',html);alt.remove();info.fertig=true;
-  if(info.pity>=0||info.reset)try{snd('stufe',{rate:1.45,vol:.5})}catch(e){}}
-  catch(e){errLog('beuteglueck',e&&e.message,'bgFadenZeigen')}}
+/* --- Kampfbericht: Kriegstruhe, eiliges Aufdecken --- */
 
 /** Öffnet die Kriegstruhe und deckt ihren Inhalt nacheinander auf. */
 function bgTruheAuf(box){const info=(B&&B.bg61)||{};if(!box||info.offen||box.classList.contains('ruettel'))return;
@@ -232,9 +183,9 @@ function bgTruheAuf(box){const info=(B&&B.bg61)||{};if(!box||info.offen||box.cla
 function bgAlle(){if(!FZ.loot)return;const info=(B&&B.bg61)||{};
   if(info.truhe&&info.truhe.length&&!info.offen){bgTruheAuf(document.querySelector('#overlay-root .bg-truhe'))}
   const ids=FZ.loot.map((_,i)=>i).filter(i=>!FZ.open[i]&&!(info.truhe||[]).includes(i));
-  ids.forEach((i,j)=>setTimeout(()=>{const el=document.querySelector(`#overlay-root .fz-k[data-fz="${i}"]`);if(el)fzAufdecken(i,el,true);else{FZ.open[i]=true;bgFadenZeigen()}},j*180))}
+  ids.forEach((i,j)=>setTimeout(()=>{const el=document.querySelector(`#overlay-root .fz-k[data-fz="${i}"]`);if(el)fzAufdecken(i,el,true);else FZ.open[i]=true},j*180))}
 
-/** Baut Truhe und Glücksfaden in das Ergebnisfenster (nach Teil 47). */
+/** Baut die Truhe in das Ergebnisfenster (nach Teil 47). */
 function bgDeko(d){const info=(B&&B.bg61)||{};
   const beute=d.querySelector('.fz-beute');
   if(beute&&info.truhe&&info.truhe.length){const tb=document.createElement('div');tb.className='bg-truhe'+(info.offen?' offen':'');
@@ -243,13 +194,10 @@ function bgDeko(d){const info=(B&&B.bg61)||{};
     info.truhe.forEach(i=>{const k=beute.querySelector(`.fz-k[data-fz="${i}"]`);if(k){grid.appendChild(k);if(!k.querySelector('.bg-truhe-m'))k.insertAdjacentHTML('beforeend','<span class="bg-mark bg-truhe-m">Truhe</span>')}});
     beute.before(tb);tb.querySelector('.bg-kiste').onclick=()=>bgTruheAuf(tb);
     if(!beute.querySelector('.fz-karten .fz-k[data-fz]'))beute.querySelector('.fz-karten').style.display='none'}
-  d.querySelectorAll(".fz-k[data-fz]").forEach(b=>{const i=+b.dataset.fz;if(FZ.open[i])bgMarken(b,i)});
-  const alle=d.querySelector('#fz-alle');if(alle)alle.onclick=bgAlle;
-  if(info.sieg){const html=bgFadenHTML();const ziel=beute||d.querySelector('.bg-truhe')||d.querySelector('.abk-sum')||d.querySelector(':scope>p.muted');
-    if(html&&ziel){ziel.insertAdjacentHTML('afterend',html);if(!FZ.loot||!FZ.open.some(x=>!x))info.fertig=true}}}
+  const alle=d.querySelector('#fz-alle');if(alle)alle.onclick=bgAlle;}
 
 const fzErgebnis__61_vor=fzErgebnis;
-/** Schicht 61: Truhe und Glücksfaden ergänzen, sobald Teil 47 die Beute gezeichnet hat. */
+/** Schicht 61: Truhe ergänzen, sobald Teil 47 die Beute gezeichnet hat. */
 function fzErgebnis__61(){const d=document.querySelector('#overlay-root .dialog');const neu=d&&!d.dataset.fz;const r=fzErgebnis__61_vor.apply(this,arguments);
   try{if(neu&&d.dataset.fz&&B&&B.bg61)bgDeko(d)}catch(e){errLog('beuteglueck',e&&e.message,'bgDeko')}return r}
 fzErgebnis=fzErgebnis__61;

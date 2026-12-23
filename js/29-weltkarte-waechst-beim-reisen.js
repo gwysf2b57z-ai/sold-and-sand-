@@ -275,15 +275,18 @@ async function travel(k){
   if(W.moving&&performance.now()-(W.moveT||0)<15000)return;W.moveT=performance.now();
   try{return await travelInner(k)}catch(err){console.error('Reise-Fehler',err);W.moving=false;W.anim=null;W.path=null;try{save();renderWorld()}catch(e2){}}
 }
+/** Dauer eines Schritts auf der Karte in ms. Der Tempo-Knopf gilt dem Kampf, die Reise beschleunigt er höchstens
+    auf das Doppelte. Über 8× spielt nur der Test-Bot. */
+const reiseMs=ms=>SPEED>8?D(ms):Math.round(ms*(RM?.35:1)/Math.min(SPEED,2));
 async function travelInner(k){
   W.moving=false;const[c,r]=unkey(k);if(!wtile(c,r).v)return;const path=travelPath(S.party,{c,r});if(!path||!path.length)return;
   W.moving=true;W.free=false;W.path=path;const notes=[];
   for(const step of path){
     const[nc,nr]=unkey(step);const t=wtile(nc,nr);
-    W.anim={from:wcenter(S.party.c,S.party.r),to:wcenter(nc,nr),t0:performance.now(),dur:D(140)};
+    W.anim={from:wcenter(S.party.c,S.party.r),to:wcenter(nc,nr),t0:performance.now(),dur:reiseMs(250)};
     S.party={c:nc,r:nr};W.path=W.path.slice(1);reveal(nc,nr,W_SIGHT+lvlU('kundschafter'));volkEnter(nc,nr);
     const dayBefore=S.day;advanceHours(tHours(t),notes);moveBands();renderWorld();
-    await sleep(D(150));W.moveT=performance.now();
+    await sleep(reiseMs(260));W.moveT=performance.now();
     if(S.day>dayBefore&&!townHere()&&sagaDue()){W.anim=null;const bt=await runSaga();if(bt){W.moving=false;checkExpand();save();startBattle(bt);return}renderWorld()}
     else if(S.day>dayBefore&&S.roster.length&&!townHere()&&Math.random()<.3){W.anim=null;const bt=await runEvent();if(bt){W.moving=false;checkExpand();save();startBattle(bt);return}renderWorld()}
     if(S.active&&S.active.cool){S.active.cool=0}

@@ -37,7 +37,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    const due0=f80Due();showView('camp');campTab='kompanie';renderCamp();await w(50);const leer=!!document.querySelector('.f80s');
    S.day=20;S.wins=5;f80Init().next=0;const p=runSaga();await w(10);const titel=document.querySelector('#overlay-root h2').innerText;
    document.querySelector('#overlay-root button[data-f80]').click();await w(10);document.getElementById('f80-ok').click();await p;
-   renderCamp();await w(50);const sec=document.querySelector('.f80s');return{due0,leer,titel,txt:sec?sec.innerText:''}});
+   renderCamp();await w(50);const sec=document.querySelector('.f80s'),falte=sec&&sec.closest('details');if(falte)falte.open=true;return{due0,leer,titel,txt:sec?sec.innerText:''}});
   const ok2=r2.due0===false&&r2.leer&&/Akt 2 von/.test(r2.txt)&&/Gesichter der Straße|Was in der Luft/.test(r2.txt);if(!ok2)bad++;
   console.log(ok2?'OK ':'!! ',label,'Altstand/Reiter',JSON.stringify(r2).slice(0,240));
   // 2b) Fällt der Held bei Gleiches Blut, endet der Faden am Grab

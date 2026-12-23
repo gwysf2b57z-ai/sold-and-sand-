@@ -6,7 +6,7 @@ const SPR={};let SPR_N=0;
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{SPR[k]=im;if(++SPR_N===Object.keys(SPR_SRC).length&&typeof W!=='undefined'&&W.cc){W.cc.clear()}};im.src=SPR_SRC[k]}
 const sprOK=()=>SPR_N===Object.keys(SPR_SRC).length;
 function spr(g,k,x,y,w,flip){const im=SPR[k];if(!im)return;const h=w*im.height/im.width;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h*.94,w,h);g.restore()}
-const BUILD=96;
+const BUILD=97;
 function save(){try{S.ver=Math.max(S.ver||0,BUILD);lsPut(slotKey(SLOT),S);const m=slotMeta();m[SLOT]={day:S.day,gold:S.gold,n:(S.roster||[]).length,lead:(S.roster&&S.roster[0])?S.roster[0].name:'',renown:S.renown||0};localStorage.setItem('soldundstahl-meta',JSON.stringify(m))}catch(e){saveFailed(e,'save')}}
 function backupDay(){try{const o=localStorage.getItem('soldundstahl-bak');if(o){const p=lsUnpack(o);if(p.day!==S.day){const o2=localStorage.getItem('soldundstahl-bak2');if(o2)lsPut('soldundstahl-bak3',o2);lsPut('soldundstahl-bak2',o)}}lsPut('soldundstahl-bak',{slot:SLOT,day:S.day,s:S})}catch(e){saveFailed(e,'Tagessicherung')}}
 function load(){try{const t=localStorage.getItem(slotKey(SLOT));if(t){const s=lsUnpack(t);if(s&&s.roster&&s.world)return s}}catch(e){errLog('laden','Spielstand unlesbar: '+e.message,'load')}return null}
@@ -23,4 +23,4 @@ function makeMerc(bgKey,opt={}){
   m.hp=m.hpMax; return ensureMerc(m);
 }
 function levelStats(m){m.hpMax+=3;m.ms+=2;m.rs+=2;m.md+=1;m.rd+=1;m.init+=2;m.wage=Math.max(m.wage+1,Math.round(m.wage*1.08));m.points=(m.points||0)+1}
-const PERKS={hp:{n:'+6 Leben',f:m=>{m.hpMax+=6;m.hp+=6}},ms:{n:'+4 Nahkampf',f:m=>m.ms+=4},rs:{n:'+4 Fernkampf',f:m=>m.rs+=4},md:{n:'+3 Abwehr N',f:m=>m.md+=3},rd:{n:'+3 Abwehr F',f:m=>m.rd+=3},init:{n:'+6 Initiative',f:m=>m.init+=6}};
+const PERKS={hp:{n:'+9 Leben',f:m=>{m.hpMax+=9;m.hp+=9}},ms:{n:'+6 Nahkampf',f:m=>m.ms+=6},rs:{n:'+6 Fernkampf',f:m=>m.rs+=6},md:{n:'+5 Abwehr N',f:m=>m.md+=5},rd:{n:'+5 Abwehr F',f:m=>m.rd+=5},init:{n:'+9 Initiative',f:m=>m.init+=9}};

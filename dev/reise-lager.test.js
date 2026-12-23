@@ -16,7 +16,7 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
    o.nach=S.wegNach.length;o.wege=JSON.stringify(S.wege);
    // 2) Alle Nachklänge
    let n=0;S.wegNach=Object.keys(NACH).map(id=>({tag:S.day,id}));
-   while(sagaDue()&&n<60){const p=runSaga();await w(10);const b=document.querySelector('#overlay-root button[data-w48]');if(b)b.click();await w(10);o.txt.push(document.querySelector('#overlay-root .dialog').innerText);document.getElementById('weg-ok').click();const bb=await p;if(bb)o.battles++;n++}
+   while((S.ruhe340={},sagaDue())&&n<60){const p=runSaga();await w(10);const b=document.querySelector('#overlay-root button[data-w48]');if(b)b.click();await w(10);o.txt.push(document.querySelector('#overlay-root .dialog').innerText);document.getElementById('weg-ok').click();const bb=await p;if(bb)o.battles++;n++}
    o.nachDone=n;o.bad=o.txt.filter(t=>/undefined|NaN|\{[a-zA-Z]+\}/.test(t));return o});
   const ok1=r1.scenes>=30&&r1.nachDone===Object.keys(await pg.evaluate(()=>NACH)).length&&!r1.bad.length&&!errs.length;if(!ok1)bad++;
   console.log(ok1?'OK ':'!! ',label,'Szenen',r1.scenes,'Kämpfe',r1.battles,'Nachklänge',r1.nachDone,'Wege',r1.wege,r1.bad.slice(0,2),errs.slice(0,3));

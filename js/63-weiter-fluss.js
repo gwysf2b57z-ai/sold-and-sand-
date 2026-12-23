@@ -1,5 +1,5 @@
 // v70: Weiter-Fluss. Weniger Reibung zwischen zwei Kämpfen.
-// 1) Siegbericht: Knopf „Weiter: <Ziel>“ (laufender Auftrag, sonst nächste sichtbare Stadt) schließt wie ov-back und startet die Reise.
+// 1) Siegbericht: Knopf „Weiter: <Ziel>“, seit v97 nur bei laufendem Auftrag, schließt wie ov-back und startet die Reise.
 // 2) Tempo-Knopf: Stufen 1/2/4/8 (gleicher localStorage-Schlüssel wie js/40).
 // 3) „Kunde aus dem Land“ während einer Reise: kurze Randeinblendung (5 s) + Chronik statt blockierendem Fenster.
 const WF_SPEEDS=[1,2,4,8];const WF_TOAST_MS=5000;
@@ -28,6 +28,7 @@ function wfZiel(){
 function wfSiegKnopf(){
   const back=$('ov-back');if(!back||$('ov-weiter'))return;
   const d=document.querySelector('#overlay-root .dialog');const h=d&&d.querySelector('h2');if(!h||!/^\s*Sieg/.test(h.textContent))return;
+  if(!S.active)return; // sonst erst einmal durchatmen
   const z=wfZiel();if(!z)return;
   let dauer='';try{dauer=travelLabel(S.party,{c:z.c,r:z.r})}catch(e){errLog('weiter-fluss',e&&e.message,'travelLabel')}
   const b=document.createElement('button');b.id='ov-weiter';b.className='primary';

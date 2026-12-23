@@ -1,4 +1,4 @@
-// Test v70: Beuteglück (js/61) – Spannung beim Aufdecken, Beinahe, Glücksfaden, Kriegstruhe.
+// Test v70: Beuteglück (js/61) – Spannung beim Aufdecken, stiller Glücksfaden (ohne Leiste, seit v97), Kriegstruhe.
 // Start: node dev/beuteglueck.test.js [ordner-fuer-bilder]
 const { chromium, devices } = require('playwright');const path=require('path'),http=require('http'),fs=require('fs');
 const ROOT=path.resolve(__dirname,'..');const OUT=process.argv[2]||'';
@@ -17,25 +17,24 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
     const o={};
     // Alter Spielstand ohne Feld: Standardwerte
     delete S.bg61;o.alt=JSON.stringify(bgState());
-    // 1) Glücksfaden an der Obergrenze, keine Truhe (hebt die erste Glefe, die zweite bleibt für „Beinahe!“)
+    // 1) Glücksfaden an der Obergrenze, keine Truhe
     const T0=JSON.stringify(BG61.truhe.chance);BG61.truhe.chance=[0];S.bg61.dry=BG61.fadenDecke-1;
     await __sieg([{t:'w',k:'glefe',q:1},{t:'w',k:'glefe',q:1},{t:'w',k:'speer'},{t:'w',k:'knueppel'}],['dieb','dieb']);
     let d=document.querySelector('#overlay-root .dialog');o.h=d.querySelector('h2').textContent;
-    o.pity=B.bg61.pity;o.dryNach=S.bg61.dry;o.fadenVor=(d.querySelector('.bg-faden .bg-ft')||{}).textContent;
+    o.pity=B.bg61.pity;o.dryNach=S.bg61.dry;o.leiste=!!d.querySelector('.bg-faden')||/Glücksfaden|Meisterfund/.test(d.textContent);
     o.karten=d.querySelectorAll('.fz-k').length;o.pityQ=FZ.loot[B.bg61.pity]&&FZ.loot[B.bg61.pity].q;
-    // Spannung: Klick auf die Glefe (+1, gut) zittert erst, öffnet dann; „Beinahe!“ ist ehrlich (Wert 1375 < 1500)
+    // Spannung: Klick auf die Glefe (+1, gut) zittert erst, öffnet dann
     const gi=FZ.loot.findIndex(x=>x.k==='glefe'&&x.q===1);const gk=d.querySelector(`.fz-k[data-fz="${gi}"]`);
     gk.click();o.zittert=gk.classList.contains('bg-spann');o.sofortOffen=FZ.open[gi];await w(BG61.spannung[1]+600);
-    const gk2=document.querySelector(`#overlay-root .fz-k[data-fz="${gi}"]`);o.offen=gk2.classList.contains('open');o.beinahe=(gk2.querySelector('.bg-knapp')||{}).textContent;
+    const gk2=document.querySelector(`#overlay-root .fz-k[data-fz="${gi}"]`);o.offen=gk2.classList.contains('open');o.beinahe=!!gk2.querySelector('.bg-knapp');
     // Glücksfaden-Karte aufdecken: Funken
     const pk=document.querySelector(`#overlay-root .fz-k[data-fz="${B.bg61.pity}"]`);pk.click();await w(BG61.spannung[2]+80);o.funken=document.querySelectorAll('#overlay-root .bg-f').length;await w(500);
-    o.pityMarke=!!document.querySelector(`#overlay-root .fz-k[data-fz="${B.bg61.pity}"] .bg-faden-m`);
     document.querySelector('#overlay-root #fz-alle').click();await w(1600);
-    d=document.querySelector('#overlay-root .dialog');o.alleOffen=d.querySelectorAll('.fz-k.open').length;o.fadenNach=(d.querySelector('.bg-faden .bg-ft')||{}).textContent;o.riss=!!d.querySelector('.bg-faden.riss');
+    d=document.querySelector('#overlay-root .dialog');o.alleOffen=d.querySelectorAll('.fz-k.open').length;
     // 2) Danach ein Sieg ohne Meisterfund: Faden zählt weiter
     BG61.truhe.chance=[0];
     await __sieg([{t:'w',k:'knueppel'}],['dieb']);o.dry2=S.bg61.dry;document.querySelector('#overlay-root #fz-alle').click();await w(800);
-    o.faden2=(document.querySelector('#overlay-root .bg-faden .bg-ft')||{}).textContent;
+    o.leiste2=/Glücksfaden|Beinahe|Meisterfund/.test(document.querySelector('#overlay-root .dialog').textContent);
     // 3) Kriegstruhe nach hartem Sieg (Chance auf sicher gestellt)
     BG61.truhe.chance=[0,0,1];const leg0=BG61.truhe.leg;BG61.truhe.leg=1;S.bg61.seitTruhe=BG61.truhe.abstand;const L0=(S.legOwned||[]).length;
     await __sieg([{t:'w',k:'speer'},{t:'t',k:Object.keys(TRINKETS)[0]}],['soldat','soldat','soldat','soldat','soldat','soldat'],4);
@@ -51,13 +50,13 @@ function serve(){const s=http.createServer((q,r)=>{let p;try{p=decodeURIComponen
   await pg.waitForTimeout(2000);
   const r3=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const d=document.querySelector('#overlay-root .dialog');const o={};
     o.offen=!!d.querySelector('.bg-truhe.offen');o.truheKarten=[...d.querySelectorAll('.bg-truhe .fz-k')].map(x=>x.className.match(/s\d/)[0]+(x.classList.contains('open')?'o':'c')).join(',');
-    d.querySelector('#fz-alle').click();await w(1800);o.faden=(d.querySelector('.bg-faden .bg-ft')||{}).textContent;
+    d.querySelector('#fz-alle').click();await w(1800);
     o.bad=/undefined|NaN/.test(document.querySelector('#overlay-root .dialog').innerText);o.sog=window.SOG_EXTRA();
     o.fehlerLog=(S.errLog||[]).filter(e=>/beuteglueck/.test(JSON.stringify(e))).length;return o});
   if(OUT){await pg.evaluate(()=>{const t=document.querySelector('#overlay-root .bg-truhe');if(t)t.scrollIntoView({block:'start'})});await pg.waitForTimeout(300);await pg.screenshot({path:path.join(OUT,`beuteglueck-offen-${label}.png`)})}
-  const ok=r.h==='Sieg'&&r.pity>=0&&r.pityQ>=2&&r.dryNach===0&&/Deckt/.test(r.fadenVor||'')&&r.zittert&&!r.sofortOffen&&r.offen&&r.beinahe==='Beinahe!'&&r.funken>0&&r.pityMarke
-    &&r.alleOffen===r.karten&&r.riss&&/Meisterstück/.test(r.fadenNach||'')&&r.dry2===1&&/1 Sieg ohne/.test(r.faden2||'')
+  const ok=r.h==='Sieg'&&r.pity>=0&&r.pityQ>=2&&r.dryNach===0&&!r.leiste&&r.zittert&&!r.sofortOffen&&r.offen&&!r.beinahe&&r.funken>0
+    &&r.alleOffen===r.karten&&r.dry2===1&&!r.leiste2
     &&r.truhe===2&&r.truheZu&&/Gegner|Gefahr/.test(r.grund||'')&&r.legNeu===1&&r.kisten===1&&r2.ruettel&&r3.offen&&/s3o/.test(r3.truheKarten)&&/s2o/.test(r3.truheKarten)
-    &&/Meisterfund/.test(r3.faden||'')&&!r3.bad&&r3.sog>=3&&!r3.fehlerLog&&!errs.length;if(!ok)bad++;
+    &&!r3.bad&&r3.sog>=3&&!r3.fehlerLog&&!errs.length;if(!ok)bad++;
   console.log(ok?'OK ':'!! ',label,JSON.stringify(r),JSON.stringify(r2),JSON.stringify(r3),errs.join(' | '));await ctx.close()}
  await br.close();srv.close();console.log(bad?`ERGEBNIS: ${bad} Probleme`:'ERGEBNIS: keine Fehler gefunden');process.exit(bad?1:0)})();

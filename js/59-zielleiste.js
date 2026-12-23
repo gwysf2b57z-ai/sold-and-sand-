@@ -7,6 +7,7 @@
    Antippen führt zum passenden Ort. Wird ein Ziel erreicht, blitzt die Zeile in Glut auf („Erreicht!“)
    und das nächste rückt nach.
    Abgrenzung: Der Ratgeber (Teil 53) meldet offene Möglichkeiten, die Zielleiste zeigt Fortschritt.
+   Seit v97 anfangs eingeklappt, Stufenaufstiege blitzen nicht mehr auf (sie stehen schon im Siegbericht).
    Nur Anzeige, kein Druck: nichts hier nimmt etwas weg oder setzt eine Frist.
    Spielstand: S.zl59={st:{id:stufe},b:{id:stufe},zu:bool,n:Zahl}, wird bei alten Ständen still angelegt. */
 
@@ -26,7 +27,7 @@ const ZL59R={akt:[],blitz:[],uhr:0};
 
 /** Spielstand-Feld mit Standardwerten (alte Spielstände). */
 function zlStand(){if(!S.zl59||typeof S.zl59!=='object')S.zl59={};const z=S.zl59;
-  if(!z.st||typeof z.st!=='object')z.st={};if(!z.b||typeof z.b!=='object')z.b={};if(typeof z.n!=='number')z.n=0;z.zu=!!z.zu;return z}
+  if(!z.st||typeof z.st!=='object')z.st={};if(!z.b||typeof z.b!=='object')z.b={};if(typeof z.n!=='number')z.n=0;if(!z.ruhe){z.ruhe=1;z.zu=true}z.zu=!!z.zu;return z}
 
 const zlZahl=n=>Math.max(0,Math.floor(n||0)).toLocaleString('de-DE');
 const zlHandy=()=>{try{return innerWidth<=ZL59.handyBreite}catch(e){return false}};
@@ -97,7 +98,7 @@ function zlZiele(){if(!S||!S.roster)return[];const z=zlStand(),alle=[];
   const jetzt=Date.now();let neu=false;
   for(const g of alle){g.p=g.b>0?Math.max(0,Math.min(1,g.a/g.b)):0;const alt=z.st[g.id];
     if(alt==null){z.st[g.id]=g.stufe;if(g.bereit)z.b[g.id]=g.stufe;continue}
-    if(g.stufe>alt){z.st[g.id]=g.stufe;ZL59R.blitz.push({id:g.id,txt:g.erreicht,sym:g.sym,bis:jetzt+ZL59.blitzMs,t0:jetzt});z.n++;neu=true}
+    if(g.stufe>alt){z.st[g.id]=g.stufe;if(g.art==='m')continue;ZL59R.blitz.push({id:g.id,txt:g.erreicht,sym:g.sym,bis:jetzt+ZL59.blitzMs,t0:jetzt});z.n++;neu=true}
     else if(g.stufe<alt)z.st[g.id]=g.stufe;
     if(g.bereit&&z.b[g.id]!==g.stufe){z.b[g.id]=g.stufe;ZL59R.blitz.push({id:g.id+'-b',txt:'Bereit: '+g.txt.replace(/<[^>]+>/g,''),sym:g.sym,bis:jetzt+ZL59.blitzMs,t0:jetzt,bereit:true});z.n++;neu=true}}
   if(neu){try{if(typeof snd==='function')snd('stufe',{gap:400})}catch(e){errLog&&errLog('zielleiste',String(e&&e.message||e),'snd')}}
