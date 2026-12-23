@@ -24,7 +24,7 @@ const HART={
 /** Durchschnittsstufe der eingesetzten Söldner (höchstens MAX_DEP). */
 function kompStufe(){const d=(S.roster||[]).filter(m=>m.deployed).slice(0,MAX_DEP);return d.length?d.reduce((a,m)=>a+(m.lvl||1),0)/d.length:2}
 /** Wertezuwachs der Gegner durch die Stärke der Kompanie (Punkt 1). */
-function kompZuwachs(){return Math.round(Math.max(0,kompStufe()-HART.stufeAb)*HART.jeStufe)}
+function kompZuwachs(){const d=(S.roster||[]).filter(m=>m.deployed).slice(0,MAX_DEP);const st=d.length?d.reduce((a,m)=>a+zaehlStufe341(m),0)/d.length:kompStufe();return Math.round(Math.max(0,st-HART.stufeAb)*HART.jeStufe)}
 
 /* ---------- 1 + 8: Gegner wachsen mit, Elite auf hoher Gefahr ---------- */
 const unitFromFoe__44_vor=unitFromFoe;

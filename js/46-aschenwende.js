@@ -50,8 +50,8 @@ const ashSeals=()=>ashOn()?S.ash.sites.filter(s=>s.k!=='schlund'&&s.done).length
 const ashSchlund=()=>ashOn()?S.ash.sites.find(s=>s.k==='schlund'):null;
 /* Wie stark die Asche ist: Flut-Stufe, Abstiegstiefe und wie oft ein Herold euch schon geschlagen hat */
 /* Die Asche misst sich an der Kompanie: Stufe und Talente der sechs Besten */
-function ashMatch(){const d=S.roster.filter(m=>m.deployed).sort((a,b)=>(b.lvl+(b.talents||[]).length*.5)-(a.lvl+(a.talents||[]).length*.5)).slice(0,6);if(!d.length)return 0;
-  const p=d.reduce((s,m)=>s+m.lvl+(m.talents||[]).length*.5,0)/Math.max(4,d.length);return Math.max(0,Math.round((p-10)*ASH_MATCH))}
+function ashMatch(){const d=S.roster.filter(m=>m.deployed).sort((a,b)=>(zaehlStufe341(b)+(b.talents||[]).length*.5)-(zaehlStufe341(a)+(a.talents||[]).length*.5)).slice(0,6);if(!d.length)return 0;
+  const p=d.reduce((s,m)=>s+zaehlStufe341(m)+(m.talents||[]).length*.5,0)/Math.max(4,d.length);return Math.max(0,Math.round((p-10)*ASH_MATCH))}
 function ashBoost(k){if(!ashOn())return 0;const a=S.ash;let b=(a.king?0:(a.stage-1)*5)+(a.depth||0)*8+ashMatch();const h=FOES[k]&&FOES[k].herald;if(h){const s=a.sites.find(x=>x.k===h);if(s)b+=(s.hard||0)*6}return b}
 function ashDue(){if(ashOn()||!S.roster.length)return false;return S.day>=110||(S.day>=70&&(S.crisisDone||0)>=1)||(S.day>=50&&(S.renown||0)>=300)}
 function ashStart(){
